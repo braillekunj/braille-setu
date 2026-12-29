@@ -52,6 +52,12 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
    without this the file choosers are the only controls with no focus ring on screen. */
 .file-row .btn.file:has(+ input:focus){outline:3px solid var(--accent); outline-offset:2px}
 .btn.file.bad{outline:3px solid var(--bad); outline-offset:2px}
+/* The error ring wins over the focus ring: when the app moves focus to the failed control the
+   label must still read as an error. Focus is shown as a thicker red halo instead. */
+.btn.file.bad, .btn.file.bad:has(+ input:focus), .file-row .btn.file.bad:has(+ input:focus){
+  outline:3px solid var(--bad); outline-offset:2px;
+}
+.btn.file.bad:has(+ input:focus){box-shadow:0 0 0 6px rgba(155,28,28,.22)}
 .visually-hidden{
   position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0;

@@ -21,59 +21,187 @@
     "\u2013": "6 36", "\u2014": "6 36", "\u00b0": "45 245",
     "\u00d7": "5 236", "\u00f7": "5 34", "\u00a9": "45 14", "\u00ae": "45 1235",
     "\u2122": "45 2345", "\u00a7": "45 234", "\u00b6": "45 1234", "\u2022": "456 256",
-    "\u2032": "2356", "\u2033": "2356 2356", "\u00b7": "4 16"
+    "\u2032": "2356", "\u2033": "2356 2356", "\u00b7": "4 16",
+    "£": "4 123",
+    "€": "4 15",
+    "¥": "4 13456",
+    "±": "456 235",
+    "µ": "46 134",
+    "¼": "3456 1 34 145",
+    "½": "3456 1 34 12",
+    "¾": "3456 14 34 145",
+    "≤": "456 4 126",
+    "≥": "456 4 345",
+    "≠": "5 2356 4 156",
+    "∞": "3456 123456",
+    "√": "5 146",
+    "∑": "6 46 234",
+    "→": "56 1256 135",
+    "←": "56 1256 246",
+    "↑": "56 1256 346",
+    "↓": "56 1256 146",
+    "✓": "4 146",
+    "œ": "135 45 235 15",
+    "é": "45 34 15",
+    "ü": "45 25 136",
+    "ñ": "45 12456 1345",
+    "ç": "45 12346 14",
+    "ß": "46 2346",
+    "Æ": "6 1 6 45 235 15",
+    "Ø": "6 4 16 135",
+    "Å": "6 45 1246 1",
+    "á": "45 34 1",
+    "à": "45 16 1",
+    "â": "45 146 1",
+    "ä": "45 25 1",
+    "å": "45 1246 1",
+    "è": "45 16 15",
+    "ê": "45 146 15",
+    "ë": "45 25 15",
+    "í": "45 34 24",
+    "î": "45 146 24",
+    "ï": "45 25 24",
+    "ó": "45 34 135",
+    "ô": "45 146 135",
+    "ö": "45 25 135",
+    "ú": "45 34 136",
+    "ù": "45 16 136",
+    "û": "45 146 136",
+    "ý": "45 34 13456",
+    "ÿ": "45 25 13456",
+    "Ç": "6 45 12346 14",
+    "É": "6 45 34 15",
+    "Ñ": "6 45 12456 1345",
+    "Ö": "6 45 25 135",
+    "Ü": "6 45 25 136",
+    "Ā": "6 4 36 1",
+    "ā": "4 36 1",
+    "Š": "6 45 346 234",
+    "š": "45 346 234",
+    "Ž": "6 45 346 1356",
+    "ž": "45 346 1356",
+    "Ł": "6 4 16 123",
+    "ł": "4 16 123",
+    "Œ": "6 135 6 45 235 15",
+    "Ÿ": "6 45 25 13456",
+    "¡": "45 56 235",
+    "¿": "45 56 236",
+    "¤": "1246",
+    "¦": "46 1256",
+    "¨": "45 25",
+    "¬": "4 1456",
+    "¯": "4 36",
+    "²": "56 35 3456 12",
+    "³": "56 35 3456 14",
+    "´": "45 34",
+    "¸": "45 12346",
+    "»": "456 356",
+    "Ã": "6 45 12456 1",
+    "Õ": "6 45 12456 135",
+    "Ð": "6 3456 1246",
+    "ð": "3456 1246",
+    "Þ": "6 3456 2346",
+    "þ": "3456 2346",
   };
   var NUMSIGN = "3456", CAPSIGN = "6", LETSIGN = "56";
   var DIGIT = { "1": "1", "2": "12", "3": "14", "4": "145", "5": "15", "6": "124", "7": "1245", "8": "125", "9": "24", "0": "245" };
 
   function cells(str) { return str.split(" "); }
+  function isLetter(ch) { return !!ch && /[A-Za-z]/.test(ch); }
+  function isDigit(ch) { return !!ch && /[0-9]/.test(ch); }
+
+  /* UEB grade 1 letter signs (ICE B rules 5.2, 5.6, 7.1):
+     - between two letters, a mark that is also a groupsign takes a letter sign
+       (a,a → a ⠰⠂ a; a!a → a ⠰⠖ a; a?b → a ⠰⠦ b);
+     - a letter following a number takes one when it could be read as another digit,
+       which is the letters a-j only (1a → ⠼⠁⠰⠁, but 1x → ⠼⠁⠭);
+     - a question mark standing alone takes one (⠰⠦), except at the end of a word,
+       where it is plain punctuation (a? → ⠁⠦).
+     A letter standing alone needs no sign in grade 1: with no contractions in the table
+     there is nothing for it to be misread as. Grade 2, which goes through liblouis, does
+     apply that rule (b → ⠰⠃). */
+  var MARKSIGN = { ",": 1, ";": 1, ":": 1, "!": 1, "?": 1 };
 
   function translate(text) {
-    var out = [], warn = [], i = 0, n = text.length, inNumber = false, afterNumber = false;
-    /* true when the next quotation mark would open: at the start of the text or after a space */
-    var opening = true;
-    var words = text.split(/(\s+)/);
-    words.forEach(function (chunk) {
-      if (!chunk) return;
-      if (/^\s+$/.test(chunk)) { out.push("0"); inNumber = false; afterNumber = false; opening = true; return; }
-      var letters = chunk.replace(/[^A-Za-z]/g, "");
-      var allCaps = letters.length > 1 && letters === letters.toUpperCase();
-      if (allCaps) out.push(CAPSIGN, CAPSIGN);
-      for (var k = 0; k < chunk.length; k++) {
-        var c = chunk[k], low = c.toLowerCase(), d;
-        if (LETTERS[low]) {
-          if (afterNumber) { out.push(LETSIGN); afterNumber = false; }
-          if (c !== low && !allCaps) out.push(CAPSIGN);
-          out.push(LETTERS[low]);
-          inNumber = false;
-          continue;
-        }
-        if (DIGIT[c]) {
-          if (!inNumber) { out.push(NUMSIGN); inNumber = true; }
-          out.push(DIGIT[c]);
-          afterNumber = true;
-          continue;
-        }
-        /* a decimal point or a thousands comma stays inside the number. A sign of operation
-           does not: UEB repeats the numeric indicator after × and ÷, as the table does. */
-        if (inNumber && (c === "." || c === ",")) {
-          out = out.concat(cells(PUNCT[c]));
-          afterNumber = true;
-          continue;
-        }
-        /* a quotation mark opens or closes, so a reader can hear which end it is */
-        if (c === "\"") {
-          out = out.concat(cells(opening ? "236" : "356"));
-          inNumber = false; afterNumber = false; opening = false;
-          continue;
-        }
-        d = PUNCT[c];
-        if (d) { out = out.concat(cells(d)); inNumber = false; afterNumber = false; opening = false; continue; }
-        warn.push(c);
-        inNumber = false;
+    var out = [], warn = [], i = 0, n = text.length;
+    var inNumber = false, afterNumber = false, opening = true, allCapsWord = false;
+    while (i < n) {
+      var c = text[i], prev = text[i - 1] || "", next = text[i + 1] || "";
+      if (/\s/.test(c)) {
+        out.push("0");
+        inNumber = false; afterNumber = false; opening = true; allCapsWord = false;
+        i++;
+        continue;
       }
-      inNumber = false;
-    });
+      var low = c.toLowerCase();
+      if (LETTERS[low]) {
+        if (!isLetter(prev)) {
+          var j = i, w = "";
+          while (j < n && isLetter(text[j])) { w += text[j]; j++; }
+          allCapsWord = w.length > 1 && w === w.toUpperCase();
+          if (allCapsWord) out.push(CAPSIGN, CAPSIGN);
+        }
+        if (afterNumber && c === low && c >= "a" && c <= "j") out.push(LETSIGN);
+        if (c !== low && !allCapsWord) out.push(CAPSIGN);
+        out.push(LETTERS[low]);
+        inNumber = false; afterNumber = false; opening = false;
+        i++;
+        continue;
+      }
+      if (isDigit(c)) {
+        if (!inNumber) { out.push(NUMSIGN); inNumber = true; }
+        out.push(DIGIT[c]);
+        afterNumber = true; opening = false;
+        i++;
+        continue;
+      }
+      /* a decimal point or a thousands comma stays inside the number. A sign of operation
+         does not: UEB repeats the numeric indicator after × and ÷, as the table does. */
+      if (inNumber && (c === "." || c === ",")) {
+        out = out.concat(cells(PUNCT[c]));
+        afterNumber = true; opening = false;
+        i++;
+        continue;
+      }
+      /* a decimal point before the first digit still needs the numeric indicator: .5 → ⠼⠲⠑ */
+      if (c === "." && isDigit(next) && !isDigit(prev)) {
+        out.push(NUMSIGN);
+        out = out.concat(cells(PUNCT["."]));
+        inNumber = true; afterNumber = true; opening = false;
+        i++;
+        continue;
+      }
+      /* quotation marks: opening next to a word, closing after one, and the plain form when
+         the mark touches a word on both sides or on neither (liblouis en-ueb-g1.ctb) */
+      if (c === "\"") {
+        var pw = !!prev && !/\s/.test(prev), nw = !!next && !/\s/.test(next);
+        out = out.concat(cells(nw && !pw ? "236" : (pw && !nw ? "356" : "6 2356")));
+        inNumber = false; afterNumber = false; opening = false;
+        i++;
+        continue;
+      }
+      /* a right single quote is an apostrophe after a letter and a closing quote elsewhere */
+      if (c === "\u2019") {
+        out = out.concat(cells((isLetter(prev) || isDigit(prev)) ? "3" : "6 356"));
+        inNumber = false; afterNumber = false; opening = false;
+        i++;
+        continue;
+      }
+      var d = PUNCT[c];
+      if (d) {
+        var sign = false;
+        if (c === "?") sign = !((isLetter(prev) || isDigit(prev)) && !isLetter(next));
+        else if (MARKSIGN[c]) sign = isLetter(prev) && isLetter(next);
+        if (sign) out.push(LETSIGN);
+        out = out.concat(cells(d));
+        inNumber = false; afterNumber = false; opening = false;
+        i++;
+        continue;
+      }
+      warn.push(c);
+      inNumber = false; afterNumber = false; opening = false; allCapsWord = false;
+      i++;
+    }
     return { cells: out, warnings: warn };
   }
 

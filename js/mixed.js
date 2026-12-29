@@ -9,8 +9,12 @@
 }(typeof self !== 'undefined' ? self : this, function (Hindi, English) {
   "use strict";
 
-  var PUNCT = {};
-  ".,;:!?'\"()[]{}-/&*+=_@#$%^~|<>…“”‘’–—°×÷©®™§¶•′″·\\`".split("").forEach(function (c) { PUNCT[c] = true; });
+  /* A character is neutral punctuation or a symbol when either table carries it. Reading the
+     two tables instead of a hand-written list is what stops a symbol the table knows (£, €,
+     ±, é …) from being dropped for want of an entry here. */
+  function isPunct(ch) {
+    return !!(English.PUNCT[ch] || Hindi.ASCII[ch] || Hindi.CELLS[ch]);
+  }
 
   function isDevanagari(ch) { return /[\u0900-\u097F]/.test(ch); }
   function isLatin(ch) { return /[A-Za-z]/.test(ch); }
@@ -25,7 +29,7 @@
     /* digits carry no script of their own: they take the table of the text around them, so
        "50%" inside a Hindi sentence gets the Indian percent sign, not the English one */
     if (isDigit(ch)) return fallback || "en";
-    if (PUNCT[ch] === true) return fallback || "en";
+    if (isPunct(ch)) return fallback || "en";
     return "other";
   }
 

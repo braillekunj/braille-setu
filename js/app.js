@@ -513,6 +513,10 @@
     renderGrid();
     renderText();
     $('result').hidden = false;
+    /* the grid only has a width once the result is on screen, so the fit is applied here,
+       not inside renderGrid, or a result made while "Fit a line" is already on comes out
+       at full size */
+    fitWidths();
 
     /* one sentence, and focus goes to the result heading so the next thing heard is the
        result itself, not the rest of the form */
