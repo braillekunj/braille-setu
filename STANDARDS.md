@@ -63,6 +63,7 @@ word on both sides (`a"b`) takes the plain ⠠⠶, as the table does.
 | Danda | `।` ⠲, `॥` ⠲⠲, abbreviation sign `॰` ⠲ |
 | Vedic accents and vocalic l | `॑` ⠵, `॒` ⠷, `ॢ` ⠐⠇, `ॣ` ⠠⠇ — added; they used to be dropped |
 | Rupee | no cell in either table: the page writes रु. in Hindi and Rs. in English, never an invented cell |
+| Fractions | `¼` ⠹⠂⠌⠲⠼, `½` ⠹⠂⠌⠆⠼, `¾` ⠹⠒⠌⠲⠼: the Indian table expands a fraction into its digits and a slash rather than using a fraction sign, because NIEPVD defines none. Kept as the table has it, not a bug. |
 | `ॲ ॵ ॳ ॴ ॶ ॷ` | no cell in the table: counted and warned, not transliterated |
 | Contractions, capital signs | none: Bharti Braille has neither |
 | Backslash | no cell in the Indian table: counted and warned |
@@ -78,7 +79,7 @@ word on both sides (`a"b`) takes the plain ⠠⠶, as the table does.
 | `a"b`, `1"1` | ⠠⠶ | ⠠⠶ | agrees; listed because it looks like a mistake and is not |
 | `x’` at the end of a word | ⠄ | ⠠⠴ | A possessive apostrophe is an apostrophe; the table only decides from context and there is none at the end of a line. |
 | A mark directly before a letter, no space (`,क`, `?क`) | the plain mark | letter sign or an odd cell | Not Hindi word order; the table's output there is an artefact of its letter-sign search. |
-| `£` in Hindi | warned, no cell | ⠼ (the number sign) | The table's value for `£` is the number sign itself, which cannot be right. |
+| `£` in Hindi | warned, no cell, and the warning names it | ⠼ (the number sign) | The table's value for `£` is the number sign itself, which cannot be right. The page says which character it was. |
 
 ## Rules that do not apply to a single-document translator
 

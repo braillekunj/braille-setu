@@ -26,6 +26,9 @@
   var mode = 'dots';            /* 'dots' or 'letters' */
   var grade = 'g1';             /* 'g1' uncontracted, 'g2' contracted English */
   var fitLine = false;          /* "Fit a line on screen": shrink cells so one line fits */
+  var inputMode = 'auto';       /* 'auto' follows the script of the text, 'hi' and 'en' pin it */
+  var inputLang = 'en';         /* the language the text is read as: punctuation, ₹ */
+  var contentLang = 'en';       /* the language of what is in the box, for its lang attribute */
   var flat = [];                /* [{ page, line, index, cells, word }] one entry per cell */
   var focusIndex = 0;
 
@@ -463,12 +466,26 @@
     });
   }
 
-  /* A settings change moves the reader to the result without taking focus off the control
-     they are still using: the page scrolls, the focus ring stays where it was. */
+  /* A settings change brings the result into view without taking focus off the control the
+     reader is using, and without pushing that control off the screen: the page scrolls as far
+     towards the top of the result as the control's own position allows, and no further. */
   function revealResult() {
     var r = $('result');
     if (!r || r.hidden) return;
-    if (r.scrollIntoView) r.scrollIntoView({ block: 'start' });
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var top = r.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
+    var target = top;
+    var active = document.activeElement;
+    if (active && active !== document.body && active.getBoundingClientRect) {
+      var box = active.getBoundingClientRect();
+      var controlBottom = box.bottom + (window.scrollY || window.pageYOffset || 0);
+      /* never scroll so far that the control leaves the bottom of the screen */
+      target = Math.min(target, controlBottom - vh + 16);
+    }
+    var now = window.scrollY || window.pageYOffset || 0;
+    target = Math.max(now, target);
+    if (Math.abs(target - now) < 2) return;
+    window.scrollTo(0, Math.max(0, target));
   }
 
   function focusResult() {
@@ -480,7 +497,9 @@
     try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
   }
 
-  function translate() {
+  function translate(opts) {
+    opts = opts || {};
+    applyDetection(!opts.quiet);
     var text = ($('text') || {}).value || '';
     if (!text.trim()) {
       status(S('emptyInput'), 'bad');
@@ -493,7 +512,7 @@
       ensureGrade2(function () { translate(); });
       return;
     }
-    var result = window.MixedBraille.translate(text, { grade: grade, lang: lang });
+    var result = window.MixedBraille.translate(text, { grade: grade, lang: inputLang });
     if (!result.cells) {
       status(S('nothing'), 'bad');
       $('result').hidden = true;
@@ -523,10 +542,20 @@
     var pagesWord = brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: brf.pageCount });
     status(S('ready', { chars: result.characters, cells: last.cells, pages: pagesWord }) +
       (result.warnings.length
-        ? (result.warnings.length === 1 ? S('readyWarnOne') : S('readyWarn', { n: result.warnings.length }))
+        ? (result.warnings.length === 1
+            ? S('readyWarnOne', { chars: warningNames(result) })
+            : S('readyWarn', { n: result.warnings.length, chars: warningNames(result) }))
         : '') +
       tables.join(' + ') + '.', 'good');
-    focusResult();
+    if (!opts.quiet) focusResult();
+  }
+
+  /* the characters that had no braille, named, so the reader knows which one it was */
+  function warningNames(result) {
+    var list = (result.warningChars || []).slice(0, 6);
+    var text = list.join(' ');
+    if ((result.warningChars || []).length > list.length) text += ' …';
+    return text;
   }
 
   function download() {
@@ -634,7 +663,54 @@
     renderSummary();
     renderGrid();
     renderText();
+    updateInputNote();
     if (announce) status(S('langAnnounce'), 'good');
+  }
+
+  /* ---------- the language of the text, not of the page ---------- */
+  /* Devanagari present means Hindi; Latin letters alone mean English; a text with no letters
+     keeps whatever was there. This reads the script, not the language: it cannot tell Hindi
+     from Marathi, and it does not try. */
+  function detectLang(text) {
+    var dev = (String(text).match(/[\u0900-\u097F]/g) || []).length;
+    var lat = (String(text).match(/[A-Za-z]/g) || []).length;
+    if (dev > 0) return 'hi';
+    if (lat > 0) return 'en';
+    return null;
+  }
+
+  function updateInputNote() {
+    var note = $('input-lang-note');
+    if (!note) return;
+    var key;
+    if (inputMode === 'auto') key = inputLang === 'hi' ? 'inputLangNoteAutoHi' : 'inputLangNoteAutoEn';
+    else key = inputLang === 'hi' ? 'inputLangNoteHi' : 'inputLangNoteEn';
+    note.textContent = S(key);
+  }
+
+  /* The lang attribute belongs to the text in the box, so it always follows the script that
+     is actually there, whether or not the reader has pinned a language. */
+  function setBoxLang(l) {
+    contentLang = l;
+    if ($('text')) $('text').setAttribute('lang', l);
+  }
+
+  function setTranslationLang(l, announce) {
+    inputLang = l === 'hi' ? 'hi' : 'en';
+    updateInputNote();
+    if (announce) {
+      var el = $('input-lang-status');
+      if (el) el.textContent = S(inputLang === 'hi' ? 'inputLangSayHi' : 'inputLangSayEn');
+    }
+  }
+
+  /* Called when text arrives: typing, paste, a file, the sample. */
+  function applyDetection(announce) {
+    var found = detectLang($('text') ? $('text').value : '');
+    if (found && found !== contentLang) setBoxLang(found);
+    var want = inputMode === 'auto' ? (found || inputLang) : inputMode;
+    if (want !== inputLang) setTranslationLang(want, !!announce && inputMode === 'auto');
+    else updateInputNote();
   }
 
   function setMode(next) {
@@ -771,6 +847,17 @@
       if (this.files && this.files[0]) loadDocx(this.files[0]);
     });
 
+    if ($('input-lang')) $('input-lang').addEventListener('change', function () {
+      inputMode = this.value === 'hi' || this.value === 'en' ? this.value : 'auto';
+      try { sessionStorage.setItem('bp.inputmode', inputMode); } catch (e) {}
+      var said = $('input-lang-status');
+      if (said) said.textContent = '';
+      if (inputMode !== 'auto') setTranslationLang(inputMode, false);
+      else applyDetection(false);
+      if (last) translate({ quiet: true });
+    });
+    if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
+
     if ($('fitline')) $('fitline').addEventListener('change', function () {
       fitLine = !!this.checked;
       try { sessionStorage.setItem('bp.fit', fitLine ? '1' : '0'); } catch (e) {}
@@ -833,6 +920,12 @@
 
     /* Nothing of the Grade 2 engine is fetched here: it loads the first time a reader
        chooses Grade 2 or translates with it. Hindi and Grade 1 never wait for it. */
+    var savedInput = null;
+    try { savedInput = sessionStorage.getItem('bp.inputmode'); } catch (e) {}
+    if (savedInput === 'hi' || savedInput === 'en' || savedInput === 'auto') inputMode = savedInput;
+    if ($('input-lang')) $('input-lang').value = inputMode;
+    setTranslationLang(inputMode === 'auto' ? 'en' : inputMode, false);
+
     var savedFit = null;
     try { savedFit = sessionStorage.getItem('bp.fit'); } catch (e) {}
     fitLine = savedFit === '1';
