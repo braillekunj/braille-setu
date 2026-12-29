@@ -17,8 +17,8 @@
     "+": "5 235", "=": "5 2356", "_": "46 36", "@": "4 1", "$": "4 234", "%": "46 356",
     "#": "456 1456", "<": "4 126", ">": "4 345", "|": "456 1256", "~": "4 35", "^": "4 26",
     "[": "46 126", "]": "46 345", "`": "46 16", "{": "456 126", "}": "456 345",
-    "\u2026": "3 3 3", "\u201c": "236", "\u201d": "356", "\u2018": "6 236", "\u2019": "3",
-    "\u2013": "6 36", "\u2014": "6 36", "\u00b0": "4 356",
+    "\u2026": "256 256 256", "\\": "456 16", "\u201c": "236", "\u201d": "356", "\u2018": "6 236", "\u2019": "3",
+    "\u2013": "6 36", "\u2014": "6 36", "\u00b0": "45 245",
     "\u00d7": "5 236", "\u00f7": "5 34", "\u00a9": "45 14", "\u00ae": "45 1235",
     "\u2122": "45 2345", "\u00a7": "45 234", "\u00b6": "45 1234", "\u2022": "456 256",
     "\u2032": "2356", "\u2033": "2356 2356", "\u00b7": "4 16"
@@ -30,10 +30,12 @@
 
   function translate(text) {
     var out = [], warn = [], i = 0, n = text.length, inNumber = false, afterNumber = false;
+    /* true when the next quotation mark would open: at the start of the text or after a space */
+    var opening = true;
     var words = text.split(/(\s+)/);
     words.forEach(function (chunk) {
       if (!chunk) return;
-      if (/^\s+$/.test(chunk)) { out.push("0"); inNumber = false; afterNumber = false; return; }
+      if (/^\s+$/.test(chunk)) { out.push("0"); inNumber = false; afterNumber = false; opening = true; return; }
       var letters = chunk.replace(/[^A-Za-z]/g, "");
       var allCaps = letters.length > 1 && letters === letters.toUpperCase();
       if (allCaps) out.push(CAPSIGN, CAPSIGN);
@@ -52,14 +54,21 @@
           afterNumber = true;
           continue;
         }
-        /* a decimal point or a thousands comma stays inside the number */
-        if (inNumber && (c === "." || c === "," || c === "\u00d7" || c === "\u00f7")) {
+        /* a decimal point or a thousands comma stays inside the number. A sign of operation
+           does not: UEB repeats the numeric indicator after × and ÷, as the table does. */
+        if (inNumber && (c === "." || c === ",")) {
           out = out.concat(cells(PUNCT[c]));
           afterNumber = true;
           continue;
         }
+        /* a quotation mark opens or closes, so a reader can hear which end it is */
+        if (c === "\"") {
+          out = out.concat(cells(opening ? "236" : "356"));
+          inNumber = false; afterNumber = false; opening = false;
+          continue;
+        }
         d = PUNCT[c];
-        if (d) { out = out.concat(cells(d)); inNumber = false; afterNumber = false; continue; }
+        if (d) { out = out.concat(cells(d)); inNumber = false; afterNumber = false; opening = false; continue; }
         warn.push(c);
         inNumber = false;
       }

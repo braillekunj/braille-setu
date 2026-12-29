@@ -10,6 +10,27 @@
      read off liblouis 3.40.0 hi-in-g1.utb, which is the table this page names. */
   var ASCII = {"!":"4 235","\"":"4 236","#":"3456","$":"4 256","%":"4 25 1234","&":"4 12346","'":"4 3","(":"4 2356",")":"4 2356","*":"35 35","+":"4 346",",":"2","-":"36",".":"46","/":"456 34","0":"245","1":"1","2":"12","3":"14","4":"145","5":"15","6":"124","7":"1245","8":"125","9":"24",":":"4 25",";":"4 23","<":"5 13","=":"46 13",">":"46 2","?":"4 236","@":"4 1","A":"6 1","B":"6 12","C":"6 14","D":"6 145","E":"6 15","F":"6 124","G":"6 1245","H":"6 125","I":"6 24","J":"6 245","K":"6 13","L":"6 123","M":"6 134","N":"6 1345","O":"6 135","P":"6 1234","Q":"6 12345","R":"6 1235","S":"6 234","T":"6 2345","U":"6 136","V":"6 1236","W":"6 2456","X":"6 1346","Y":"6 13456","Z":"6 1356","[":"4 6 2356","\\":"","]":"4 2356 3","^":"456 126","_":"456","`":"4","a":"1","b":"12","c":"14","d":"145","e":"15","f":"124","g":"1245","h":"125","i":"24","j":"245","k":"13","l":"123","m":"134","n":"1345","o":"135","p":"1234","q":"12345","r":"1235","s":"234","t":"2345","u":"136","v":"1236","w":"2456","x":"1346","y":"13456","z":"1356","{":"4 56 2356","|":"456 1256","}":"4 2356 23","~":"4 156",
     "\u00d7":"16","\u00f7":"4 34","\u00a9":"45 14","\u00ae":"45 1235","\u2122":"45 2345","\u00a7":"4 234","\u00b6":"3 12567 1346 356 356 12 235 3","\u2022":"456 256","\u00b7":"4 16","\u2032":"3 12567 1346 23 356 25 23 3","\u2033":"3 12567 1346 23 356 25 25 3","\u2019":"356 3","\u2018":"6 236","\u201c":"236","\u201d":"356"};
+  /* Most marks exist twice in the Indian table: a form for a mark that follows a word
+     (no dot 4 in front) and a form for a mark that stands alone (dot 4 in front). Opening
+     marks take the no-dot-4 form when something follows them on the same word; quotes open
+     and close with different cells so a reader can hear where a quotation begins.
+     Read off liblouis 3.40.0 hi-in-g1.utb. */
+  var POS = {
+    "?": { post: "236", word: "4 236" },
+    "!": { post: "235", word: "4 235" },
+    ";": { post: "23", word: "4 23" },
+    ":": { post: "25", word: "4 25" },
+    ".": { post: "256", word: "4 256" },
+    ",": { post: "2", word: "4 2" },
+    "(": { pre: "2356", word: "4 2356" },
+    ")": { post: "2356", word: "4 2356" },
+    "[": { pre: "6 2356", word: "4 6 2356" },
+    "]": { post: "2356 3", word: "4 2356 3" },
+    "{": { pre: "56 2356", word: "4 56 2356" },
+    "}": { post: "2356 23", word: "4 2356 23" },
+    "\"": { pre: "236", post: "356", word: "4 236" },
+    "'": { pre: "6 236", post: "356 3", word: "4 3" }
+  };
   var NUKTA = "\u093C", HALANT = "\u094D", ZWJ = "\u200D", ZWNJ = "\u200C";
   var NUMPREFIX = "3456";
   function isDigit(c){ return c >= "0" && c <= "9" || (c >= "\u0966" && c <= "\u096F"); }
@@ -66,14 +87,30 @@
         out = out.concat(cells(CELLS[c] || ASCII[c] || ""));
         prev = c; i++; continue;
       }
-      // 4b. a decimal point or a thousands comma stays inside the number
+      // 4b. a decimal point, a thousands comma, a colon or a slash stays inside the number:
+      // the number sign is not repeated across it ("12:30", "10/12/2026")
       if (inNumber && (c === "." || c === ",")) {
         out = out.concat(cells(ASCII[c]));
+        prev = c; i++; continue;
+      }
+      if (inNumber && (c === ":" || c === "/")) {
+        out = out.concat(cells(c === ":" ? "25" : "34"));
         prev = c; i++; continue;
       }
       // 5. everything else
       inNumber = false;
       if (c === " " || c === "\n" || c === "\t") { out.push("0"); prev = " "; i++; continue; }
+      var pos = POS[c];
+      if (pos) {
+        var afterSpace = (i === 0 || /\s/.test(text[i - 1]));
+        var beforeSpace = (i + 1 >= n || /\s/.test(text[i + 1]));
+        var form;
+        if (pos.pre && !pos.post) form = beforeSpace ? pos.word : pos.pre;
+        else if (pos.post && !pos.pre) form = afterSpace ? pos.word : pos.post;
+        else form = afterSpace ? pos.pre : pos.post;
+        out = out.concat(cells(form));
+        prev = c; i++; continue;
+      }
       var d = CELLS[c] || ASCII[c] || ASCII[c.toUpperCase()];
       if (d) {
         if (c >= "A" && c <= "Z") out.push("6");

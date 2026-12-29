@@ -25,6 +25,7 @@
   var lang = 'en';              /* the page speaks one language at a time: 'en' or 'hi' */
   var mode = 'dots';            /* 'dots' or 'letters' */
   var grade = 'g1';             /* 'g1' uncontracted, 'g2' contracted English */
+  var fitLine = false;          /* "Fit a line on screen": shrink cells so one line fits */
   var flat = [];                /* [{ page, line, index, cells, word }] one entry per cell */
   var focusIndex = 0;
 
@@ -271,6 +272,64 @@
       grid.appendChild(pageBox);
     });
     setCursor(Math.min(focusIndex, flat.length - 1), false);
+    fitWidths();
+  }
+
+  /* "Fit a line on screen". The cells shrink until one line of the set cells-per-line fits
+     the width of the grid, the dots shrink with them, and the dot numbers shrink only as far
+     as they stay readable: below that they are left out, and the help line says why. If even
+     the smallest readable cell cannot fit, nothing shrinks and the line still scrolls. */
+  var NUM_FLOOR = 10;      /* px: the smallest a dot number may be and still be read */
+  var CELL_FLOOR = 18;     /* px: the dot pattern itself needs this much width */
+  var CELL_FULL = 40;      /* px: the full-size cell */
+
+  function fitWidths() {
+    var grid = $('cellgrid');
+    if (!grid) return;
+    grid.classList.remove('fit-nonum');
+    grid.style.removeProperty('--cell-w');
+    grid.style.removeProperty('--dots-w');
+    grid.style.removeProperty('--dots-h');
+    grid.style.removeProperty('--dot');
+    grid.style.removeProperty('--num-size');
+    var note = $('fit-note');
+    if (!fitLine || !last) { if (note) note.textContent = S('fitNote'); return; }
+    if (grid.clientWidth < 60) return;
+    var opts = settings();
+    var avail = grid.clientWidth - 22;          /* 10px padding each side and a 1px border */
+    /* the 1-2px gap between cells counts too, or the line comes out a few cells too wide */
+    var row = grid.querySelector('.cellrow');
+    var gap = 2;
+    if (row) {
+      var rg = getComputedStyle(row).columnGap;
+      if (rg && rg !== 'normal') gap = parseFloat(rg);
+      if (!isFinite(gap)) gap = 2;
+    }
+    /* the widest line in this result, never more than the cells-per-line setting: a page of
+       short lines gets bigger cells than the setting alone would allow */
+    var rows = grid.querySelectorAll('.cellrow'), longest = 0;
+    for (var r = 0; r < rows.length; r++) longest = Math.max(longest, rows[r].children.length);
+    var across = Math.min(opts.cols, longest || opts.cols);
+    var want = Math.floor((avail - (across - 1) * gap) / across);
+    if (want >= CELL_FULL) { if (note) note.textContent = S('fitNote'); return; }
+    if (want < CELL_FLOOR) { if (note) note.textContent = S('fitNoteNoRoom', { cols: opts.cols }); return; }
+    var nums = grid.querySelectorAll('.num');
+    var widest = 0;
+    for (var i = 0; i < nums.length; i++) widest = Math.max(widest, nums[i].getBoundingClientRect().width);
+    if (!widest) widest = 28;
+    grid.style.setProperty('--cell-w', want + 'px');
+    var dotsW = Math.min(16, want - 2);
+    grid.style.setProperty('--dots-w', dotsW + 'px');
+    grid.style.setProperty('--dots-h', Math.round(dotsW * 1.5) + 'px');
+    grid.style.setProperty('--dot', Math.max(4, Math.round(dotsW * 0.44)) + 'px');
+    var size = 11.52 * (want - 6) / widest;     /* the label shrinks with the cell */
+    if (size >= NUM_FLOOR) {
+      grid.style.setProperty('--num-size', size.toFixed(2) + 'px');
+      if (note) note.textContent = S('fitNote');
+    } else {
+      grid.classList.add('fit-nonum');
+      if (note) note.textContent = S('fitNoteNumbers');
+    }
   }
 
   /* Each cell is one plain element whose own text is what a screen reader says. The drawn
@@ -404,6 +463,14 @@
     });
   }
 
+  /* A settings change moves the reader to the result without taking focus off the control
+     they are still using: the page scrolls, the focus ring stays where it was. */
+  function revealResult() {
+    var r = $('result');
+    if (!r || r.hidden) return;
+    if (r.scrollIntoView) r.scrollIntoView({ block: 'start' });
+  }
+
   function focusResult() {
     var r = $('result');
     if (!r || r.hidden) return;
@@ -426,7 +493,7 @@
       ensureGrade2(function () { translate(); });
       return;
     }
-    var result = window.MixedBraille.translate(text, { grade: grade });
+    var result = window.MixedBraille.translate(text, { grade: grade, lang: lang });
     if (!result.cells) {
       status(S('nothing'), 'bad');
       $('result').hidden = true;
@@ -484,15 +551,14 @@
   }
 
   /* ---------- files ---------- */
-  /* One place for a file that could not be read: the words go in the status line, the same
-     words are attached to the control itself, and the control takes focus. */
+  /* A file that could not be read is said once: the status line speaks, the control carries
+     the invalid state, the red ring shows it, and the control takes focus. Nothing repeats
+     the sentence on the way in. */
   function fileFail(inputId, why) {
     fileStatus('');
     status(why, 'bad');
     var lab = document.querySelector('label[for="' + inputId + '"]');
     if (lab) lab.classList.add('bad');
-    var err = $('file-error');
-    if (err) err.textContent = why;
     var input = $(inputId);
     if (input) {
       input.setAttribute('aria-invalid', 'true');
@@ -501,8 +567,6 @@
   }
 
   function clearFileError() {
-    var err = $('file-error');
-    if (err) err.textContent = '';
     if ($('file-txt')) $('file-txt').removeAttribute('aria-invalid');
     if ($('file-docx')) $('file-docx').removeAttribute('aria-invalid');
   }
@@ -703,6 +767,17 @@
       if (this.files && this.files[0]) loadDocx(this.files[0]);
     });
 
+    if ($('fitline')) $('fitline').addEventListener('change', function () {
+      fitLine = !!this.checked;
+      try { sessionStorage.setItem('bp.fit', fitLine ? '1' : '0'); } catch (e) {}
+      fitWidths();
+    });
+    var fitTimer = null;
+    window.addEventListener('resize', function () {
+      if (fitTimer) clearTimeout(fitTimer);
+      fitTimer = setTimeout(fitWidths, 150);
+    });
+
     ['cols', 'rows', 'pagenums'].forEach(function (id) {
       $(id).addEventListener('change', function () {
         if (!last) return;
@@ -720,7 +795,7 @@
         });
         renderGrid();
         renderText();
-        focusResult();
+        revealResult();
         status(S('settingsChanged', {
           cols: opts.cols, rows: opts.rows,
           pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
@@ -754,6 +829,11 @@
 
     /* Nothing of the Grade 2 engine is fetched here: it loads the first time a reader
        chooses Grade 2 or translates with it. Hindi and Grade 1 never wait for it. */
+    var savedFit = null;
+    try { savedFit = sessionStorage.getItem('bp.fit'); } catch (e) {}
+    fitLine = savedFit === '1';
+    if ($('fitline')) $('fitline').checked = fitLine;
+
     var savedGrade = null;
     try { savedGrade = sessionStorage.getItem('bp.grade'); } catch (e) {}
     if (savedGrade === 'g2' && window.English2 && window.English2.status() === 'ready') setGrade('g2', false);

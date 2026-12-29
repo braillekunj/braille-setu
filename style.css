@@ -80,15 +80,19 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .cellgrid{
   overflow-x:auto; overflow-y:hidden; max-width:100%; padding:10px; background:var(--surface-2);
   border-radius:12px; border:1px solid var(--line);
+  /* "Fit a line on screen" rewrites these on the grid itself; the defaults are the full size */
+  --cell-w:40px; --dots-w:16px; --dots-h:24px; --dot:7px; --num-size:.72rem;
 }
+/* the line fits but the dot numbers would be too small to read, so they are left out */
+.cellgrid.fit-nonum .num{display:none}
 .cellgrid:focus{outline:3px solid var(--accent); outline-offset:2px}
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0}
 .dots{
-  position:relative; width:16px; height:24px; display:grid;
+  position:relative; width:var(--dots-w); height:var(--dots-h); display:grid;
   grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,1fr); gap:2px;
 }
-.dot{width:7px; height:7px; border-radius:50%; border:1px solid var(--line-strong); background:transparent}
+.dot{width:var(--dot); height:var(--dot); border-radius:50%; border:1px solid var(--line-strong); background:transparent}
 .dot.on{background:var(--dot); border-color:var(--dot)}
 .outtext{
   white-space:pre-wrap; word-break:break-word; background:var(--surface-2);
@@ -129,10 +133,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
 .cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
 .cell{position:relative; display:flex; flex-direction:column; align-items:center;
-  width:40px; flex:0 0 auto; border-radius:6px; padding:2px 1px}
+  width:var(--cell-w); flex:0 0 auto; border-radius:6px; padding:2px 1px}
 .cell .vis{display:flex; flex-direction:column; align-items:center}
-.cell .num{font-size:.72rem; color:var(--ink-soft); line-height:1.15; margin-top:2px; white-space:nowrap;
-  font-variant-numeric:tabular-nums}
+.cell .num{font-size:var(--num-size); color:var(--ink-soft); line-height:1.15; margin-top:2px;
+  white-space:nowrap; font-variant-numeric:tabular-nums}
 .cell.cursor{outline:3px solid var(--accent); outline-offset:1px; background:var(--accent-soft)}
 .cell.blank{opacity:.55}
 @media (max-width:420px){

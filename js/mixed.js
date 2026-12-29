@@ -10,10 +10,11 @@
   "use strict";
 
   var PUNCT = {};
-  ".,;:!?'\"()[]{}-/&*+=_@#$%^~|<>…“”‘’–—°×÷©®™§¶•′″·\\".split("").forEach(function (c) { PUNCT[c] = true; });
+  ".,;:!?'\"()[]{}-/&*+=_@#$%^~|<>…“”‘’–—°×÷©®™§¶•′″·\\`".split("").forEach(function (c) { PUNCT[c] = true; });
 
   function isDevanagari(ch) { return /[\u0900-\u097F]/.test(ch); }
-  function isLatin(ch) { return /[A-Za-z0-9]/.test(ch); }
+  function isLatin(ch) { return /[A-Za-z]/.test(ch); }
+  function isDigit(ch) { return /[0-9]/.test(ch); }
   function isSpace(ch) { return /\s/.test(ch); }
 
   /* Punctuation and symbols are neutral: they take the table of the run they sit in, so a
@@ -21,15 +22,20 @@
   function kindOf(ch, fallback) {
     if (isDevanagari(ch)) return "hi";
     if (isLatin(ch)) return "en";
+    /* digits carry no script of their own: they take the table of the text around them, so
+       "50%" inside a Hindi sentence gets the Indian percent sign, not the English one */
+    if (isDigit(ch)) return fallback || "en";
     if (PUNCT[ch] === true) return fallback || "en";
     return "other";
   }
 
   /* ₹ has no braille sign in either table, so it is written out. */
-  function normalise(text) {
+  function normalise(text, lang) {
+    /* A Hindi teacher writes the rupee as रु., an English one as Rs. */
+    var rupee = lang === "hi" ? "\u0930\u0941. " : "Rs. ";
     return String(text || "")
       .replace(/\r\n?/g, "\n")
-      .replace(/₹/g, "Rs. ")
+      .replace(/₹/g, rupee)
       .replace(/\u00A0/g, " ")
       .replace(/[\u200B\u200C\u200D\uFEFF]/g, "");
   }
@@ -42,7 +48,7 @@
     return e2 && e2.status && e2.status() === "ready" ? e2 : null;
   }
 
-  function translateLine(line, warnings, tables, grade, scripts) {
+  function translateLine(line, warnings, tables, grade, scripts, pageLang) {
     var out = [], i = 0, n = line.length;
     var g2 = grade === "g2" ? englishGrade2() : null;
     if (g2 && !/[\u0900-\u097F]/.test(line)) {
@@ -51,8 +57,12 @@
       whole.cells.forEach(function (c) { scripts.push(c === "0" ? null : "en"); });
       return whole.cells;
     }
-    /* a line that is Hindi carries Hindi punctuation, even if it opens with a bracket */
-    var lastKind = /[\u0900-\u097F]/.test(line) ? "hi" : "en";
+    /* a line that is Hindi carries Hindi punctuation, even if it opens with a bracket.
+       A line of nothing but digits and marks in a Hindi document is Hindi too. */
+    var lastKind;
+    if (/[\u0900-\u097F]/.test(line)) lastKind = "hi";
+    else if (pageLang === "hi" && !/[A-Za-z]/.test(line)) lastKind = "hi";
+    else lastKind = "en";
     while (i < n) {
       var ch = line[i];
       if (isSpace(ch)) { out.push("0"); scripts.push(null); i++; continue; }
@@ -91,12 +101,12 @@
        as one line break and nothing trimmed: newlines and trailing spaces are characters
        too, so the number on the page matches what the reader pasted. */
     var raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
-    var src = normalise(text);
+    var src = normalise(text, opts.lang);
     var lines = src.split("\n");
     var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [];
     for (var i = 0; i < lines.length; i++) {
       var lineScripts = [];
-      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts);
+      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts, opts.lang);
       if (!cellsForLine.length) {
         /* keep a single blank line between paragraphs, not a column of them */
         blankRun++;
