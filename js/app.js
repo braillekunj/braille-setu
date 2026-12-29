@@ -4,10 +4,25 @@
 
   var CFG = window.PORTAL || { defaults: { cols: 40, rows: 25, pageNumbers: true } };
   var $ = function (id) { return document.getElementById(id); };
+  var STR = window.STRINGS || { en: {}, hi: {} };
+
+  /* one string, in the language the page is showing, with {placeholders} filled */
+  function S(key, vars) {
+    var table = STR[lang] || STR.en || {};
+    var text = table[key];
+    if (text === undefined) text = (STR.en || {})[key];
+    if (text === undefined) return '';
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        text = text.split('{' + k + '}').join(String(vars[k]));
+      });
+    }
+    return text;
+  }
 
   var last = null;              /* { cells, brf, result } */
   var lastFileBase = "";
-  var lang = 'hi';              /* how the output speaks */
+  var lang = 'en';              /* the page speaks one language at a time: 'en' or 'hi' */
   var mode = 'dots';            /* 'dots' or 'letters' */
   var grade = 'g1';             /* 'g1' uncontracted, 'g2' contracted English */
   var flat = [];                /* [{ page, line, index, cells, word }] one entry per cell */
@@ -68,23 +83,10 @@
   }
 
   /* ---------- strings ---------- */
-  function t(key, a, b) {
-    var hi = lang === 'hi';
-    var S = {
-      dot: hi ? 'डॉट' : 'dot',
-      dots: hi ? 'डॉट' : 'dots',
-      blank: hi ? 'ख़ाली सेल' : 'blank cell',
-      line: hi ? 'पंक्ति' : 'line',
-      cell: hi ? 'सेल' : 'cell',
-      of: hi ? '/' : 'of',
-      word: hi ? 'शब्द' : 'word',
-      page: hi ? 'पृष्ठ' : 'page',
-      modeDots: hi ? 'पढ़ने का तरीका: डॉट' : 'Reading mode: dots',
-      modeLetters: hi ? 'पढ़ने का तरीका: अक्षर' : 'Reading mode: letters',
-      langHi: hi ? 'अब हिंदी में सुनाई देगा' : 'Now speaking in Hindi',
-      langEn: hi ? 'Now speaking in English' : 'Now speaking in English'
-    };
-    return S[key];
+  function t(key) {
+    if (key === 'modeDots') return S('modeDotsAnnounce');
+    if (key === 'modeLetters') return S('modeLettersAnnounce');
+    return S(key);
   }
 
   /* ---------- announcements ---------- */
@@ -109,18 +111,17 @@
 
   /* ---------- cell labels ---------- */
   function cellLabel(entry) {
-    var hi = lang === 'hi';
-    var pos = t('line') + ' ' + entry.line + ', ' + t('cell') + ' ' + entry.index + ' ' + t('of') + ' ' + entry.lineLen;
-    if (entry.dots === '0') return pos + ': ' + t('blank');
+    var pos = S('cellPosition', { line: entry.line, index: entry.index, total: entry.lineLen });
+    if (entry.dots === '0') return pos + ': ' + S('blank');
     var what;
     if (mode === 'dots') {
-      what = t('dots') + ' ' + entry.dots.split('').join(' ');
+      what = S('cellDots', { dots: entry.dots.split('').join(' ') });
     } else {
       var ch = entry.letter || letterOf(entry.dots);
       var sign = signName(entry.dots);
-      what = ch ? (hi ? ch : ch) : (sign || (t('dots') + ' ' + entry.dots.split('').join(' ')));
+      what = ch ? ch : (sign || S('cellDots', { dots: entry.dots.split('').join(' ') }));
       if (entry.wordStart && entry.word && entry.word.length > 1) {
-        what += ', ' + t('word') + ' ' + entry.word;
+        what += S('cellWord', { word: entry.word });
       }
     }
     return pos + ': ' + what;
@@ -312,10 +313,19 @@
   }
 
   /* ---------- translate ---------- */
+  function focusResult() {
+    var r = $('result');
+    if (!r || r.hidden) return;
+    if (r.scrollIntoView) r.scrollIntoView({ block: 'start' });
+    var title = $('result-title');
+    if (!title) return;
+    try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
+  }
+
   function translate() {
     var text = ($('text') || {}).value || '';
     if (!text.trim()) {
-      status('पहले पाठ डालिए, फिर अनुवाद दबाइए। · Put some text in first.', 'bad');
+      status(S('emptyInput'), 'bad');
       $('result').hidden = true;
       return;
     }
@@ -326,7 +336,7 @@
     }
     var result = window.MixedBraille.translate(text, { grade: grade });
     if (!result.cells) {
-      status('इस पाठ में ऐसा कुछ नहीं मिला जिसका ब्रेल बन सके। · Nothing here could be turned into braille.', 'bad');
+      status(S('nothing'), 'bad');
       $('result').hidden = true;
       return;
     }
@@ -336,19 +346,24 @@
     focusIndex = 0;
 
     var tables = result.tables.map(function (x) {
-      if (x === 'hi') return 'भारती ब्रेल 2.1';
-      return x === 'en2' ? 'UEB ग्रेड 2' : 'UEB ग्रेड 1';
+      if (x === 'hi') return S('tableHiName');
+      return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
     });
-    $('summary').textContent = result.characters + ' अक्षर · ' + last.cells + ' सेल · ' + brf.pageCount + ' पृष्ठ · ' +
-      opts.cols + ' × ' + opts.rows + ' · ' + tables.join(' + ');
+    var pagesText = brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: brf.pageCount });
+    $('summary').textContent = S('summary', {
+      chars: result.characters, cells: last.cells, pages: pagesText,
+      cols: opts.cols, rows: opts.rows, tables: tables.join(' + ')
+    });
     renderGrid();
     renderText();
     $('result').hidden = false;
 
-    var said = 'अनुवाद तैयार। ' + result.characters + ' अक्षर, ' + last.cells + ' सेल, ' + brf.pageCount + ' पृष्ठ। ' +
-      (result.warnings.length ? result.warnings.length + ' अक्षर ऐसे थे जिनका ब्रेल नहीं बना। ' : '') +
-      'सेल दर सेल पढ़ने के लिए नतीजे के अंदर तीर कुंजियों से चलिए।';
-    status(said, 'good');
+    /* one sentence, and focus goes to the result heading so the next thing heard is the
+       result itself, not the rest of the form */
+    status(S('ready', { chars: result.characters, cells: last.cells, pages: pagesText }) +
+      (result.warnings.length ? S('readyWarn', { n: result.warnings.length }) : '') +
+      tables.join(' + ') + '.', 'good');
+    focusResult();
   }
 
   function download() {
@@ -361,7 +376,10 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    status('.brf फ़ाइल डाउनलोड हो रही है: ' + name + ' (' + last.brf.pageCount + ' पृष्ठ)। · Downloading ' + name, 'good');
+    status(S('downloading', {
+      name: name,
+      pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
+    }), 'good');
   }
 
   function clearAll() {
@@ -369,7 +387,7 @@
     $('result').hidden = true;
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
     fileStatus('');
-    status('साफ़ हो गया। · Cleared.');
+    status(S('cleared'));
     $('text').focus();
   }
 
@@ -379,54 +397,66 @@
     reader.onload = function () {
       $('text').value = String(reader.result || '');
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
-      fileStatus(file.name + ' पढ़ ली गई · loaded (' + $('text').value.length + ' अक्षर)');
-      status(file.name + ' पढ़ ली गई। अब अनुवाद दबाइए। · Loaded. Now press Translate.');
+      fileStatus(S('fileLoaded', { name: file.name, chars: $('text').value.length }));
+      translate();
     };
     reader.onerror = function () {
       fileStatus('');
-      status('फ़ाइल नहीं पढ़ी जा सकी। · The file could not be read.', 'bad');
+      status(S('fileError'), 'bad');
     };
     reader.readAsText(file, 'utf-8');
   }
 
   async function loadDocx(file) {
-    fileStatus(file.name + ' खोली जा रही है…');
+    fileStatus(S('docxOpening', { name: file.name }));
     try {
       var text = await window.Docx.extract(file);
       if (!text.trim()) {
         fileStatus('');
-        status('इस .docx में पाठ नहीं मिला। · No text found in this .docx.', 'bad');
+        status(S('docxEmpty'), 'bad');
         return;
       }
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
-      fileStatus(file.name + ' पढ़ ली गई · loaded (' + text.length + ' अक्षर)');
-      status(file.name + ' से ' + text.length + ' अक्षर मिले। अब अनुवाद दबाइए। · Loaded. Now press Translate.');
+      fileStatus(S('fileLoaded', { name: file.name, chars: text.length }));
+      translate();
     } catch (e) {
       fileStatus('');
-      var why = (e && e.message === 'no DecompressionStream')
-        ? 'यह ब्राउज़र .docx नहीं खोल सकता। पाठ कॉपी करके बॉक्स में चिपका दीजिए।'
-        : 'यह फ़ाइल .docx नहीं लगती, या वह ख़राब है। पाठ कॉपी करके बॉक्स में चिपका दीजिए।';
-      status(why + ' · This browser could not open the .docx; paste the text instead.', 'bad');
+      var why = (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad');
+      status(why, 'bad');
     }
   }
 
   /* ---------- language and reading mode ---------- */
-  function setLang(next, announce) {
-    lang = next === 'en' ? 'en' : 'hi';
-    try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
+  /* Every piece of text on the page comes from js/strings.js in the chosen language:
+     one language at a time, never a bilingual pair. */
+  function applyLang() {
     document.documentElement.lang = lang;
+    document.title = S('title');
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', S('description'));
+    var wm = $('wordmark');
+    if (wm && CFG.name) wm.textContent = CFG.name[lang] || CFG.name.en;
+    var nodes = document.querySelectorAll('[data-t]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
+    var aria = document.querySelectorAll('[data-t-aria]');
+    for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
+    var grid = $('cellgrid');
+    if (grid) grid.setAttribute('aria-label', S('cellGridLabel'));
+    var out = $('outtext');
+    if (out) out.setAttribute('aria-label', S('outtextLabel'));
     var hi = $('lang-hi'), en = $('lang-en');
     if (hi) hi.setAttribute('aria-pressed', lang === 'hi' ? 'true' : 'false');
     if (en) en.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
-    var d = $('mode-dots'), l = $('mode-letters');
-    if (d) d.nextElementSibling.textContent = lang === 'hi' ? 'डॉट (2 3 4)' : 'dots (2 3 4)';
-    if (l) l.nextElementSibling.textContent = lang === 'hi' ? 'अक्षर (स, म, त)' : 'letters (s, m, t)';
-    var grid = $('cellgrid');
-    if (grid) grid.setAttribute('aria-label', lang === 'hi' ? 'ब्रेल नतीजा, सेल दर सेल' : 'Braille result, cell by cell');
+  }
+
+  function setLang(next, announce) {
+    lang = next === 'hi' ? 'hi' : 'en';
+    try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
+    applyLang();
     relabel();
     renderText();
-    if (announce) status(lang === 'hi' ? 'अब हिंदी में सुनाई देगा। · Now speaking in Hindi' : 'Now speaking in English.', 'good');
+    if (announce) status(S('langAnnounce'), 'good');
   }
 
   function setMode(next, announce) {
@@ -455,16 +485,16 @@
     if ($('grade')) $('grade').value = grade;
     if (grade === 'g2') {
       if (window.English2 && window.English2.status() === 'ready') {
-        if (announce) status('अंग्रेज़ी अब ग्रेड 2 में लिखी जाएगी, संक्षिप्त रूपों के साथ। हिंदी ग्रेड 1 ही रहेगी। · English will be Grade 2 (contracted).', 'good');
+        if (announce) status(S('gradeAnnounceG2'), 'good');
       } else {
         /* nothing is fetched until the reader actually asks for Grade 2 */
         ensureGrade2(function () {
-          if (announce) status('ग्रेड 2 तैयार है। अंग्रेज़ी अब संक्षिप्त रूपों के साथ लिखी जाएगी। · Grade 2 is ready.', 'good');
+          if (announce) status(S('gradeReady'), 'good');
         }, true);
       }
       return;
     }
-    if (announce) status('अंग्रेज़ी अब ग्रेड 1 में लिखी जाएगी, हर अक्षर पूरा। · English will be Grade 1 (uncontracted).', 'good');
+    if (announce) status(S('gradeAnnounceG1'), 'good');
   }
 
   /* The Grade 2 engine is our own liblouis 3.40.0 wasm, shipped in js/liblouis/. Nothing is
@@ -474,7 +504,7 @@
 
   function ensureGrade2(afterReady, quiet) {
     if (!window.English2) {
-      gradeFailed('इंजन की फ़ाइल नहीं मिली');
+      gradeFailed(S('gradeMissing'));
       return;
     }
     if (window.English2.status() === 'ready') { if (afterReady) afterReady(); return; }
@@ -482,9 +512,8 @@
     if (afterReady) grade2Callbacks.push(afterReady);
     if (window.English2.status() === 'loading') return;
 
-    if (!quiet) status('ग्रेड 2 का इंजन तैयार हो रहा है… पहली बार एक सेकंड लगता है, फिर हमेशा तैयार। · Preparing the Grade 2 engine (first time only).', 'good');
-    var note = $('grade-note');
-    if (note) note.textContent = 'इंजन तैयार हो रहा है… · Preparing the Grade 2 engine…';
+    if (!quiet) status(S('gradePreparing'), 'good');
+    gradeNote(S('gradeNotePreparing'));
 
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     window.English2.load().then(function (st) {
@@ -493,8 +522,8 @@
       grade2Callbacks = [];
       if (st.status === 'ready') {
         var opt = gradeOption('g2');
-        if (opt) opt.textContent = 'ग्रेड 2 — संक्षिप्त (contracted)';
-        gradeNote('हिंदी हमेशा ग्रेड 1 ही रहती है: भारती ब्रेल में संक्षिप्त रूप होते ही नहीं। ग्रेड 2 सिर्फ़ अंग्रेज़ी पर लगता है। (liblouis ' + st.version + ', ' + ms + ' मिलीसेकंड में तैयार)');
+        if (opt) opt.textContent = S('gradeG2');
+        gradeNote(S('gradeNoteReady', { version: st.version, ms: ms }));
         cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
       } else {
         gradeFailed(st.error);
@@ -513,8 +542,8 @@
     if (sel) sel.value = 'g1';
     var wasG2 = grade === 'g2';
     grade = 'g1';
-    gradeNote('ग्रेड 2 इस समय उपलब्ध नहीं है (' + reason + ')। अंग्रेज़ी ग्रेड 1 और हिंदी पहले की तरह काम करते हैं। · Grade 2 is unavailable right now; Grade 1 English and Hindi work as before.');
-    status('ग्रेड 2 लोड नहीं हो सका, इसलिए वह विकल्प हटा दिया गया है। बाक़ी सब चलता है। · Grade 2 could not load, so it has been removed. Everything else still works.', 'bad');
+    gradeNote(S('gradeFailedNote', { reason: reason }));
+    status(S('gradeFailedStatus'), 'bad');
     var cbs = grade2Callbacks.slice();
     grade2Callbacks = [];
     if (wasG2) cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
@@ -528,12 +557,6 @@
     if (!ta) return;
     ta.value = SAMPLE;
     translate();
-    var r = $('result');
-    if (r && !r.hidden) {
-      if (r.scrollIntoView) r.scrollIntoView({ block: 'start' });
-      var title = $('result-title');
-      if (title) { title.setAttribute('tabindex', '-1'); title.focus(); }
-    }
   }
 
   function gotoText() {
@@ -565,11 +588,21 @@
         var opts = settings();
         last.brf = window.BRF.build(last.result.lines, opts);
         last.cells = writtenCells(last.brf);
-        $('summary').textContent = last.result.characters + ' अक्षर · ' + last.cells + ' सेल · ' +
-          last.brf.pageCount + ' पृष्ठ · ' + opts.cols + ' × ' + opts.rows;
+        $('summary').textContent = S('summary', {
+          chars: last.result.characters, cells: last.cells,
+          pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount }),
+          cols: opts.cols, rows: opts.rows,
+          tables: last.result.tables.map(function (x) {
+            if (x === 'hi') return S('tableHiName');
+            return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
+          }).join(' + ')
+        });
         renderGrid();
         renderText();
-        status('सेटिंग बदली: ' + opts.cols + ' × ' + opts.rows + ', ' + last.brf.pageCount + ' पृष्ठ। · Settings changed.', 'good');
+        status(S('settingsChanged', {
+          cols: opts.cols, rows: opts.rows,
+          pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
+        }), 'good');
       });
     });
 
@@ -594,7 +627,7 @@
 
     var savedLang = null, savedMode = null;
     try { savedLang = sessionStorage.getItem('bp.lang'); savedMode = sessionStorage.getItem('bp.mode'); } catch (e) {}
-    setLang(savedLang || 'hi', false);
+    setLang(savedLang === 'hi' ? 'hi' : 'en', false);
     setMode(savedMode || 'dots', false);
 
     /* Nothing of the Grade 2 engine is fetched here: it loads the first time a reader

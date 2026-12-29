@@ -1,4 +1,4 @@
-# Braille Translator (ब्रेल अनुवादक)
+# Braille Setu (ब्रेल सेतु)
 
 A free, accountless, static page that turns pasted or uploaded text into an embosser-ready
 `.brf` file. Everything runs in the browser; nothing is uploaded anywhere.
@@ -7,10 +7,15 @@ Developed by Sumit Mahto, accesstantra.com.
 
 ## The front of the page
 
+The page is English-first: it opens in English, and the switch in the header moves the
+whole page to Hindi for the session. One language at a time, never a bilingual pair; every
+string lives in `js/strings.js`. The page title, the meta description, the document `lang`
+attribute and the wordmark follow the chosen language.
+
 A landing section above the tool: one line on what this is and who it is for, and one
 button that fills a Hindi and an English sentence and translates at once, so a first-time
-visitor sees braille within one press. The wordmark currently reads "ब्रेल अनुवादक"; the
-name lives in `js/config.js` and the one comment in `index.html` marks where it is used.
+visitor sees braille within one press. The name is set in `js/config.js` (`PORTAL.name`,
+both languages) and used only in the wordmark and the page title.
 
 ## What it does
 
@@ -35,10 +40,15 @@ name lives in `js/config.js` and the one comment in `index.html` marks where it 
 
 ## The front of the page
 
+The page is English-first: it opens in English, and the switch in the header moves the
+whole page to Hindi for the session. One language at a time, never a bilingual pair; every
+string lives in `js/strings.js`. The page title, the meta description, the document `lang`
+attribute and the wordmark follow the chosen language.
+
 A landing section above the tool: one line on what this is and who it is for, and one
 button that fills a Hindi and an English sentence and translates at once, so a first-time
-visitor sees braille within one press. The wordmark currently reads "ब्रेल अनुवादक"; the
-name lives in `js/config.js` and the one comment in `index.html` marks where it is used.
+visitor sees braille within one press. The name is set in `js/config.js` (`PORTAL.name`,
+both languages) and used only in the wordmark and the page title.
 
 ## What it does not do
 
@@ -58,7 +68,8 @@ name lives in `js/config.js` and the one comment in `index.html` marks where it 
 ```
 index.html      the page
 style.css       the styles
-js/config.js    name, credit, defaults
+js/config.js    name (both languages), credit, defaults
+js/strings.js   every word the page says, in English and in Hindi
 js/hindi.js     Bharti Braille 2.1 engine (cells)
 js/english.js   UEB Grade 1 engine (cells)
 js/english2.js  Grade 2: loads the wasm, writes the tables into it, returns cells
@@ -95,3 +106,10 @@ No build step. Serve the folder as static files.
   exactly the set number of lines, one form feed per page.
 - Keyboard: full tab order, then arrow keys inside the cell grid.
 - Accessibility tree: one node per cell, in reading order, no aria-hidden in the output.
+- Every control's accessible name is short and single-language: Text / पाठ, Cells per line,
+  Lines per page, English grade, Page numbers, Translate, Clear, and so on. Explanations
+  live in visible paragraphs above the controls, never inside a name and never in
+  `aria-describedby`.
+- After Translate (or the sample, or a file upload) focus moves to the result heading in
+  about 33 ms, the result is scrolled into view, and the cell-by-cell view is the very next
+  element in reading order.
