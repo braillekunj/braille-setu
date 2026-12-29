@@ -10,18 +10,28 @@
   "use strict";
 
   var PUNCT = {};
-  ".,;:!?'\"()[]{}-/&*+=_@#$%^~|<>…“”‘’–—°".split("").forEach(function (c) { PUNCT[c] = true; });
+  ".,;:!?'\"()[]{}-/&*+=_@#$%^~|<>…“”‘’–—°×÷©®™§¶•′″·\\".split("").forEach(function (c) { PUNCT[c] = true; });
 
   function isDevanagari(ch) { return /[\u0900-\u097F]/.test(ch); }
-  function isLatin(ch) { return /[A-Za-z0-9]/.test(ch) || PUNCT[ch] === true; }
+  function isLatin(ch) { return /[A-Za-z0-9]/.test(ch); }
   function isSpace(ch) { return /\s/.test(ch); }
+
+  /* Punctuation and symbols are neutral: they take the table of the run they sit in, so a
+     Hindi sentence gets the Indian punctuation, not the English one. */
+  function kindOf(ch, fallback) {
+    if (isDevanagari(ch)) return "hi";
+    if (isLatin(ch)) return "en";
+    if (PUNCT[ch] === true) return fallback || "en";
+    return "other";
+  }
 
   /* ₹ has no braille sign in either table, so it is written out. */
   function normalise(text) {
     return String(text || "")
       .replace(/\r\n?/g, "\n")
       .replace(/₹/g, "Rs. ")
-      .replace(/\u00A0/g, " ");
+      .replace(/\u00A0/g, " ")
+      .replace(/[\u200B\u200C\u200D\uFEFF]/g, "");
   }
 
   /* The contracted engine wants whole sentences: a contraction such as "to" or "be" is
@@ -41,16 +51,18 @@
       whole.cells.forEach(function (c) { scripts.push(c === "0" ? null : "en"); });
       return whole.cells;
     }
+    /* a line that is Hindi carries Hindi punctuation, even if it opens with a bracket */
+    var lastKind = /[\u0900-\u097F]/.test(line) ? "hi" : "en";
     while (i < n) {
       var ch = line[i];
       if (isSpace(ch)) { out.push("0"); scripts.push(null); i++; continue; }
-      var kind = isDevanagari(ch) ? "hi" : (isLatin(ch) ? "en" : "other");
+      var kind = kindOf(ch, lastKind);
       if (kind === "other") { warnings.push(ch); i++; continue; }
       var j = i;
       while (j < n) {
         var c = line[j];
         if (isSpace(c)) break;
-        if (kind === "hi" ? !isDevanagari(c) : !isLatin(c)) break;
+        if (kindOf(c, kind) !== kind) break;
         j++;
       }
       var run = line.slice(i, j);
@@ -65,6 +77,7 @@
       out = out.concat(res.cells);
       var tag = kind === "hi" ? "hi" : (g2 ? "en2" : "en");
       if (tables.indexOf(tag) < 0) tables.push(tag);
+      lastKind = kind;
       i = j;
     }
     return out;
@@ -100,7 +113,8 @@
       scripts: scriptLines,
       cells: cells,
       characters: raw.length,
-      warnings: warnings.filter(function (w, k, a) { return a.indexOf(w) === k; }),
+      warnings: warnings,
+      warningChars: warnings.filter(function (w, k, a) { return a.indexOf(w) === k; }),
       tables: tables
     };
   }

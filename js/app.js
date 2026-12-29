@@ -126,9 +126,17 @@
   /* What a cell's own text is. In dots mode the digits run together ("234") so a screen
      reader moving character by character gives one dot at a time; in letters mode it is the
      letter, so character by character spells it. */
+  var DIGREV = { "1": "1", "12": "2", "14": "3", "145": "4", "15": "5", "124": "6", "1245": "7", "125": "8", "24": "9", "245": "0" };
+  var DIGREV_HI = { "1": "\u0967", "12": "\u0968", "14": "\u0969", "145": "\u096A", "15": "\u096B",
+    "124": "\u096C", "1245": "\u096D", "125": "\u096E", "24": "\u096F", "245": "\u0966" };
+
   function cellText(entry) {
-    if (entry.dots === '0') return mode === 'dots' ? '0' : ' ';
+    if (entry.dots === '0') return S('blank');
     if (mode === 'dots') return entry.dots;
+    if (entry.sign === 'num') return S('signNumber');
+    if (entry.sign === 'cap') return S('signCapital');
+    if (entry.sign === 'letter') return S('signLetter');
+    if (entry.digit) return entry.digit;
     var ch = entry.letter || letterOf(entry.dots, entry.script);
     return ch || entry.dots;
   }
@@ -184,10 +192,31 @@
           else cur.push(j);
         }
         if (cur.length) runs.push(cur);
-        var scriptAt = {};
+        var scriptAt = {}, signAt = {}, digitAt = {};
         for (var si = 0; si < lineCells.length; si++) {
           if (lineCells[si] === '0') continue;
           scriptAt[si] = scripts.length ? scripts.shift() : null;
+        }
+        /* number sign, capital sign and letter sign are signs, and the cells after a
+           number sign are digits, so letters mode can name them for what they are */
+        var inNum = false;
+        for (var qi = 0; qi < lineCells.length; qi++) {
+          var qd = lineCells[qi];
+          if (qd === '0') { inNum = false; continue; }
+          var qs = scriptAt[qi];
+          if (qd === '3456' && (qs === 'hi' || qs === 'en')) {
+            var nextDots = lineCells[qi + 1];
+            if (qs === 'en' || (nextDots && DIGREV_HI[nextDots])) {
+              signAt[qi] = 'num'; inNum = true; continue;
+            }
+          }
+          if (qs === 'en' && qd === '6') { signAt[qi] = 'cap'; inNum = false; continue; }
+          if (qs === 'en' && qd === '56') { signAt[qi] = 'letter'; inNum = false; continue; }
+          if (inNum && (DIGREV[qd] || DIGREV_HI[qd])) {
+            digitAt[qi] = qs === 'hi' ? DIGREV_HI[qd] : DIGREV[qd];
+            continue;
+          }
+          inNum = false;
         }
         var wordAt = {}, startAt = {}, letterAt = {};
         runs.forEach(function (run) {
@@ -206,6 +235,7 @@
           out.push({
             page: pi + 1, line: li + 1, index: k + 1, lineLen: lineCells.length,
             dots: lineCells[k], script: scriptAt[k] || null,
+            sign: signAt[k] || null, digit: digitAt[k] || null,
             letter: letterAt[k] || letterOf(lineCells[k], scriptAt[k]),
             wordStart: !!startAt[k], word: wordAt[k] || ''
           });
@@ -358,6 +388,20 @@
   }
 
   /* ---------- translate ---------- */
+  function renderSummary() {
+    if (!last) return;
+    var opts = settings();
+    var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
+    var tables = last.result.tables.map(function (x) {
+      if (x === 'hi') return S('tableHiName');
+      return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
+    });
+    $('summary').textContent = S('summary', {
+      chars: last.result.characters, cells: last.cells, pages: pagesText,
+      cols: opts.cols, rows: opts.rows, tables: tables.join(' + ')
+    });
+  }
+
   function focusResult() {
     var r = $('result');
     if (!r || r.hidden) return;
@@ -395,19 +439,18 @@
       if (x === 'hi') return S('tableHiName');
       return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
     });
-    var pagesText = brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: brf.pageCount });
-    $('summary').textContent = S('summary', {
-      chars: result.characters, cells: last.cells, pages: pagesText,
-      cols: opts.cols, rows: opts.rows, tables: tables.join(' + ')
-    });
+    renderSummary();
     renderGrid();
     renderText();
     $('result').hidden = false;
 
     /* one sentence, and focus goes to the result heading so the next thing heard is the
        result itself, not the rest of the form */
-    status(S('ready', { chars: result.characters, cells: last.cells, pages: pagesText }) +
-      (result.warnings.length ? S('readyWarn', { n: result.warnings.length }) : '') +
+    var pagesWord = brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: brf.pageCount });
+    status(S('ready', { chars: result.characters, cells: last.cells, pages: pagesWord }) +
+      (result.warnings.length
+        ? (result.warnings.length === 1 ? S('readyWarnOne') : S('readyWarn', { n: result.warnings.length }))
+        : '') +
       tables.join(' + ') + '.', 'good');
     focusResult();
   }
@@ -500,7 +543,8 @@
     lang = next === 'hi' ? 'hi' : 'en';
     try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
     applyLang();
-    relabel();
+    renderSummary();
+    renderGrid();
     renderText();
     if (announce) status(S('langAnnounce'), 'good');
   }

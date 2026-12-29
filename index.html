@@ -44,7 +44,7 @@
   </section>
 
   <section class="card" aria-labelledby="text-label">
-    <p class="label" id="text-label" data-t="textLabel">Text</p>
+    <h2 class="label" id="text-label" data-t="textLabel">Text</h2>
     <p class="help" id="text-help" data-t="textHelp">Paste or type here. Each line goes to braille as it is, and an empty line separates paragraphs.</p>
 
     <div class="actions">
@@ -70,8 +70,8 @@
   <section class="card result" id="result" hidden aria-labelledby="result-title">
     <h2 id="result-title" data-t="resultTitle" tabindex="-1">Result</h2>
     <p class="setting mode">
-      <label for="mode" data-t="modeLabel">Each cell speaks</label>
-      <select id="mode">
+      <span class="label" aria-hidden="true" data-t="modeLabel">Each cell speaks</span>
+      <select id="mode" aria-label="Each cell speaks" data-t-aria="modeLabel">
         <option value="dots" data-t="modeDotsLabel">dot numbers</option>
         <option value="letters" data-t="modeLettersLabel">letters</option>
       </select>
