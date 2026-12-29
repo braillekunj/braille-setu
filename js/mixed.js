@@ -73,13 +73,47 @@
     var mapped = null;
     try { mapped = (typeof g2._map === "function") ? g2._map(run) : null; } catch (e) { mapped = null; }
     if (mapped && mapped.cells && mapped.cells.length) {
-      return { cells: mapped.cells, src: sourceFor(run, mapped.cells, mapped.cellPos), warnings: [] };
+      return { cells: mapped.cells, src: sourceFor(run, mapped.cells, mapped.cellPos),
+        unit: mapped.cellPos, warnings: [] };
     }
     var plain = g2.translate(run);
-    return { cells: plain.cells, src: plain.cells.map(function () { return ""; }), warnings: plain.warnings || [] };
+    return { cells: plain.cells, src: plain.cells.map(function () { return ""; }),
+      unit: null, warnings: plain.warnings || [] };
   }
 
-  function translateLine(line, warnings, tables, grade, scripts, srcs, pageLang) {
+  /* Which cells belong to one unit. Two cells of the same contraction share a unit and only
+     the first of them speaks; two identical letters side by side do not, because they are two
+     letters and each says itself. The engine's own mapping settles it for Grade 2; for our
+     own tables the unit is found by walking the source: a cell starts a new unit when its
+     characters are the ones waiting at the pointer. */
+  function unitsFor(run, res, lastUnit) {
+    var out = [], p = 0, u = lastUnit || 0, prevS = null, ci, sv, seen = {};
+    for (ci = 0; ci < res.cells.length; ci++) {
+      if (res.cells[ci] === "0") { out.push(-1); continue; }
+      sv = (res.src && res.src[ci]) || "";
+      if (!sv) { out.push(-1); continue; }
+      if (res.unit) {
+        /* the engine's position, turned into a number of its own so that two runs on the
+           same line can never share one */
+        var pos = res.unit[ci];
+        if (!(pos >= 0)) { out.push(-1); continue; }
+        if (!(pos in seen)) seen[pos] = ++u;
+        out.push(seen[pos]);
+        continue;
+      }
+      if (run.slice(p, p + sv.length) === sv) { u++; p += sv.length; }
+      else if (sv !== prevS) {
+        u++;
+        var at = run.indexOf(sv, p);
+        if (at >= 0) p = at + sv.length;
+      }
+      prevS = sv;
+      out.push(u);
+    }
+    return { list: out, last: u };
+  }
+
+  function translateLine(line, warnings, tables, grade, scripts, srcs, units, pageLang) {
     var out = [], i = 0, n = line.length;
     var g2 = grade === "g2" ? englishGrade2() : null;
     if (g2 && !/[\u0900-\u097F]/.test(line)) {
@@ -88,18 +122,19 @@
       whole.cells.forEach(function (c, ci) {
         scripts.push(c === "0" ? null : "en");
         srcs.push(c === "0" ? "" : (whole.src[ci] || ""));
+        units.push(c === "0" ? -1 : ((whole.unit && whole.unit[ci] >= 0) ? whole.unit[ci] : -1));
       });
       return whole.cells;
     }
     /* a line that is Hindi carries Hindi punctuation, even if it opens with a bracket.
        A line of nothing but digits and marks in a Hindi document is Hindi too. */
-    var lastKind;
+    var lastKind, runUnit = 0;
     if (/[\u0900-\u097F]/.test(line)) lastKind = "hi";
     else if (pageLang === "hi" && !/[A-Za-z]/.test(line)) lastKind = "hi";
     else lastKind = "en";
     while (i < n) {
       var ch = line[i];
-      if (isSpace(ch)) { out.push("0"); scripts.push(null); srcs.push(""); i++; continue; }
+      if (isSpace(ch)) { out.push("0"); scripts.push(null); srcs.push(""); units.push(-1); i++; continue; }
       var kind = kindOf(ch, lastKind);
       if (kind === "other") { warnings.push(ch); i++; continue; }
       var j = i;
@@ -115,9 +150,12 @@
       else if (g2) res = grade2Run(run, g2);
       else res = English.translate(run);
       (res.warnings || []).forEach(function (w) { warnings.push(w); });
+      var runUnits = unitsFor(run, res, runUnit);
+      runUnit = runUnits.last;
       for (var ci = 0; ci < res.cells.length; ci++) {
         scripts.push(res.cells[ci] === "0" ? null : kind);
         srcs.push(res.cells[ci] === "0" ? "" : ((res.src && res.src[ci]) || ""));
+        units.push(res.cells[ci] === "0" ? -1 : runUnits.list[ci]);
       }
       out = out.concat(res.cells);
       var tag = kind === "hi" ? "hi" : (g2 ? "en2" : "en");
@@ -138,10 +176,10 @@
     var raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
     var src = normalise(text, opts.lang);
     var lines = src.split("\n");
-    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [], srcLines = [];
+    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [], srcLines = [], unitLines = [];
     for (var i = 0; i < lines.length; i++) {
-      var lineScripts = [], lineSrcs = [];
-      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts, lineSrcs, opts.lang);
+      var lineScripts = [], lineSrcs = [], lineUnits = [];
+      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts, lineSrcs, lineUnits, opts.lang);
       if (!cellsForLine.length) {
         /* keep a single blank line between paragraphs, not a column of them */
         blankRun++;
@@ -150,14 +188,16 @@
       out.push(cellsForLine);
       scriptLines.push(lineScripts);
       srcLines.push(lineSrcs);
+      unitLines.push(lineUnits);
       cells += cellsForLine.length;
     }
     /* trailing blank line adds nothing */
-    while (out.length && out[out.length - 1].length === 0) { out.pop(); scriptLines.pop(); srcLines.pop(); }
+    while (out.length && out[out.length - 1].length === 0) { out.pop(); scriptLines.pop(); srcLines.pop(); unitLines.pop(); }
     return {
       lines: out,
       scripts: scriptLines,
       srcs: srcLines,
+      units: unitLines,
       cells: cells,
       characters: raw.length,
       warnings: warnings,

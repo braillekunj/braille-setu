@@ -292,22 +292,24 @@
     return q;
   }
 
-  /* The same queue for the characters each cell was translated from. */
-  function srcQueue(result) {
+  /* The same queue for the characters each cell was translated from, and for the unit each
+     cell belongs to. */
+  function srcQueue(result, field) {
     var q = [];
-    (result.srcs || []).forEach(function (line, li) {
+    (result[field] || []).forEach(function (line, li) {
       var cells = result.lines[li] || [];
       (line || []).forEach(function (s, ci) {
-        if (cells[ci] && cells[ci] !== '0') q.push(s || '');
+        if (cells[ci] && cells[ci] !== '0') q.push(field === 'units' ? (s >= 0 ? s : -1) : (s || ''));
       });
     });
     return q;
   }
 
-  function buildFlat(brf, queue, srcq) {
+  function buildFlat(brf, queue, srcq, unitq) {
     var out = [];
     var scripts = queue ? queue.slice() : [];
     var srcs = srcq ? srcq.slice() : [];
+    var units = unitq ? unitq.slice() : [];
     brf.pages.forEach(function (page, pi) {
       page.forEach(function (lineCells, li) {
         var word = '', inWord = false;
@@ -323,11 +325,12 @@
           else cur.push(j);
         }
         if (cur.length) runs.push(cur);
-        var scriptAt = {}, signAt = {}, digitAt = {}, srcAt = {};
+        var scriptAt = {}, signAt = {}, digitAt = {}, srcAt = {}, unitAt = {};
         for (var si = 0; si < lineCells.length; si++) {
           if (lineCells[si] === '0') continue;
           scriptAt[si] = scripts.length ? scripts.shift() : null;
           srcAt[si] = srcs.length ? srcs.shift() : '';
+          unitAt[si] = units.length ? units.shift() : -1;
         }
         /* number sign, capital sign and letter sign are signs, and the cells after a
            number sign are digits, so letters mode can name them for what they are */
@@ -368,11 +371,12 @@
            percent sign, a Hindi question mark and a contraction of several cells all end in
            dots. Repeating the meaning on every cell would stutter, and naming a letter would
            be false. A sign breaks the run, so the word after a capital sign still speaks. */
-        var prevSrc = null;
+        var prevUnit = -1;
         for (var k = 0; k < lineCells.length; k++) {
           var rawSrc = srcAt[k] || '', saidSrc = rawSrc, more = false;
-          if (rawSrc && !signAt[k] && prevSrc === rawSrc) { saidSrc = ''; more = true; }
-          prevSrc = (rawSrc && !signAt[k]) ? rawSrc : null;
+          var u = (typeof unitAt[k] === 'number') ? unitAt[k] : -1;
+          if (rawSrc && !signAt[k] && u >= 0 && u === prevUnit) { saidSrc = ''; more = true; }
+          prevUnit = (rawSrc && !signAt[k]) ? u : -1;
           out.push({
             page: pi + 1, line: li + 1, index: k + 1, lineLen: lineCells.length,
             dots: lineCells[k], script: scriptAt[k] || null, more: more,
@@ -389,7 +393,7 @@
   function renderGrid() {
     var grid = $('cellgrid');
     if (!grid || !last) return;
-    flat = buildFlat(last.brf, last.scripts, last.srcs);
+    flat = buildFlat(last.brf, last.scripts, last.srcs, last.units);
     grid.innerHTML = '';
     var pages = last.brf.pages;
     var at = 0;
@@ -658,7 +662,7 @@
     }
     var opts = settings();
     var brf = window.BRF.build(result.lines, opts);
-    last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result) };
+    last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result, 'srcs'), units: srcQueue(result, 'units') };
     setActionsEnabled(true);
     focusIndex = 0;
 
