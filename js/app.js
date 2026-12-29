@@ -112,13 +112,16 @@
   function setOutputShown(on) {
     if ($('result')) $('result').hidden = !on;
     if ($('settings-card')) $('settings-card').hidden = !on;
+    if ($('backlink')) $('backlink').hidden = !on;
   }
 
+  /* Announcements are heard, not shown: the paragraph is visually hidden and speaks through
+     the live region. An error is the exception, because a sighted reader has to see it. */
   function status(text, kind) {
     var el = $('status');
     if (!el) return;
     el.textContent = text || '';
-    el.className = 'status big' + (kind ? ' ' + kind : '');
+    el.className = 'status big' + (kind ? ' ' + kind : '') + (kind === 'bad' ? '' : ' sr-only');
   }
   function fileStatus(text) {
     var el = $('file-status');
@@ -186,6 +189,15 @@
     sel.value = pageSize;
   }
 
+  /* The display line is only for display widths, and the page-number line only while page
+     numbers are on. */
+  function updateSettingsNotes() {
+    var disp = displayPreset(pageSize);
+    if ($('pagesize-help')) $('pagesize-help').hidden = !disp;
+    var on = !!($('pagenums') && $('pagenums').checked);
+    if ($('page-num-note')) $('page-num-note').hidden = !on;
+  }
+
   function applyPageSize(id, relayout) {
     pageSize = id;
     var fixed = preset(id), disp = displayPreset(id);
@@ -203,6 +215,7 @@
     }
     if ($('pagesize') && $('pagesize').value !== id) $('pagesize').value = id;
     try { sessionStorage.setItem('bp.pagesize', pageSize); } catch (e) {}
+    updateSettingsNotes();
     if (relayout) relayoutResult();
   }
 
@@ -216,10 +229,6 @@
     renderGrid();
     renderText();
     revealResult();
-    status(S('settingsChanged', {
-      cols: opts.cols, rows: opts.rows,
-      pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
-    }), 'good');
   }
 
   /* ---------- cell labels ---------- */
@@ -523,7 +532,6 @@
     if (!out || !last) return;
     var lines = [];
     last.brf.pages.forEach(function (page, n) {
-      lines.push('— ' + t('page') + ' ' + (n + 1) + ' —');
       page.forEach(function (lineCells) {
         var s = '';
         for (var i = 0; i < lineCells.length; i++) {
@@ -541,17 +549,39 @@
   }
 
   /* ---------- translate ---------- */
+  /* What the result is written in, named from the input language in force rather than from the
+     tables the last translation happened to use. With Hindi chosen the answer is Bharti
+     Braille 2.1 and never a grade, because Hindi has no contracted form and the grade control
+     is not even on the page. Automatic names what the text actually used, which for a mixed
+     passage is both tables. */
+  function languageLabel(result) {
+    var r = result || (last && last.result) || {};
+    var tables = r.tables || [];
+    var en = grade === 'g2' ? S('tableEn2Name') : S('tableEnName');
+    if (inputMode === 'hi') {
+      /* Hindi is chosen, so the page is a Hindi page and the grade is never named. If the
+         text also carried English, say so: the cells really are English braille, and calling
+         them Bharti Braille alone would be false. */
+      var hasEnglish = tables.indexOf('en') >= 0 || tables.indexOf('en2') >= 0;
+      return hasEnglish ? S('tableHiName') + ' + ' + S('tableEnPlain') : S('tableHiName');
+    }
+    if (inputMode === 'en') {
+      return tables.indexOf('hi') >= 0 ? en + ' + ' + S('tableHiName') : en;
+    }
+    var parts = tables.map(function (x) {
+      if (x === 'hi') return S('tableHiName');
+      return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
+    });
+    return parts.length ? parts.join(' + ') : en;
+  }
+
   function renderSummary() {
     if (!last) return;
     var opts = settings();
     var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
-    var tables = last.result.tables.map(function (x) {
-      if (x === 'hi') return S('tableHiName');
-      return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
-    });
     $('summary').textContent = S('summary', {
       chars: last.result.characters, cells: last.cells, pages: pagesText,
-      cols: opts.cols, rows: opts.rows, tables: tables.join(' + ')
+      cols: opts.cols, rows: opts.rows, tables: languageLabel(last.result)
     });
   }
 
@@ -615,34 +645,60 @@
     focusIndex = 0;
 
     preferHindi = result.tables.indexOf('hi') >= 0;
-    var tables = result.tables.map(function (x) {
-      if (x === 'hi') return S('tableHiName');
-      return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
-    });
     renderSummary();
+    setWarnings(result);
     renderGrid();
     renderText();
     setOutputShown(true);
 
-    /* one sentence, and focus goes to the result heading so the next thing heard is the
-       result itself, not the rest of the form */
-    var pagesWord = brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: brf.pageCount });
-    status(S('ready', { chars: result.characters, cells: last.cells, pages: pagesWord }) +
-      (result.warnings.length
-        ? (result.warnings.length === 1
-            ? S('readyWarnOne', { chars: warningNames(result) })
-            : S('readyWarn', { n: result.warnings.length, chars: warningNames(result) }))
-        : '') +
-      tables.join(' + ') + '.', 'good');
+    /* one word, because the summary already carries the counts and the table, and focus goes
+       to the result heading so the next thing heard is the result itself */
+    status(S('ready'), 'good');
     if (!opts.quiet) focusResult();
   }
 
-  /* the characters that had no braille, named, so the reader knows which one it was */
-  function warningNames(result) {
-    var list = (result.warningChars || []).slice(0, 6);
-    var text = list.join(' ');
-    if ((result.warningChars || []).length > list.length) text += ' …';
+  /* The characters that had no braille, described instead of pasted: the character itself
+     often has no glyph on the reader's machine, so the message would show an empty box. A
+     character with a name is named, an emoji is called an emoji, and anything else is given
+     as its code point. */
+  var CHAR_NAMES = {
+    "\u20B9": "rupee sign", "\u00A9": "copyright sign", "\u00AE": "registered sign",
+    "\u2122": "trade mark sign", "\u00B0": "degree sign", "\u00A7": "section sign",
+    "\u00B6": "pilcrow sign", "\u2022": "bullet", "\u2026": "ellipsis",
+    "\u2013": "en dash", "\u2014": "em dash", "\u00B1": "plus-minus sign",
+    "\u00D7": "multiplication sign", "\u00F7": "division sign", "\u2039": "single left angle quote",
+    "\u203A": "single right angle quote", "\u00A3": "pound sign", "\u20AC": "euro sign",
+    "\u00A5": "yen sign", "\u2190": "leftwards arrow", "\u2191": "upwards arrow",
+    "\u2192": "rightwards arrow", "\u2193": "downwards arrow", "\u2713": "check mark",
+    "\u221E": "infinity", "\u221A": "square root"
+  };
+  function isEmoji(ch) {
+    try { return /\p{Extended_Pictographic}/u.test(ch); } catch (e) { return false; }
+  }
+  function describeChar(ch) {
+    var cp = ch.codePointAt(0);
+    if (CHAR_NAMES[ch]) return CHAR_NAMES[ch];
+    if (isEmoji(ch)) return S('warningEmoji');
+    var hex = cp.toString(16).toUpperCase();
+    while (hex.length < 4) hex = '0' + hex;
+    return 'U+' + hex;
+  }
+  function describeChars(list) {
+    var shown = list.slice(0, 6).map(describeChar);
+    var text = shown.join(', ');
+    if (list.length > shown.length) text += ' …';
     return text;
+  }
+  /* Its own line beside the summary: it stays until the next translation replaces it. */
+  function setWarnings(result) {
+    var el = $('result-warn');
+    if (!el) return;
+    var list = (result && result.warningChars) || [];
+    if (!list.length) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = list.length === 1
+      ? S('resultWarnOne', { list: describeChars(list) })
+      : S('resultWarn', { n: list.length, list: describeChars(list) });
   }
 
   /* ---------- print ---------- */
@@ -723,6 +779,7 @@
   }
 
   function clearAll() {
+    var had = !!($('text') && $('text').value.trim()) || !!last;
     $('text').value = '';
     setOutputShown(false);
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
@@ -730,7 +787,9 @@
     closeMore(false);
     setFileName('');
     fileStatus('');
-    status(S('cleared'));
+    setWarnings(null);
+    if ($('summary')) $('summary').textContent = '';
+    status(had ? S('cleared') : '');
     $('text').focus();
   }
 
@@ -805,10 +864,11 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
     var aria = document.querySelectorAll('[data-t-aria]');
     for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
+    var langStatus = $('input-lang-status');
+    if (langStatus) langStatus.textContent = '';
     var grid = $('cellgrid');
     if (grid) grid.setAttribute('aria-label', S('cellGridLabel'));
-    var out = $('outtext');
-    if (out) out.setAttribute('aria-label', S('outtextLabel'));
+
     var hi = $('lang-hi'), en = $('lang-en');
     if (hi) hi.setAttribute('aria-pressed', lang === 'hi' ? 'true' : 'false');
     if (en) en.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
@@ -922,7 +982,6 @@
     if (window.English2.status() === 'loading') return;
 
     if (!quiet) status(S('gradePreparing'), 'good');
-    gradeNote(S('gradeNotePreparing'));
 
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     window.English2.load().then(function (st) {
@@ -932,7 +991,6 @@
       if (st.status === 'ready') {
         var opt = gradeOption('g2');
         if (opt) opt.textContent = S('gradeG2');
-        gradeNote(S('gradeNoteReady', { version: st.version, ms: ms }));
         cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
       } else {
         gradeFailed(st.error);
@@ -956,16 +1014,6 @@
     var cbs = grade2Callbacks.slice();
     grade2Callbacks = [];
     if (wasG2) cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
-  }
-
-  /* ---------- the front door: one press, a real result ---------- */
-  var SAMPLE = 'नमस्ते! ब्रेल पढ़ना सीखना आसान है।\nThe child reads braille every day.';
-
-  function trySample() {
-    var ta = $('text');
-    if (!ta) return;
-    ta.value = SAMPLE;
-    translate();
   }
 
   function gotoText() {
@@ -1015,7 +1063,6 @@
 
   function wire() {
     $('btn-translate').addEventListener('click', translate);
-    if ($('btn-sample')) $('btn-sample').addEventListener('click', trySample);
     if ($('btn-goto-text')) $('btn-goto-text').addEventListener('click', gotoText);
     if ($('btn-back-text')) $('btn-back-text').addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -1079,10 +1126,15 @@
     if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
 
     ['cols', 'rows', 'pagenums'].forEach(function (id) {
-      $(id).addEventListener('change', function () { relayoutResult(); });
+      $(id).addEventListener('change', function () {
+        if (id === 'pagenums') updateSettingsNotes();
+        relayoutResult();
+      });
     });
     if ($('pagesize')) $('pagesize').addEventListener('change', function () {
+      var disp = displayPreset(this.value);
       applyPageSize(this.value, true);
+      if (disp) status(S('displayChanged', { cols: disp.cols, rows: CFG.defaults.rows }), 'good');
     });
 
     /* the grid: arrows move one cell at a time in reading order */

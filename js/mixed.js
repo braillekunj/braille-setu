@@ -136,7 +136,13 @@
       var ch = line[i];
       if (isSpace(ch)) { out.push("0"); scripts.push(null); srcs.push(""); units.push(-1); i++; continue; }
       var kind = kindOf(ch, lastKind);
-      if (kind === "other") { warnings.push(ch); i++; continue; }
+      if (kind === "other") {
+        /* one whole character, not half of a surrogate pair: the page describes it later */
+        var whole = String.fromCodePoint(line.codePointAt(i));
+        warnings.push(whole);
+        i += whole.length;
+        continue;
+      }
       var j = i;
       while (j < n) {
         var c = line[j];
