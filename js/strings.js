@@ -58,9 +58,9 @@ window.STRINGS = {
 
     /* result */
     resultTitle: "Result",
+    moreBtn: "More",
     brfBtn: "Download the .brf file",
     printBtn: "Print",
-    brfNote: "Ready for an embosser: the cells per line you set, the lines per page you set, a form feed between pages, and no spaces after a line's last cell.",
     viewsLegend: "How each cell speaks",
     modeLabel: "Each cell speaks",
     modeDotsLabel: "dot numbers",
@@ -204,9 +204,9 @@ window.STRINGS = {
     btnClear: "साफ़ करें",
 
     resultTitle: "नतीजा",
+    moreBtn: "अधिक",
     brfBtn: ".brf फ़ाइल डाउनलोड कीजिए",
     printBtn: "छापिए",
-    brfNote: "एम्बॉसर के लिए तैयार: हर पंक्ति में सेट किए गए सेल, हर पृष्ठ पर सेट की गई पंक्तियाँ, पृष्ठों के बीच फ़ॉर्म फ़ीड, और पंक्तियों के आगे ख़ाली जगह नहीं।",
     viewsLegend: "हर सेल कैसे बोले",
     modeLabel: "हर सेल कैसे बोले",
     modeDotsLabel: "डॉट",

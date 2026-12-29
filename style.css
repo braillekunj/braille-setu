@@ -48,6 +48,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
 .btn.primary:hover{background:var(--accent-strong)}
 .btn.file{cursor:pointer}
+.btn[disabled]{opacity:.55; cursor:not-allowed}
 /* The visible button is a <label>; the focusable element is the 1px file input after it, so
    without this the file choosers are the only controls with no focus ring on screen. */
 .file-row .btn.file:has(+ input:focus){outline:3px solid var(--accent); outline-offset:2px}
@@ -82,7 +83,17 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .status.bad{color:var(--bad)}
 .result{margin-top:20px}
 .summary{font-weight:700; margin:0 0 12px}
-.result-bar{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:14px}
+.top-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; position:relative}
+.more-wrap{position:static}
+.more-menu{
+  position:absolute; right:0; top:calc(100% + 8px); z-index:30;
+  display:flex; flex-direction:column; gap:8px; padding:10px;
+  min-width:min(290px, calc(100vw - 40px));
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:14px;
+  box-shadow:0 12px 28px rgba(0,0,0,.16);
+}
+.more-menu[hidden]{display:none}
+.more-menu .btn{width:100%; text-align:center}
 .views{border:0; padding:0; margin:0 0 6px}
 .views legend{font-weight:700; padding:0; margin-bottom:6px}
 .view-opt{margin:6px 0; display:flex; gap:10px; align-items:center}

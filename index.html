@@ -26,10 +26,19 @@
       </svg>
       <span class="wordmark-text" id="wordmark">Braille Setu</span>
     </p>
-    <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
-      <button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button>
-      <button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button>
-    </nav>
+    <div class="top-actions">
+      <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
+        <button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button>
+        <button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button>
+      </nav>
+      <div class="more-wrap" id="more-wrap">
+        <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="moreBtn">More</button>
+        <div class="more-menu" id="more-menu" hidden>
+          <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn" disabled>Download the .brf file</button>
+          <button type="button" class="btn" id="btn-print" data-t="printBtn" disabled>Print</button>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -87,12 +96,6 @@
     </p>
 
     <p class="summary" id="summary"></p>
-
-    <div class="result-bar">
-      <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn">Download the .brf file</button>
-      <button type="button" class="btn" id="btn-print" data-t="printBtn">Print</button>
-      <p class="help inline" id="brf-note" data-t="brfNote">Ready for an embosser: the cells per line you set, the lines per page you set, a form feed between pages, and no spaces after a line's last cell.</p>
-    </div>
 
     <div class="cellgrid" id="cellgrid" tabindex="0" aria-label="Braille result, cell by cell"></div>
 

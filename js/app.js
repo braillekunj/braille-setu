@@ -599,6 +599,7 @@
     if (!text.trim()) {
       status(S('emptyInput'), 'bad');
       $('result').hidden = true;
+      setActionsEnabled(false);
       if ($('text')) { $('text').focus(); }
       return;
     }
@@ -616,6 +617,7 @@
     var opts = settings();
     var brf = window.BRF.build(result.lines, opts);
     last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result) };
+    setActionsEnabled(true);
     focusIndex = 0;
 
     preferHindi = result.tables.indexOf('hi') >= 0;
@@ -734,6 +736,8 @@
     $('text').value = '';
     $('result').hidden = true;
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
+    setActionsEnabled(false);
+    closeMore(false);
     fileStatus('');
     status(S('cleared'));
     $('text').focus();
@@ -964,6 +968,44 @@
     ta.focus();
   }
 
+  /* ---------- More: the download and the print, out of the middle of the page ---------- */
+  /* A disclosure, not a menu widget: one button that says whether it is open, and two plain
+     buttons under it. Enter or Space opens it and puts focus on the first item, Tab moves
+     between the items, Escape closes it and puts focus back on More, and tabbing past the
+     last item closes it and carries on into the page instead of trapping focus. */
+  function moreParts() { return { wrap: $('more-wrap'), btn: $('btn-more'), menu: $('more-menu') }; }
+  function moreOpen() { var m = moreParts(); return !!(m.menu && !m.menu.hidden); }
+  function moreFirst() {
+    var m = moreParts();
+    if (!m.menu) return null;
+    var items = m.menu.querySelectorAll('button');
+    for (var i = 0; i < items.length; i++) if (!items[i].disabled) return items[i];
+    return items[0] || null;
+  }
+  function openMore() {
+    var m = moreParts();
+    if (!m.btn || !m.menu) return;
+    m.menu.hidden = false;
+    m.btn.setAttribute('aria-expanded', 'true');
+    var first = moreFirst();
+    if (first) first.focus();
+  }
+  function closeMore(returnFocus) {
+    var m = moreParts();
+    if (!m.btn || !m.menu || m.menu.hidden) return;
+    m.menu.hidden = true;
+    m.btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) m.btn.focus();
+  }
+  /* Nothing to download or print until there is a result, so the items stay disabled until
+     there is one rather than sitting there doing nothing. */
+  function setActionsEnabled(on) {
+    ['btn-brf', 'btn-print'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.disabled = !on;
+    });
+  }
+
   function wire() {
     $('btn-translate').addEventListener('click', translate);
     if ($('btn-sample')) $('btn-sample').addEventListener('click', trySample);
@@ -973,8 +1015,29 @@
       gotoText();
     });
     $('btn-clear').addEventListener('click', clearAll);
-    $('btn-brf').addEventListener('click', download);
-    if ($('btn-print')) $('btn-print').addEventListener('click', printResult);
+    /* close first, put focus back on More, then do the work: the item that was used is off
+       the screen by the time the download or the print dialog takes over */
+    if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { closeMore(true); download(); });
+    if ($('btn-print')) $('btn-print').addEventListener('click', function () { closeMore(true); printResult(); });
+    if ($('btn-more')) {
+      var moreWrap = $('more-wrap');
+      $('btn-more').addEventListener('click', function () { if (moreOpen()) closeMore(true); else openMore(); });
+      $('btn-more').addEventListener('keydown', function (ev) {
+        if ((ev.key === 'ArrowDown' || ev.key === 'Down') && !moreOpen()) { ev.preventDefault(); openMore(); }
+      });
+      if (moreWrap) {
+        /* focus leaving the disclosure closes it, so Tab from the last item just moves on */
+        moreWrap.addEventListener('focusout', function (ev) {
+          if (!moreWrap.contains(ev.relatedTarget)) closeMore(false);
+        });
+        document.addEventListener('click', function (ev) {
+          if (moreOpen() && !moreWrap.contains(ev.target)) closeMore(false);
+        });
+      }
+      document.addEventListener('keydown', function (ev) {
+        if ((ev.key === 'Escape' || ev.key === 'Esc') && moreOpen()) { ev.preventDefault(); closeMore(true); }
+      });
+    }
 
     $('lang-hi').addEventListener('click', function () { setLang('hi', true); });
     $('lang-en').addEventListener('click', function () { setLang('en', true); });
