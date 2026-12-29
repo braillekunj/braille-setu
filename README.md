@@ -5,6 +5,14 @@ A free, accountless, static page that turns pasted or uploaded text into an embo
 
 Developed by Sumit Mahto, accesstantra.com.
 
+## The front of the page
+
+A landing section above the tool: one line on what this is and who it is for, and one
+button that fills a Hindi and an English sentence and translates at once, so a first-time
+visitor sees braille within one press. The product name is a clearly marked placeholder
+(wordmark + a dashed "नाम तय होना बाक़ी · placeholder" note); the name itself lives in
+`js/config.js`.
+
 ## What it does
 
 - Hindi → Bharti Braille 2.1 (NIEPVD, 4 January 2026), hand-written engine.
@@ -17,7 +25,8 @@ Developed by Sumit Mahto, accesstantra.com.
 - Input: paste, `.txt`, or `.docx` (read in the page by unzipping the document XML with
   `DecompressionStream`; no library, no server).
 - Output: `.brf` with the chosen cells per line (default 40), lines per page (default 25),
-  a form feed between pages, and no trailing spaces. With page numbers on, the number is
+  a form feed between pages, and no trailing spaces. The cell count shown with the result is
+  read back from the pages the writer produced, so it matches the `.brf` exactly. With page numbers on, the number is
   right-aligned on the last line of every page and a short page is filled with genuinely
   empty lines (no spaces, which would emboss blank cells), so the number never floats up
   under the text.
@@ -25,13 +34,23 @@ Developed by Sumit Mahto, accesstantra.com.
   position and either its dot numbers ("डॉट 2 3 4") or its letter; the cells are also drawn
   with their dot numbers underneath for sighted checking.
 
+## The front of the page
+
+A landing section above the tool: one line on what this is and who it is for, and one
+button that fills a Hindi and an English sentence and translates at once, so a first-time
+visitor sees braille within one press. The product name is a clearly marked placeholder
+(wordmark + a dashed "नाम तय होना बाक़ी · placeholder" note); the name itself lives in
+`js/config.js`.
+
 ## What it does not do
 
 - No PDF (a scanned PDF is a picture; it needs OCR first).
 - Grade 2 handles contractions, not layout: no paragraph indents, headings, tables or
   page-layout rules. Whatever text you give it is contracted line by line.
-- Grade 2 needs its engine to load (about 100 ms, from this folder). If it cannot load, the
-  Grade 2 choice is removed and one line says why; Grade 1 English and Hindi still work.
+- Grade 2 needs its engine to load (about 100–150 ms, from this folder). Nothing of it is
+  fetched until a reader chooses Grade 2 or translates with it, so a Hindi-only visitor
+  transfers about 84 KB and never touches it. If it cannot load, the Grade 2 choice is
+  removed and one line says why; Grade 1 English and Hindi still work.
 - Hindi has no contractions in Bharti Braille, so Grade 1 is correct for Hindi.
 - `₹` has no braille sign in either table, so the page writes "Rs.".
 - No pictures, tables or maths.
@@ -62,8 +81,10 @@ No build step. Serve the folder as static files.
 - Alice in Wonderland, chapter 1, 25 paragraphs: 25/25 identical to native liblouis 3.40.0
   translating the same text with `unicode.dis,en-ueb-g2.ctb`.
 - Grade 1 vectors: unchanged from the verified hand-written engine.
-- Engine load: 100 ms; the page is interactive at 141 ms, Grade 2 ready at 279 ms on a cold
-  load. Translating that chapter in Grade 2 takes about 80 ms.
+- Cold load: 10 requests, about 84 KB, no liblouis files. Choosing Grade 2 fetches 13 files
+  (about 483 KB) once, in 100–150 ms; after that it is cached.
+- Cell count checked against the `.brf` for an English paragraph: Grade 1 claimed 136, the
+  file held 136; Grade 2 claimed 79, the file held 79.
 - BRF from a Grade 2 document: lines at or under 40 cells, page number on the bottom line,
   contracted cells written as contracted (not expanded).
 - 600-word Hindi corpus and 37 stored test vectors against native liblouis 3.39

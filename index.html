@@ -13,19 +13,41 @@
 
 <header class="top">
   <div class="top-row">
-    <p class="brand" id="brand">ब्रेल अनुवादक</p>
+    <!-- PRODUCT NAME: placeholder. The name lives in js/config.js; the mark is neutral on
+         purpose and the dashed note goes away the moment he picks a name. -->
+    <p class="brand" id="brand">
+      <svg class="mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" focusable="false">
+        <rect width="40" height="40" rx="9" fill="currentColor"></rect>
+        <g fill="#fff">
+          <circle cx="14" cy="11" r="3.2"></circle><circle cx="26" cy="11" r="3.2"></circle>
+          <circle cx="14" cy="20" r="3.2"></circle><circle cx="26" cy="20" r="3.2"></circle>
+          <circle cx="14" cy="29" r="3.2"></circle><circle cx="26" cy="29" r="3.2"></circle>
+        </g>
+      </svg>
+      <span class="wordmark-text" id="wordmark">ब्रेल अनुवादक</span>
+      <span class="wordmark-note">नाम तय होना बाक़ी · placeholder</span>
+    </p>
     <nav class="langs" aria-label="भाषा · Language">
       <button type="button" id="lang-hi" class="chip" aria-pressed="true">हिंदी</button>
       <button type="button" id="lang-en" class="chip" aria-pressed="false">English</button>
     </nav>
   </div>
-  <p class="tagline" id="tagline">भारती ब्रेल 2.1 (हिंदी) और UEB ग्रेड 1 व ग्रेड 2 (अंग्रेज़ी), एक ही पन्ने पर</p>
 </header>
 
 <main id="main" tabindex="-1">
 
+  <section class="hero" aria-labelledby="hero-title">
+    <h1 id="hero-title">पाठ डालिए, ब्रेल में पाइए।</h1>
+    <p class="hero-lead">हिंदी और अंग्रेज़ी पाठ को भारती ब्रेल 2.1 और UEB में बदलिए, और एम्बॉसर के लिए <span class="nowrap">.brf</span> फ़ाइल डाउनलोड कीजिए। उन शिक्षकों, प्रशिक्षुओं और ब्रेल पढ़ने वालों के लिए जो बिना खाता, बिना सर्वर, बिना झंझट काम करना चाहते हैं।</p>
+    <div class="hero-actions">
+      <button type="button" class="btn primary big" id="btn-sample">नमूना देखिए · Try a sample</button>
+      <button type="button" class="btn big" id="btn-goto-text">अपना पाठ डालिए · Paste your text</button>
+    </div>
+    <p class="hero-note">एक दबाव में हिंदी और अंग्रेज़ी दोनों का ब्रेल, सेल दर सेल।</p>
+  </section>
+
   <section class="card" aria-labelledby="input-title">
-    <h1 id="input-title">पाठ डालिए · Put your text in</h1>
+    <h2 id="input-title">पाठ डालिए · Put your text in</h2>
     <p class="lead">नीचे बॉक्स में हिंदी या अंग्रेज़ी पाठ चिपकाइए, या .txt या .docx फ़ाइल चुनिए। दोनों भाषाएँ एक ही दस्तावेज़ में चल सकती हैं।</p>
 
     <label class="field" for="text">
@@ -63,10 +85,10 @@
         <label for="grade">अंग्रेज़ी का ग्रेड · English grade</label>
         <select id="grade">
           <option value="g1">ग्रेड 1 — बिना संक्षेप (uncontracted)</option>
-          <option value="g2" disabled>ग्रेड 2 — संक्षिप्त (contracted) · लोड हो रहा है…</option>
+          <option value="g2">ग्रेड 2 — संक्षिप्त (contracted)</option>
         </select>
       </p>
-      <p class="help" id="grade-note">हिंदी हमेशा ग्रेड 1 ही रहती है: भारती ब्रेल में संक्षिप्त रूप होते ही नहीं। ग्रेड 2 सिर्फ़ अंग्रेज़ी पर लगता है।</p>
+      <p class="help" id="grade-note">हिंदी हमेशा ग्रेड 1 ही रहती है: भारती ब्रेल में संक्षिप्त रूप होते ही नहीं। ग्रेड 2 सिर्फ़ अंग्रेज़ी पर लगता है, और पहली बार चुनने पर लोड होता है — हिंदी और ग्रेड 1 उसका इंतज़ार नहीं करते।</p>
       <p class="setting check">
         <input type="checkbox" id="pagenums" checked>
         <label for="pagenums">पृष्ठ संख्या लगाइए · Page numbers (bottom right)</label>

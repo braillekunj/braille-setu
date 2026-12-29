@@ -14,7 +14,8 @@ body{
 .skip{position:absolute; left:-9999px; top:0; background:var(--accent); color:#fff; padding:10px 16px; z-index:20}
 .skip:focus{left:8px; top:8px}
 .top{padding:20px 16px 8px; max-width:64rem; margin:0 auto}
-.brand{margin:0; font-size:1.35rem; font-weight:800; letter-spacing:-.01em}
+.brand{margin:0; font-size:1.12rem; font-weight:800; letter-spacing:-.01em; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.brand .mark{color:var(--accent); flex:0 0 auto}
 .tagline{margin:4px 0 0; color:var(--ink-soft); font-size:.98rem}
 main{max-width:64rem; margin:0 auto; padding:8px 16px 32px}
 main:focus{outline:none}
@@ -138,4 +139,28 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 @media (max-width:420px){
   .cell{width:23px}
   .cellrow{gap:1px}
+}
+
+/* ---------- the front of the page ---------- */
+.hero{
+  background:linear-gradient(180deg,var(--accent-soft) 0%,var(--surface) 78%);
+  border:1px solid var(--line); border-radius:var(--radius);
+  padding:26px 20px 22px; margin:16px 0 4px;
+}
+.wordmark{display:flex; align-items:center; gap:10px; margin:0 0 14px; flex-wrap:wrap}
+.wordmark .mark{color:var(--accent); flex:0 0 auto}
+.wordmark-text{font-size:1.28rem; font-weight:800; letter-spacing:-.01em; color:var(--accent-strong)}
+.wordmark-note{font-size:.76rem; color:var(--ink-soft); border:1px dashed var(--line-strong);
+  border-radius:999px; padding:1px 8px}
+.hero h1{font-size:1.85rem; line-height:1.22; margin:0 0 10px; letter-spacing:-.02em}
+.hero-lead{margin:0 0 18px; color:var(--ink-soft); font-size:1.06rem; max-width:38rem}
+.hero-actions{display:flex; gap:12px; flex-wrap:wrap}
+.btn.big{font-size:1.05rem; padding:14px 20px; border-radius:14px; font-weight:700}
+.hero-note{margin:12px 0 0; font-size:.9rem; color:var(--ink-soft)}
+.nowrap{white-space:nowrap}
+@media (max-width:520px){
+  .hero{padding:22px 16px 18px}
+  .hero h1{font-size:1.5rem}
+  .hero-actions{flex-direction:column}
+  .btn.big{width:100%}
 }
