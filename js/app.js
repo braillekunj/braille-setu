@@ -107,6 +107,13 @@
   }
 
   /* ---------- announcements ---------- */
+  /* The Settings card formats a result, so it appears with one and leaves with one, the same
+     way the result section does. */
+  function setOutputShown(on) {
+    if ($('result')) $('result').hidden = !on;
+    if ($('settings-card')) $('settings-card').hidden = !on;
+  }
+
   function status(text, kind) {
     var el = $('status');
     if (!el) return;
@@ -585,7 +592,7 @@
     var text = ($('text') || {}).value || '';
     if (!text.trim()) {
       status(S('emptyInput'), 'bad');
-      $('result').hidden = true;
+      setOutputShown(false);
       setActionsEnabled(false);
       if ($('text')) { $('text').focus(); }
       return;
@@ -598,7 +605,7 @@
     var result = window.MixedBraille.translate(text, { grade: grade, lang: inputLang });
     if (!result.cells) {
       status(S('nothing'), 'bad');
-      $('result').hidden = true;
+      setOutputShown(false);
       return;
     }
     var opts = settings();
@@ -615,7 +622,7 @@
     renderSummary();
     renderGrid();
     renderText();
-    $('result').hidden = false;
+    setOutputShown(true);
 
     /* one sentence, and focus goes to the result heading so the next thing heard is the
        result itself, not the rest of the form */
@@ -717,7 +724,7 @@
 
   function clearAll() {
     $('text').value = '';
-    $('result').hidden = true;
+    setOutputShown(false);
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
     setActionsEnabled(false);
     closeMore(false);

@@ -72,6 +72,15 @@
     </p>
     <p class="sr-only" id="input-lang-status" role="status" aria-live="polite"></p>
 
+    <p class="setting">
+      <label for="grade" data-t="gradeLabel">English grade</label>
+      <select id="grade">
+        <option value="g1" data-t="gradeG1">Grade 1 — uncontracted</option>
+        <option value="g2" data-t="gradeG2">Grade 2 — contracted</option>
+      </select>
+    </p>
+    <p class="help" id="grade-note"></p>
+
     <div class="file-row">
       <label class="btn file" for="file-txt" data-t="fileTxt">Choose a .txt file</label>
       <input type="file" id="file-txt" accept=".txt,text/plain" class="visually-hidden">
@@ -96,7 +105,7 @@
     </details>
   </section>
 
-  <section class="card" aria-labelledby="settings-title">
+  <section class="card" id="settings-card" aria-labelledby="settings-title" hidden>
     <h2 id="settings-title" data-t="settingsTitle">Settings</h2>
     <fieldset class="settings">
       <legend class="visually-hidden" data-t="brfLegend">BRF settings</legend>
@@ -123,14 +132,6 @@
           <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
         </p>
       </div>
-      <p class="setting">
-        <label for="grade" data-t="gradeLabel">English grade</label>
-        <select id="grade">
-          <option value="g1" data-t="gradeG1">Grade 1 — uncontracted</option>
-          <option value="g2" data-t="gradeG2">Grade 2 — contracted</option>
-        </select>
-      </p>
-      <p class="help" id="grade-note"></p>
       <p class="setting check">
         <input type="checkbox" id="pagenums" checked>
         <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
