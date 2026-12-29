@@ -46,7 +46,6 @@
 
   <section class="hero" aria-labelledby="hero-title">
     <h1 id="hero-title" data-t="heroTitle">Put your text in, get it in braille.</h1>
-    <p class="hero-lead"><span data-t="heroLead">Hindi becomes Bharti Braille 2.1, English becomes UEB Grade 1 or Grade 2, and you leave with a .brf file for your embosser.</span></p>
     <div class="hero-actions">
       <button type="button" class="btn primary big" id="btn-sample" data-t="heroSample">Try a sample</button>
     </div>
@@ -87,19 +86,9 @@
 
   <section class="card result" id="result" hidden aria-labelledby="result-title">
     <h2 id="result-title" data-t="resultTitle" tabindex="-1">Result</h2>
-    <p class="setting mode">
-      <span class="label" aria-hidden="true" data-t="modeLabel">Each cell speaks</span>
-      <select id="mode" aria-label="Each cell speaks" data-t-aria="modeLabel">
-        <option value="dots" data-t="modeDotsLabel">dot numbers</option>
-        <option value="letters" data-t="modeLettersLabel">letters</option>
-      </select>
-    </p>
-
     <p class="summary" id="summary"></p>
 
     <div class="cellgrid" id="cellgrid" tabindex="0" aria-label="Braille result, cell by cell"></div>
-
-    <p class="help" id="cells-help" data-t="cellsHelp">Each cell is separate. In dot mode it says its dots; in letters mode what the cell stands for.</p>
 
     <details class="outtext-box" id="outtext-box">
       <summary data-t="outtextTitle">The whole result as Unicode braille</summary>
@@ -111,6 +100,14 @@
     <h2 id="settings-title" data-t="settingsTitle">Settings</h2>
     <fieldset class="settings">
       <legend class="visually-hidden" data-t="brfLegend">BRF settings</legend>
+      <p class="setting mode">
+        <span class="label" aria-hidden="true" data-t="modeLabel">Each cell speaks</span>
+        <select id="mode" aria-label="Each cell speaks" data-t-aria="modeLabel">
+          <option value="dots" data-t="modeDotsLabel">dot numbers</option>
+          <option value="letters" data-t="modeLettersLabel">letters</option>
+        </select>
+      </p>
+
       <p class="setting">
         <label for="pagesize" data-t="pageSizeLabel">Page size</label>
         <select id="pagesize"></select>
@@ -138,11 +135,6 @@
         <input type="checkbox" id="pagenums" checked>
         <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
       </p>
-      <p class="setting check">
-        <input type="checkbox" id="fitline">
-        <label for="fitline" data-t="fitLineLabel">Fit a line on screen</label>
-      </p>
-      <p class="help" id="fit-note" data-t="fitNote">Off: a 40-cell line is wider than the screen and scrolls sideways. On: the cells shrink so one line fits the screen.</p>
     </fieldset>
     <p class="help" data-t="pageNumNote">The page number takes the last line of each page, so a 25-line page carries 24 lines of text.</p>
   </section>

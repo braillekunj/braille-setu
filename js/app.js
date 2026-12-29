@@ -25,7 +25,6 @@
   var lang = 'en';              /* the page speaks one language at a time: 'en' or 'hi' */
   var mode = 'dots';            /* 'dots' or 'letters' */
   var grade = 'g1';             /* 'g1' uncontracted, 'g2' contracted English */
-  var fitLine = false;          /* "Fit a line on screen": shrink cells so one line fits */
   var pageSize = 'l1';          /* a preset id from config, or 'custom' */
   var inputMode = 'auto';       /* 'auto' follows the script of the text, 'hi' and 'en' pin it */
   var inputLang = 'en';         /* the language the text is read as: punctuation, ₹ */
@@ -416,64 +415,6 @@
       grid.appendChild(pageBox);
     });
     setCursor(Math.min(focusIndex, flat.length - 1), false);
-    fitWidths();
-  }
-
-  /* "Fit a line on screen". The cells shrink until one line of the set cells-per-line fits
-     the width of the grid, the dots shrink with them, and the dot numbers shrink only as far
-     as they stay readable: below that they are left out, and the help line says why. If even
-     the smallest readable cell cannot fit, nothing shrinks and the line still scrolls. */
-  var NUM_FLOOR = 10;      /* px: the smallest a dot number may be and still be read */
-  var CELL_FLOOR = 18;     /* px: the dot pattern itself needs this much width */
-  var CELL_FULL = 40;      /* px: the full-size cell */
-
-  function fitWidths() {
-    var grid = $('cellgrid');
-    if (!grid) return;
-    grid.classList.remove('fit-nonum');
-    grid.style.removeProperty('--cell-w');
-    grid.style.removeProperty('--dots-w');
-    grid.style.removeProperty('--dots-h');
-    grid.style.removeProperty('--dot');
-    grid.style.removeProperty('--num-size');
-    var note = $('fit-note');
-    if (!fitLine || !last) { if (note) note.textContent = ''; return; }
-    if (grid.clientWidth < 60) return;
-    var opts = settings();
-    var avail = grid.clientWidth - 22;          /* 10px padding each side and a 1px border */
-    /* the 1-2px gap between cells counts too, or the line comes out a few cells too wide */
-    var row = grid.querySelector('.cellrow');
-    var gap = 2;
-    if (row) {
-      var rg = getComputedStyle(row).columnGap;
-      if (rg && rg !== 'normal') gap = parseFloat(rg);
-      if (!isFinite(gap)) gap = 2;
-    }
-    /* the widest line in this result, never more than the cells-per-line setting: a page of
-       short lines gets bigger cells than the setting alone would allow */
-    var rows = grid.querySelectorAll('.cellrow'), longest = 0;
-    for (var r = 0; r < rows.length; r++) longest = Math.max(longest, rows[r].children.length);
-    var across = Math.min(opts.cols, longest || opts.cols);
-    var want = Math.floor((avail - (across - 1) * gap) / across);
-    if (want >= CELL_FULL) { if (note) note.textContent = ''; return; }
-    if (want < CELL_FLOOR) { if (note) note.textContent = S('fitNoteNoRoom', { cols: opts.cols }); return; }
-    var nums = grid.querySelectorAll('.num');
-    var widest = 0;
-    for (var i = 0; i < nums.length; i++) widest = Math.max(widest, nums[i].getBoundingClientRect().width);
-    if (!widest) widest = 28;
-    grid.style.setProperty('--cell-w', want + 'px');
-    var dotsW = Math.min(16, want - 2);
-    grid.style.setProperty('--dots-w', dotsW + 'px');
-    grid.style.setProperty('--dots-h', Math.round(dotsW * 1.5) + 'px');
-    grid.style.setProperty('--dot', Math.max(4, Math.round(dotsW * 0.44)) + 'px');
-    var size = 11.52 * (want - 6) / widest;     /* the label shrinks with the cell */
-    if (size >= NUM_FLOOR) {
-      grid.style.setProperty('--num-size', size.toFixed(2) + 'px');
-      if (note) note.textContent = '';
-    } else {
-      grid.classList.add('fit-nonum');
-      if (note) note.textContent = S('fitNoteNumbers');
-    }
   }
 
   /* Each cell is one plain element whose own text is what a screen reader says. The drawn
@@ -675,10 +616,6 @@
     renderGrid();
     renderText();
     $('result').hidden = false;
-    /* the grid only has a width once the result is on screen, so the fit is applied here,
-       not inside renderGrid, or a result made while "Fit a line" is already on comes out
-       at full size */
-    fitWidths();
 
     /* one sentence, and focus goes to the result heading so the next thing heard is the
        result itself, not the rest of the form */
@@ -1113,17 +1050,6 @@
     });
     if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
 
-    if ($('fitline')) $('fitline').addEventListener('change', function () {
-      fitLine = !!this.checked;
-      try { sessionStorage.setItem('bp.fit', fitLine ? '1' : '0'); } catch (e) {}
-      fitWidths();
-    });
-    var fitTimer = null;
-    window.addEventListener('resize', function () {
-      if (fitTimer) clearTimeout(fitTimer);
-      fitTimer = setTimeout(fitWidths, 150);
-    });
-
     ['cols', 'rows', 'pagenums'].forEach(function (id) {
       $(id).addEventListener('change', function () { relayoutResult(); });
     });
@@ -1168,11 +1094,6 @@
     if (savedInput === 'hi' || savedInput === 'en' || savedInput === 'auto') inputMode = savedInput;
     if ($('input-lang')) $('input-lang').value = inputMode;
     setTranslationLang(inputMode === 'auto' ? 'en' : inputMode, false);
-
-    var savedFit = null;
-    try { savedFit = sessionStorage.getItem('bp.fit'); } catch (e) {}
-    fitLine = savedFit === '1';
-    if ($('fitline')) $('fitline').checked = fitLine;
 
     var savedGrade = null;
     try { savedGrade = sessionStorage.getItem('bp.grade'); } catch (e) {}

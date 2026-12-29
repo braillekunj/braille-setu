@@ -11,7 +11,6 @@ window.STRINGS = {
     skip: "Skip to main content",
     navLabel: "Language",
     heroTitle: "Put your text in, get it in braille.",
-    heroLead: "Hindi becomes Bharti Braille 2.1, English becomes UEB Grade 1 or Grade 2, and you leave with a .brf file for your embosser.",
     inputLangLabel: "Input language",
     inputLangAuto: "Automatic",
     inputLangHi: "Hindi",
@@ -46,9 +45,6 @@ window.STRINGS = {
     gradeG2: "Grade 2 — contracted",
     pageNumsLabel: "Page numbers",
     pageNumNote: "The page number takes the last line of each page, so a 25-line page carries 24 lines of text.",
-    fitLineLabel: "Fit a line on screen",
-    fitNoteNumbers: "On: one line fits. The dot numbers are hidden here because they would be too small to read; turn this off to see them and scroll instead.",
-    fitNoteNoRoom: "This screen is too narrow for {cols} cells even at the smallest readable cell, so the line still scrolls sideways.",
     cellGridLabel: "Braille result, cell by cell",
     outtextLabel: "Unicode braille output",
 
@@ -70,7 +66,6 @@ window.STRINGS = {
     modeDotsLabel: "dot numbers",
     modeLettersLabel: "letters",
     cellsTitle: "Cell by cell",
-    cellsHelp: "Each cell is separate. In dot mode it says its dots; in letters mode what the cell stands for.",
     outtextTitle: "The whole result as Unicode braille",
 
     /* limits */
@@ -165,7 +160,6 @@ window.STRINGS = {
     skip: "मुख्य भाग पर जाएँ",
     navLabel: "भाषा",
     heroTitle: "पाठ डालिए, ब्रेल में पाइए।",
-    heroLead: "हिंदी भारती ब्रेल 2.1 में, अंग्रेज़ी UEB ग्रेड 1 या ग्रेड 2 में, और आपके हाथ में एम्बॉसर के लिए .brf फ़ाइल।",
     inputLangLabel: "इनपुट की भाषा",
     inputLangAuto: "अपने आप",
     inputLangHi: "हिंदी",
@@ -198,9 +192,6 @@ window.STRINGS = {
     gradeG2: "ग्रेड 2 — संक्षिप्त",
     pageNumsLabel: "पृष्ठ संख्या",
     pageNumNote: "पृष्ठ संख्या हर पन्ने की आख़िरी पंक्ति लेती है, इसलिए 25 पंक्ति के पन्ने में 24 पंक्तियाँ पाठ की रहती हैं।",
-    fitLineLabel: "पंक्ति स्क्रीन पर पूरी आए",
-    fitNoteNumbers: "चालू: पूरी पंक्ति आ गई। यहाँ डॉट संख्याएँ छिपी हैं क्योंकि वे पढ़ने लायक बड़ी नहीं रहतीं; उन्हें देखने के लिए इसे बंद कीजिए और पंक्ति खिसकाकर देखिए।",
-    fitNoteNoRoom: "इस स्क्रीन पर {cols} सेल सबसे छोटे पढ़ने लायक सेल पर भी नहीं आते, इसलिए पंक्ति अब भी किनारे की ओर खिसकेगी।",
     cellGridLabel: "ब्रेल नतीजा, सेल दर सेल",
     outtextLabel: "यूनिकोड ब्रेल नतीजा",
 
@@ -220,7 +211,6 @@ window.STRINGS = {
     modeDotsLabel: "डॉट",
     modeLettersLabel: "अक्षर",
     cellsTitle: "सेल दर सेल",
-    cellsHelp: "हर सेल अलग है। डॉट मोड में उसके बिंदु; अक्षर मोड में वह जो सेल कहता है।",
     outtextTitle: "पूरा नतीजा यूनिकोड ब्रेल में",
 
     limitsTitle: "यह क्या नहीं करता",
