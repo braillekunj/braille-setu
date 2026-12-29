@@ -227,17 +227,29 @@
   var DIGREV_HI = { "1": "\u0967", "12": "\u0968", "14": "\u0969", "145": "\u096A", "15": "\u096B",
     "124": "\u096C", "1245": "\u096D", "125": "\u096E", "24": "\u096F", "245": "\u0966" };
 
+  /* The dots of a cell in the spoken form: "2, 3, 6". Used both by dot mode and by the
+     cells after the first of a unit that takes several cells. */
+  function dotsSpoken(dots) { return String(dots).split('').join(', '); }
+
   function cellText(entry) {
     if (entry.dots === '0') return S('blank');
-    if (mode === 'dots') return entry.dots.split('').join(', ');
+    if (mode === 'dots') return dotsSpoken(entry.dots);
     if (entry.sign === 'num') return S('signNumber');
     if (entry.sign === 'cap') return S('signCapital');
     if (entry.sign === 'letter') return S('signLetter');
+    /* the rest of a unit that took more than one cell: it says its dots, never a letter that
+       merely shares them. A percent sign says "%" and then "3, 5, 6"; a Hindi question mark
+       says "?" and then "2, 3, 6". */
+    if (entry.more) return dotsSpoken(entry.dots);
     /* what the cell stands for: the characters it was translated from. A contraction says
        the word it stands for ("quite"), a conjunct says its letters (क्ष), a plain letter
-       says itself. Nothing mapped, and the page falls back to the letter or the dots. */
+       says itself. */
     var mapped = String(entry.src || '').replace(/\s+/g, ' ').trim();
     if (mapped && mapped !== entry.dots) return mapped;
+    /* a sign the table inserts has no source of its own, so it is named: halant, nukta,
+       number sign, capital sign, letter sign */
+    var sign = signName(entry.dots);
+    if (sign) return sign;
     if (entry.digit) return entry.digit;
     var ch = entry.letter || letterOf(entry.dots, entry.script);
     return ch || entry.dots;
@@ -255,7 +267,10 @@
       var ch = entry.letter || letterOf(entry.dots, entry.script);
       var sign = signName(entry.dots);
       var mapped = String(entry.src || '').replace(/\s+/g, ' ').trim();
-      what = (mapped && mapped !== entry.dots) ? mapped : (ch ? ch : (sign || S('cellDots', { dots: entry.dots.split('').join(', ') })));
+      if (entry.more) what = dotsSpoken(entry.dots);
+      else if (mapped && mapped !== entry.dots) what = mapped;
+      else if (sign) what = sign;
+      else what = ch || S('cellDots', { dots: dotsSpoken(entry.dots) });
       if (entry.wordStart && entry.word && entry.word.length > 1) {
         what += S('cellWord', { word: entry.word });
       }
@@ -348,18 +363,19 @@
           wordAt[run[0]] = w;
           startAt[run[0]] = true;
         });
-        /* Only the first cell of a contraction says the word it stands for. The cells after
-           it in that same contraction say their own letter: repeating the word on every cell
-           sounds like a stutter and doubles the reading time. A sign breaks the run, so the
-           word that follows a capital sign still speaks. */
+        /* Only the first cell of a unit says what the unit means. Every cell after it in
+           that same unit says its dots, never a letter that happens to share the cell: a
+           percent sign, a Hindi question mark and a contraction of several cells all end in
+           dots. Repeating the meaning on every cell would stutter, and naming a letter would
+           be false. A sign breaks the run, so the word after a capital sign still speaks. */
         var prevSrc = null;
         for (var k = 0; k < lineCells.length; k++) {
-          var rawSrc = srcAt[k] || '', saidSrc = rawSrc;
-          if (rawSrc && !signAt[k] && prevSrc === rawSrc) saidSrc = '';
+          var rawSrc = srcAt[k] || '', saidSrc = rawSrc, more = false;
+          if (rawSrc && !signAt[k] && prevSrc === rawSrc) { saidSrc = ''; more = true; }
           prevSrc = (rawSrc && !signAt[k]) ? rawSrc : null;
           out.push({
             page: pi + 1, line: li + 1, index: k + 1, lineLen: lineCells.length,
-            dots: lineCells[k], script: scriptAt[k] || null,
+            dots: lineCells[k], script: scriptAt[k] || null, more: more,
             sign: signAt[k] || null, digit: digitAt[k] || null, src: saidSrc,
             letter: letterAt[k] || letterOf(lineCells[k], scriptAt[k]),
             wordStart: !!startAt[k], word: wordAt[k] || ''
