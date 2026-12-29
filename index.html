@@ -47,27 +47,23 @@
     <h2 class="label" id="text-label" data-t="textLabel">Text</h2>
     <p class="help" id="text-help" data-t="textHelp">Paste or type here. Each line goes to braille as it is, and an empty line separates paragraphs.</p>
 
+    <textarea id="text" rows="10" spellcheck="false" aria-label="Your text" data-t-aria="textFieldLabel" lang="en"></textarea>
+
     <div class="actions">
       <button type="button" class="btn primary" id="btn-translate" data-t="btnTranslate">Translate</button>
       <button type="button" class="btn" id="btn-clear" data-t="btnClear">Clear</button>
     </div>
 
-    <textarea id="text" rows="10" spellcheck="false" aria-labelledby="text-label" aria-describedby="text-help keyboard-note" lang="en"></textarea>
-
     <p class="setting input-lang">
       <label for="input-lang" data-t="inputLangLabel">Input language</label>
-      <select id="input-lang" aria-describedby="input-lang-note lang-relation">
+      <select id="input-lang">
         <option value="auto" data-t="inputLangAuto">Automatic</option>
         <option value="hi" data-t="inputLangHi">Hindi</option>
         <option value="en" data-t="inputLangEn">English</option>
       </select>
     </p>
-    <p class="help" id="input-lang-note"></p>
-    <p class="help" id="lang-relation" data-t="langRelation">The switch at the top changes the language of this page's own words. This one changes how your text is read.</p>
-    <p class="help" id="keyboard-note" data-t="keyboardNote">The keyboard is set on the device, not by this page.</p>
     <p class="sr-only" id="input-lang-status" role="status" aria-live="polite"></p>
 
-    <p class="help" id="file-line" data-t="fileLine">You can also open a .txt or .docx file.</p>
     <div class="file-row">
       <label class="btn file" for="file-txt" data-t="fileTxt">Choose a .txt file</label>
       <input type="file" id="file-txt" accept=".txt,text/plain" class="visually-hidden">
@@ -103,7 +99,6 @@
 
     <details class="outtext-box" id="outtext-box">
       <summary data-t="outtextTitle">The whole result as Unicode braille</summary>
-      <p class="help" data-t="outtextHelp">For copying and comparing.</p>
       <pre class="outtext" id="outtext" tabindex="0" aria-label="Unicode braille output"></pre>
     </details>
   </section>

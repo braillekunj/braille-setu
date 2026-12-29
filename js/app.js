@@ -296,7 +296,7 @@
     grid.style.removeProperty('--dot');
     grid.style.removeProperty('--num-size');
     var note = $('fit-note');
-    if (!fitLine || !last) { if (note) note.textContent = S('fitNote'); return; }
+    if (!fitLine || !last) { if (note) note.textContent = ''; return; }
     if (grid.clientWidth < 60) return;
     var opts = settings();
     var avail = grid.clientWidth - 22;          /* 10px padding each side and a 1px border */
@@ -314,7 +314,7 @@
     for (var r = 0; r < rows.length; r++) longest = Math.max(longest, rows[r].children.length);
     var across = Math.min(opts.cols, longest || opts.cols);
     var want = Math.floor((avail - (across - 1) * gap) / across);
-    if (want >= CELL_FULL) { if (note) note.textContent = S('fitNote'); return; }
+    if (want >= CELL_FULL) { if (note) note.textContent = ''; return; }
     if (want < CELL_FLOOR) { if (note) note.textContent = S('fitNoteNoRoom', { cols: opts.cols }); return; }
     var nums = grid.querySelectorAll('.num');
     var widest = 0;
@@ -328,7 +328,7 @@
     var size = 11.52 * (want - 6) / widest;     /* the label shrinks with the cell */
     if (size >= NUM_FLOOR) {
       grid.style.setProperty('--num-size', size.toFixed(2) + 'px');
-      if (note) note.textContent = S('fitNote');
+      if (note) note.textContent = '';
     } else {
       grid.classList.add('fit-nonum');
       if (note) note.textContent = S('fitNoteNumbers');
@@ -663,7 +663,6 @@
     renderSummary();
     renderGrid();
     renderText();
-    updateInputNote();
     if (announce) status(S('langAnnounce'), 'good');
   }
 
@@ -679,15 +678,6 @@
     return null;
   }
 
-  function updateInputNote() {
-    var note = $('input-lang-note');
-    if (!note) return;
-    var key;
-    if (inputMode === 'auto') key = inputLang === 'hi' ? 'inputLangNoteAutoHi' : 'inputLangNoteAutoEn';
-    else key = inputLang === 'hi' ? 'inputLangNoteHi' : 'inputLangNoteEn';
-    note.textContent = S(key);
-  }
-
   /* The lang attribute belongs to the text in the box, so it always follows the script that
      is actually there, whether or not the reader has pinned a language. */
   function setBoxLang(l) {
@@ -697,7 +687,6 @@
 
   function setTranslationLang(l, announce) {
     inputLang = l === 'hi' ? 'hi' : 'en';
-    updateInputNote();
     if (announce) {
       var el = $('input-lang-status');
       if (el) el.textContent = S(inputLang === 'hi' ? 'inputLangSayHi' : 'inputLangSayEn');
@@ -710,7 +699,6 @@
     if (found && found !== contentLang) setBoxLang(found);
     var want = inputMode === 'auto' ? (found || inputLang) : inputMode;
     if (want !== inputLang) setTranslationLang(want, !!announce && inputMode === 'auto');
-    else updateInputNote();
   }
 
   function setMode(next) {
