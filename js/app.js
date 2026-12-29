@@ -26,6 +26,7 @@
   var mode = 'dots';            /* 'dots' or 'letters' */
   var grade = 'g1';             /* 'g1' uncontracted, 'g2' contracted English */
   var fitLine = false;          /* "Fit a line on screen": shrink cells so one line fits */
+  var pageSize = 'l1';          /* a preset id from config, or 'custom' */
   var inputMode = 'auto';       /* 'auto' follows the script of the text, 'hi' and 'en' pin it */
   var inputLang = 'en';         /* the language the text is read as: punctuation, ₹ */
   var contentLang = 'en';       /* the language of what is in the box, for its lang attribute */
@@ -118,12 +119,75 @@
     if (el) el.textContent = text || '';
   }
 
+  function preset(id) {
+    var list = CFG.pageSizes || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
   function settings() {
-    var cols = parseInt(($('cols') || {}).value, 10);
-    var rows = parseInt(($('rows') || {}).value, 10);
-    if (!(cols >= 10 && cols <= 100)) cols = CFG.defaults.cols;
-    if (!(rows >= 4 && rows <= 60)) rows = CFG.defaults.rows;
+    var cols, rows;
+    var fixed = pageSize === 'custom' ? null : preset(pageSize);
+    if (fixed) {
+      cols = fixed.cols;
+      rows = fixed.rows;
+    } else {
+      cols = parseInt(($('cols') || {}).value, 10);
+      rows = parseInt(($('rows') || {}).value, 10);
+      if (!(cols >= 10 && cols <= 100)) cols = CFG.defaults.cols;
+      if (!(rows >= 4 && rows <= 60)) rows = CFG.defaults.rows;
+    }
     return { cols: cols, rows: rows, pageNumbers: !!($('pagenums') && $('pagenums').checked) };
+  }
+
+  /* The page-size list: the confirmed formats, then Custom, whose two fields only appear
+     when it is chosen. */
+  function buildPageSizes() {
+    var sel = $('pagesize');
+    if (!sel) return;
+    var list = CFG.pageSizes || [];
+    sel.innerHTML = '';
+    list.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = lang === 'hi' ? p.hi : p.en;
+      sel.appendChild(o);
+    });
+    var c = document.createElement('option');
+    c.value = 'custom';
+    c.textContent = S('pageSizeCustom');
+    sel.appendChild(c);
+    sel.value = pageSize;
+  }
+
+  function applyPageSize(id, relayout) {
+    pageSize = id;
+    var fixed = preset(id);
+    var box = $('custom-size');
+    if (box) box.hidden = !!fixed;
+    if (fixed) {
+      if ($('cols')) $('cols').value = fixed.cols;
+      if ($('rows')) $('rows').value = fixed.rows;
+    }
+    if ($('pagesize') && $('pagesize').value !== id) $('pagesize').value = id;
+    try { sessionStorage.setItem('bp.pagesize', pageSize); } catch (e) {}
+    if (relayout) relayoutResult();
+  }
+
+  /* Rebuild the pages and the .brf from the current settings, without moving focus. */
+  function relayoutResult() {
+    if (!last) return;
+    var opts = settings();
+    last.brf = window.BRF.build(last.result.lines, opts);
+    last.cells = writtenCells(last.brf);
+    renderSummary();
+    renderGrid();
+    renderText();
+    revealResult();
+    status(S('settingsChanged', {
+      cols: opts.cols, rows: opts.rows,
+      pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
+    }), 'good');
   }
 
   /* ---------- cell labels ---------- */
@@ -658,6 +722,7 @@
 
   function setLang(next, announce) {
     lang = next === 'hi' ? 'hi' : 'en';
+    buildPageSizes();
     try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
     applyLang();
     renderSummary();
@@ -858,28 +923,10 @@
     });
 
     ['cols', 'rows', 'pagenums'].forEach(function (id) {
-      $(id).addEventListener('change', function () {
-        if (!last) return;
-        var opts = settings();
-        last.brf = window.BRF.build(last.result.lines, opts);
-        last.cells = writtenCells(last.brf);
-        $('summary').textContent = S('summary', {
-          chars: last.result.characters, cells: last.cells,
-          pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount }),
-          cols: opts.cols, rows: opts.rows,
-          tables: last.result.tables.map(function (x) {
-            if (x === 'hi') return S('tableHiName');
-            return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
-          }).join(' + ')
-        });
-        renderGrid();
-        renderText();
-        revealResult();
-        status(S('settingsChanged', {
-          cols: opts.cols, rows: opts.rows,
-          pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
-        }), 'good');
-      });
+      $(id).addEventListener('change', function () { relayoutResult(); });
+    });
+    if ($('pagesize')) $('pagesize').addEventListener('change', function () {
+      applyPageSize(this.value, true);
     });
 
     /* the grid: arrows move one cell at a time in reading order */
@@ -908,6 +955,12 @@
 
     /* Nothing of the Grade 2 engine is fetched here: it loads the first time a reader
        chooses Grade 2 or translates with it. Hindi and Grade 1 never wait for it. */
+    var savedSize = null;
+    try { savedSize = sessionStorage.getItem('bp.pagesize'); } catch (e) {}
+    pageSize = (savedSize === 'custom' || preset(savedSize)) ? savedSize : (CFG.pageSizes[0] || {}).id || 'custom';
+    buildPageSizes();
+    applyPageSize(pageSize, false);
+
     var savedInput = null;
     try { savedInput = sessionStorage.getItem('bp.inputmode'); } catch (e) {}
     if (savedInput === 'hi' || savedInput === 'en' || savedInput === 'auto') inputMode = savedInput;

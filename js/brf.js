@@ -68,7 +68,6 @@
     var cols = Math.max(10, Math.min(100, opts.cols || 40));
     var rows = Math.max(4, Math.min(60, opts.rows || 25));
     var numbered = opts.pageNumbers !== false;
-
     var lines = [], i, k;
     for (i = 0; i < blocks.length; i++) {
       var wrapped = wrapLine(blocks[i] || [], cols);

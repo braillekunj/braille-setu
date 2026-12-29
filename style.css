@@ -71,6 +71,8 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .setting:has(select){min-width:min(100%,22rem)}
 .setting.check{flex-direction:row; align-items:center; gap:10px}
 .setting.input-lang{margin-top:14px; min-width:min(100%,20rem)}
+.custom-size{display:flex; flex-wrap:wrap; gap:14px 22px}
+.custom-size[hidden]{display:none}
 .setting.input-lang label{font-weight:700}
 .setting.check input{width:1.5rem; height:1.5rem}
 .actions{display:flex; flex-wrap:wrap; gap:12px; margin:14px 0 4px}

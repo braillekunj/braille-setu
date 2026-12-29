@@ -8,5 +8,18 @@ window.PORTAL = {
   credit: "Developed by Sumit Mahto, accesstantra.com",
   creditUrl: "https://accesstantra.com",
   filePrefix: "braille-setu",
-  defaults: { cols: 40, rows: 25, pageNumbers: true }
+  defaults: { cols: 40, rows: 25, pageNumbers: true },
+  /* Page formats, labelled by paper size only: no model name is claimed, because the same
+     numbers come from two places. The 40 × 25 default and 40 × 28 are Duxbury's defaults for
+     the 11.5 × 11 and 11.5 × 12 forms on an Index V5; 41 × 29, 30 × 26 and 30 × 28 are Index's
+     factory layouts for 11 × 12, Letter and A4. No 12 inch wide entry: Index sells that paper
+     but publishes no cells and lines for it. No A3 or Tabloid: the factory numbers there are a
+     folded newspaper format, not a full sheet. */
+  pageSizes: [
+    { id: "p40x25", cols: 40, rows: 25, en: "11.5 × 11 in — 40 × 25", hi: "11.5 × 11 इंच — 40 × 25" },
+    { id: "p41x29", cols: 41, rows: 29, en: "11 × 12 in — 41 × 29", hi: "11 × 12 इंच — 41 × 29" },
+    { id: "p40x28", cols: 40, rows: 28, en: "11.5 × 12 in — 40 × 28", hi: "11.5 × 12 इंच — 40 × 28" },
+    { id: "p30x26", cols: 30, rows: 26, en: "8.5 × 11 in — 30 × 26", hi: "8.5 × 11 इंच — 30 × 26" },
+    { id: "p30x28", cols: 30, rows: 28, en: "A4 — 30 × 28", hi: "A4 — 30 × 28" }
+  ]
 };

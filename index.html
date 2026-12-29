@@ -105,17 +105,22 @@
 
   <section class="card" aria-labelledby="settings-title">
     <h2 id="settings-title" data-t="settingsTitle">Settings</h2>
-    <p class="lead" data-t="settingsLead">The defaults are right for 40-cell braille paper. Hindi uses Bharti Braille 2.1 (NIEPVD, 2026); English uses UEB. A change here applies to the next translation.</p>
     <fieldset class="settings">
       <legend class="visually-hidden" data-t="brfLegend">BRF settings</legend>
       <p class="setting">
-        <label for="cols" data-t="colsLabel">Cells per line</label>
-        <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
+        <label for="pagesize" data-t="pageSizeLabel">Page size</label>
+        <select id="pagesize"></select>
       </p>
-      <p class="setting">
-        <label for="rows" data-t="rowsLabel">Lines per page</label>
-        <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
-      </p>
+      <div class="custom-size" id="custom-size" hidden>
+        <p class="setting">
+          <label for="cols" data-t="colsLabel">Cells per line</label>
+          <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
+        </p>
+        <p class="setting">
+          <label for="rows" data-t="rowsLabel">Lines per page</label>
+          <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
+        </p>
+      </div>
       <p class="setting">
         <label for="grade" data-t="gradeLabel">English grade</label>
         <select id="grade">
@@ -123,7 +128,7 @@
           <option value="g2" data-t="gradeG2">Grade 2 — contracted</option>
         </select>
       </p>
-      <p class="help" id="grade-note" data-t="gradeNote">Hindi is always Grade 1: Bharti Braille has no contracted forms. Grade 2 applies to English only, and it loads the first time you choose it; Hindi and Grade 1 never wait for it.</p>
+      <p class="help" id="grade-note"></p>
       <p class="setting check">
         <input type="checkbox" id="pagenums" checked>
         <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
@@ -134,7 +139,7 @@
       </p>
       <p class="help" id="fit-note" data-t="fitNote">Off: a 40-cell line is wider than the screen and scrolls sideways. On: the cells shrink so one line fits the screen.</p>
     </fieldset>
-    <p class="help" data-t="pagesHelp">The page number sits on the last line of the page, right aligned, so a 25-line page carries 24 lines of text and one line of number. Turn the number off and all 25 lines are for text. 40 × 25 is the default. Indian embossers such as Index often print at 34 × 28 — put 34 and 28 in then.</p>
+    <p class="help" data-t="pageNumNote">The page number takes the last line of each page, so a 25-line page carries 24 lines of text.</p>
   </section>
 
   <p class="backlink"><a href="#text" id="btn-back-text" data-t="backToText">Back to the text</a></p>
