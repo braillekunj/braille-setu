@@ -28,8 +28,8 @@ window.STRINGS = {
     textFieldLabel: "Your text",
     textHelp: "Each line goes to braille as it is. An empty line separates paragraphs.",
     fileLabel: "Or choose a file",
-    fileTxt: "Choose a .txt file",
-    fileDocx: "Choose a .docx file",
+    fileOne: "Choose a file",
+    fileBadType: "That file is not a .txt or a .docx.",
     pdfHelp: "PDF does not work. A scanned PDF is a picture and has no letters in it, so it needs OCR first; this page does not do that. If your PDF has text in it, copy the text and paste it into the box above.",
 
     /* settings */
@@ -176,8 +176,8 @@ window.STRINGS = {
     textFieldLabel: "आपका पाठ",
     textHelp: "हर पंक्ति जैसी है वैसी ही ब्रेल में जाती है। ख़ाली पंक्ति पैराग्राफ़ अलग करती है।",
     fileLabel: "या फ़ाइल चुनिए",
-    fileTxt: ".txt फ़ाइल चुनिए",
-    fileDocx: ".docx फ़ाइल चुनिए",
+    fileOne: "फ़ाइल चुनिए",
+    fileBadType: "यह फ़ाइल .txt या .docx नहीं है।",
     pdfHelp: "PDF नहीं चलता। स्कैन किया हुआ PDF तस्वीर होता है, उसमें अक्षर होते ही नहीं, इसलिए उसे पहले OCR से पाठ में बदलना पड़ता है — वह काम यह पन्ना नहीं करता। पाठ वाला PDF हो तो उसमें से पाठ कॉपी करके ऊपर बॉक्स में चिपका दीजिए।",
 
     settingsTitle: "सेटिंग",

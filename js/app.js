@@ -728,6 +728,7 @@
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
     setActionsEnabled(false);
     closeMore(false);
+    setFileName('');
     fileStatus('');
     status(S('cleared'));
     $('text').focus();
@@ -750,8 +751,15 @@
   }
 
   function clearFileError() {
-    if ($('file-txt')) $('file-txt').removeAttribute('aria-invalid');
-    if ($('file-docx')) $('file-docx').removeAttribute('aria-invalid');
+    if ($('file-one')) $('file-one').removeAttribute('aria-invalid');
+    document.querySelectorAll('.btn.file').forEach(function (el) { el.classList.remove('bad'); });
+  }
+
+  /* The name of the chosen file, as ordinary text beside the button: it is not inside the
+     button, so a screen reader says the button's name and the file's name separately. */
+  function setFileName(name) {
+    var el = $('file-name');
+    if (el) el.textContent = name || '';
   }
 
   function loadTxt(file) {
@@ -762,7 +770,7 @@
       translate();
     };
     reader.onerror = function () {
-      fileFail('file-txt', S('fileError'));
+      fileFail('file-one', S('fileError'));
     };
     reader.readAsText(file, 'utf-8');
   }
@@ -772,14 +780,14 @@
     try {
       var text = await window.Docx.extract(file);
       if (!text.trim()) {
-        fileFail('file-docx', S('docxEmpty'));
+        fileFail('file-one', S('docxEmpty'));
         return;
       }
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
       translate();
     } catch (e) {
-      fileFail('file-docx', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'));
+      fileFail('file-one', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'));
     }
   }
 
@@ -867,6 +875,15 @@
     if (!sel) return null;
     for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === value) return sel.options[i];
     return null;
+  }
+
+  /* Hindi has no contracted form, so the grade cannot mean anything there: the control is
+     hidden when the input language is Hindi and shown for Automatic and English. The grade
+     itself is kept as it was, so switching back restores it. */
+  function updateGradeVisibility() {
+    var row = $('grade-row');
+    if (!row) return;
+    row.hidden = inputMode === 'hi';
   }
 
   function setGrade(next, announce) {
@@ -1035,15 +1052,18 @@
     if ($('mode')) $('mode').addEventListener('change', function () { setMode(this.value); });
     if ($('outtext-box')) $('outtext-box').addEventListener('toggle', function () { if (this.open) renderText(); });
 
-    $('file-txt').addEventListener('change', function () {
-      document.querySelectorAll('.btn.file').forEach(function (el) { el.classList.remove('bad'); });
+    /* one picker for both kinds: the file's own extension decides how it is read, exactly as
+       the two buttons did before. A cancelled picker fires nothing, so the page stays as it
+       was. */
+    if ($('file-one')) $('file-one').addEventListener('change', function () {
       clearFileError();
-      if (this.files && this.files[0]) loadTxt(this.files[0]);
-    });
-    $('file-docx').addEventListener('change', function () {
-      document.querySelectorAll('.btn.file').forEach(function (el) { el.classList.remove('bad'); });
-      clearFileError();
-      if (this.files && this.files[0]) loadDocx(this.files[0]);
+      var file = this.files && this.files[0];
+      if (!file) return;
+      setFileName(file.name);
+      var name = String(file.name || '');
+      if (/\.docx$/i.test(name)) loadDocx(file);
+      else if (/\.txt$/i.test(name)) loadTxt(file);
+      else { setFileName(''); fileFail('file-one', S('fileBadType')); }
     });
 
     if ($('input-lang')) $('input-lang').addEventListener('change', function () {
@@ -1053,6 +1073,7 @@
       if (said) said.textContent = '';
       if (inputMode !== 'auto') setTranslationLang(inputMode, false);
       else applyDetection(false);
+      updateGradeVisibility();
       if (last) translate({ quiet: true });
     });
     if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
@@ -1101,6 +1122,7 @@
     if (savedInput === 'hi' || savedInput === 'en' || savedInput === 'auto') inputMode = savedInput;
     if ($('input-lang')) $('input-lang').value = inputMode;
     setTranslationLang(inputMode === 'auto' ? 'en' : inputMode, false);
+    updateGradeVisibility();
 
     var savedGrade = null;
     try { savedGrade = sessionStorage.getItem('bp.grade'); } catch (e) {}

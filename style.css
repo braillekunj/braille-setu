@@ -37,7 +37,9 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .help.inline{margin:6px 0 0}
 .files{margin-top:18px}
 .file-label{font-weight:700; margin:0 0 8px}
-.file-row{display:flex; flex-wrap:wrap; gap:10px}
+.file-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+/* the chosen file's name: ordinary text beside the button, never part of the button's name */
+.file-name{margin:0; color:var(--ink-soft); font-size:.98rem; word-break:break-word}
 .btn{
   display:inline-flex; align-items:center; justify-content:center; gap:8px;
   font:inherit; font-weight:700; color:var(--ink); background:var(--surface-2);
