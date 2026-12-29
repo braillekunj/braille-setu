@@ -127,6 +127,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
 .cell{display:flex; flex-direction:column; align-items:center; width:22px; flex:0 0 auto;
   border-radius:6px; padding:2px 1px}
+.cell .vis{display:flex; flex-direction:column; align-items:center}
 .cell .num{font-size:.56rem; color:var(--ink-soft); line-height:1.1; margin-top:2px}
 .cell.cursor{outline:3px solid var(--accent); outline-offset:1px; background:var(--accent-soft)}
 .cell.blank{opacity:.55}

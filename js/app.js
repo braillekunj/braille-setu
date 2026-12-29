@@ -191,6 +191,12 @@
     var cell = document.createElement('span');
     cell.className = 'cell' + (entry.dots === '0' ? ' blank' : '');
     cell.dataset.i = String(flat.indexOf(entry));
+    /* the drawing and the number strip are one presentational block, hidden from the
+       accessibility tree at the smallest possible scope, so the cell exposes exactly
+       one sentence and nothing else */
+    var vis = document.createElement('span');
+    vis.className = 'vis';
+    vis.setAttribute('aria-hidden', 'true');
     var box = document.createElement('span');
     box.className = 'dots';
     for (var d = 1; d <= 6; d++) {
@@ -200,13 +206,13 @@
     }
     var num = document.createElement('span');
     num.className = 'num';
-    num.setAttribute('role', 'presentation');
     num.textContent = entry.dots === '0' ? '\u00b7' : entry.dots.split('').join('-');
+    vis.appendChild(box);
+    vis.appendChild(num);
     var said = document.createElement('span');
     said.className = 'sr-only';
     said.textContent = cellLabel(entry);
-    cell.appendChild(box);
-    cell.appendChild(num);
+    cell.appendChild(vis);
     cell.appendChild(said);
     return cell;
   }
@@ -225,7 +231,8 @@
     focusIndex = i;
     if (announce) {
       var el = $('key-status');
-      if (el) el.textContent = cells[i].textContent;
+      var said = cells[i].querySelector('.sr-only');
+      if (el) el.textContent = said ? said.textContent : cells[i].textContent;
     }
     var r = cells[i].getBoundingClientRect();
     var box = grid.getBoundingClientRect();

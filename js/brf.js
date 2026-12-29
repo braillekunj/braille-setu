@@ -1,7 +1,8 @@
 /* BRF writer for embossers.
    One braille cell per character position, lines are never padded (a padded line prints
-   blank cells), pages are separated by a form feed, and the page number is the first line
-   of the page, right aligned, written with the braille number sign. */
+   blank cells), pages are separated by a form feed, and the page number is the last line
+   of the page, right aligned, written with the braille number sign. A 25-line page
+   therefore carries 25 lines of text plus that number line. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.BRF = factory();
@@ -85,8 +86,10 @@
 
     var out = "";
     for (i = 0; i < pages.length; i++) {
-      if (numbered) out += pageNumberLine(i + 1, cols) + "\r\n";
+      /* the page number sits on the bottom line, right aligned, the way an embossed page
+         is usually numbered; the text keeps the lines above it */
       for (k = 0; k < pages[i].length; k++) out += lineText(pages[i][k]) + "\r\n";
+      if (numbered) out += pageNumberLine(i + 1, cols) + "\r\n";
       out += "\f";
     }
     return { text: out, pages: pages, pageCount: pages.length, lines: lines.length, cols: cols, rows: rows, numbered: numbered };
