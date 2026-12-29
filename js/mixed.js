@@ -70,6 +70,10 @@
   function translate(text, opts) {
     opts = opts || {};
     var grade = opts.grade === "g2" ? "g2" : "g1";
+    /* The character count is the length of the text the page was given, with CRLF counted
+       as one line break and nothing trimmed: newlines and trailing spaces are characters
+       too, so the number on the page matches what the reader pasted. */
+    var raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
     var src = normalise(text);
     var lines = src.split("\n");
     var warnings = [], tables = [], out = [], cells = 0, blankRun = 0;
@@ -88,7 +92,7 @@
     return {
       lines: out,
       cells: cells,
-      characters: src.replace(/\n/g, "").length,
+      characters: raw.length,
       warnings: warnings.filter(function (w, k, a) { return a.indexOf(w) === k; }),
       tables: tables
     };

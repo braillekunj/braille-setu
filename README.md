@@ -9,9 +9,8 @@ Developed by Sumit Mahto, accesstantra.com.
 
 A landing section above the tool: one line on what this is and who it is for, and one
 button that fills a Hindi and an English sentence and translates at once, so a first-time
-visitor sees braille within one press. The product name is a clearly marked placeholder
-(wordmark + a dashed "नाम तय होना बाक़ी · placeholder" note); the name itself lives in
-`js/config.js`.
+visitor sees braille within one press. The wordmark currently reads "ब्रेल अनुवादक"; the
+name lives in `js/config.js` and the one comment in `index.html` marks where it is used.
 
 ## What it does
 
@@ -38,9 +37,8 @@ visitor sees braille within one press. The product name is a clearly marked plac
 
 A landing section above the tool: one line on what this is and who it is for, and one
 button that fills a Hindi and an English sentence and translates at once, so a first-time
-visitor sees braille within one press. The product name is a clearly marked placeholder
-(wordmark + a dashed "नाम तय होना बाक़ी · placeholder" note); the name itself lives in
-`js/config.js`.
+visitor sees braille within one press. The wordmark currently reads "ब्रेल अनुवादक"; the
+name lives in `js/config.js` and the one comment in `index.html` marks where it is used.
 
 ## What it does not do
 
@@ -85,6 +83,9 @@ No build step. Serve the folder as static files.
   (about 483 KB) once, in 100–150 ms; after that it is cached.
 - Cell count checked against the `.brf` for an English paragraph: Grade 1 claimed 136, the
   file held 136; Grade 2 claimed 79, the file held 79.
+- Character count equals the length of the text in the box, newlines and trailing spaces
+  included: single word 7/7, line ending in a newline 8/8, trailing space 8/8, two lines
+  25/25, mixed paragraph 67/67, the sample 69/69.
 - BRF from a Grade 2 document: lines at or under 40 cells, page number on the bottom line,
   contracted cells written as contracted (not expanded).
 - 600-word Hindi corpus and 37 stored test vectors against native liblouis 3.39
