@@ -23,6 +23,8 @@
   var last = null;              /* { cells, brf, result } */
   var lastFileBase = "";
   var lang = 'en';              /* the page speaks one language at a time: 'en' or 'hi' */
+  var lastAttempt = null;       /* the last translation, kept even when it made no cells */
+  var lastOutcome = null;       /* what the last Translate did, so a language switch can say it */
   var mode = 'dots';            /* 'dots' or 'letters' */
   var grade = 'g1';             /* 'g1' uncontracted, 'g2' contracted English */
   var pageSize = 'l1';          /* a preset id from config, or 'custom' */
@@ -113,6 +115,9 @@
     if ($('result')) $('result').hidden = !on;
     if ($('settings-card')) $('settings-card').hidden = !on;
     if ($('backlink')) $('backlink').hidden = !on;
+    /* the warning moves with the card: beside the summary when there is one, under the
+       status when there is not */
+    setWarnings(lastAttempt);
   }
 
   /* Announcements are heard, not shown: the paragraph is visually hidden and speaks through
@@ -621,6 +626,8 @@
     applyDetection(!opts.quiet);
     var text = ($('text') || {}).value || '';
     if (!text.trim()) {
+      lastAttempt = null;
+      lastOutcome = { key: 'emptyInput', kind: 'bad' };
       status(S('emptyInput'), 'bad');
       if ($('summary')) $('summary').textContent = '';
       if ($('cellgrid')) $('cellgrid').innerHTML = '';
@@ -636,7 +643,9 @@
       return;
     }
     var result = window.MixedBraille.translate(text, { grade: grade, lang: inputLang });
+    lastAttempt = result;
     if (!result.cells) {
+      lastOutcome = { key: 'nothing', kind: 'bad' };
       status(S('nothing'), 'bad');
       /* nothing was translated, so nothing stays behind in the result card */
       if ($('summary')) $('summary').textContent = '';
@@ -660,6 +669,7 @@
 
     /* one word, because the summary already carries the counts and the table, and focus goes
        to the result heading so the next thing heard is the result itself */
+    lastOutcome = { key: 'ready', kind: 'good' };
     status(S('ready'), 'good');
     if (!opts.quiet) focusResult();
   }
@@ -696,16 +706,29 @@
     if (list.length > shown.length) text += ' …';
     return text;
   }
-  /* Its own line beside the summary: it stays until the next translation replaces it. */
+  /* The skipped characters, said once and said in the right place. With a result the line sits
+     beside the summary; with no result at all it sits under the status, where it is the only
+     explanation there is. The count is how many characters were dropped, so two emoji say
+     "2 characters"; the names after it are unique. */
   function setWarnings(result) {
-    var el = $('result-warn');
-    if (!el) return;
-    var list = (result && result.warningChars) || [];
-    if (!list.length) { el.hidden = true; el.textContent = ''; return; }
-    el.hidden = false;
-    el.textContent = list.length === 1
-      ? S('resultWarnOne', { list: describeChars(list) })
-      : S('resultWarn', { n: list.length, list: describeChars(list) });
+    var all = (result && result.warnings) || [];
+    var names = (result && result.warningChars) || [];
+    var text = '';
+    if (all.length) {
+      text = all.length === 1
+        ? S('resultWarnOne', { list: describeChars(names) })
+        : S('resultWarn', { n: all.length, list: describeChars(names) });
+    }
+    var inResult = $('result-warn'), inText = $('text-warn');
+    var withResult = $('result') && !$('result').hidden;
+    if (inResult) {
+      inResult.textContent = text;
+      inResult.hidden = !text || !withResult;
+    }
+    if (inText) {
+      inText.textContent = text;
+      inText.hidden = !text || withResult;
+    }
   }
 
   /* ---------- print ---------- */
@@ -790,6 +813,7 @@
     $('text').value = '';
     setOutputShown(false);
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
+    lastAttempt = null; lastOutcome = null;
     setActionsEnabled(false);
     closeMore(false);
     setFileName('');
@@ -887,10 +911,11 @@
     try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
     applyLang();
     renderSummary();
-    setWarnings(last && last.result);
+    setWarnings(lastAttempt);
     renderGrid();
     renderText();
-    if (announce) status(S('langAnnounce'), 'good');
+    if (lastOutcome) status(S(lastOutcome.key), lastOutcome.kind);
+    else if (announce) status(S('langAnnounce'), 'good');
   }
 
   /* ---------- the language of the text, not of the page ---------- */
