@@ -24,7 +24,7 @@ window.STRINGS = {
     inputTitle: "Put your text in",
     inputLead: "Paste Hindi or English text into the box, or choose a .txt or .docx file. Both languages can live in one document.",
     textLabel: "Text",
-    textFieldLabel: "Your text",
+    textFieldLabel: "Source text",
     textHelp: "Each line goes to braille as it is. An empty line separates paragraphs.",
     fileLabel: "Or choose a file",
     fileOne: "Choose a file",
@@ -54,6 +54,7 @@ window.STRINGS = {
     /* result */
     resultTitle: "Result",
     moreBtn: "More",
+    moreBtnAria: "More: download and print",
     brfBtnAria: "Download the braille file, .brf",
     pageSizeGroupDisplay: "Display",
     pageSizeGroupPaper: "Paper",
@@ -173,7 +174,7 @@ window.STRINGS = {
     inputTitle: "पाठ डालिए",
     inputLead: "नीचे बॉक्स में हिंदी या अंग्रेज़ी पाठ चिपकाइए, या .txt या .docx फ़ाइल चुनिए। दोनों भाषाएँ एक ही दस्तावेज़ में चल सकती हैं।",
     textLabel: "पाठ",
-    textFieldLabel: "आपका पाठ",
+    textFieldLabel: "मूल पाठ",
     textHelp: "हर पंक्ति जैसी है वैसी ही ब्रेल में जाती है। ख़ाली पंक्ति पैराग्राफ़ अलग करती है।",
     fileLabel: "या फ़ाइल चुनिए",
     fileOne: "फ़ाइल चुनिए",
@@ -183,7 +184,7 @@ window.STRINGS = {
     settingsTitle: "सेटिंग",
     backToText: "पाठ पर वापस जाइए",
 
-    pageSizeLabel: "पेज का आकार",
+    pageSizeLabel: "पृष्ठ का आकार",
     pageSizeCustom: "अपना",
     colsLabel: "प्रति पंक्ति सेल",
     rowsLabel: "प्रति पृष्ठ पंक्ति",
@@ -191,7 +192,7 @@ window.STRINGS = {
     gradeG1: "ग्रेड 1 — बिना संक्षेप",
     gradeG2: "ग्रेड 2 — संक्षिप्त",
     pageNumsLabel: "पृष्ठ संख्या",
-    pageNumNote: "पृष्ठ संख्या हर पन्ने की आख़िरी पंक्ति लेती है, इसलिए 25 पंक्ति के पन्ने में 24 पंक्तियाँ पाठ की रहती हैं।",
+    pageNumNote: "पृष्ठ संख्या हर पृष्ठ की आख़िरी पंक्ति लेती है, इसलिए 25 पंक्ति के पृष्ठ में 24 पंक्तियाँ पाठ की रहती हैं।",
     cellGridLabel: "ब्रेल नतीजा, सेल दर सेल",
 
 
@@ -200,6 +201,7 @@ window.STRINGS = {
 
     resultTitle: "नतीजा",
     moreBtn: "अधिक",
+    moreBtnAria: "अधिक: डाउनलोड और छापिए",
     brfBtnAria: "ब्रेल फ़ाइल डाउनलोड कीजिए, .brf",
     pageSizeGroupDisplay: "डिस्प्ले",
     pageSizeGroupPaper: "काग़ज़",

@@ -622,6 +622,9 @@
     var text = ($('text') || {}).value || '';
     if (!text.trim()) {
       status(S('emptyInput'), 'bad');
+      if ($('summary')) $('summary').textContent = '';
+      if ($('cellgrid')) $('cellgrid').innerHTML = '';
+      setWarnings(null);
       setOutputShown(false);
       setActionsEnabled(false);
       if ($('text')) { $('text').focus(); }
@@ -635,6 +638,10 @@
     var result = window.MixedBraille.translate(text, { grade: grade, lang: inputLang });
     if (!result.cells) {
       status(S('nothing'), 'bad');
+      /* nothing was translated, so nothing stays behind in the result card */
+      if ($('summary')) $('summary').textContent = '';
+      if ($('cellgrid')) $('cellgrid').innerHTML = '';
+      setWarnings(result);
       setOutputShown(false);
       return;
     }
@@ -880,6 +887,7 @@
     try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
     applyLang();
     renderSummary();
+    setWarnings(last && last.result);
     renderGrid();
     renderText();
     if (announce) status(S('langAnnounce'), 'good');
@@ -1128,13 +1136,16 @@
     ['cols', 'rows', 'pagenums'].forEach(function (id) {
       $(id).addEventListener('change', function () {
         if (id === 'pagenums') updateSettingsNotes();
+        status('');
         relayoutResult();
       });
     });
     if ($('pagesize')) $('pagesize').addEventListener('change', function () {
       var disp = displayPreset(this.value);
       applyPageSize(this.value, true);
-      if (disp) status(S('displayChanged', { cols: disp.cols, rows: CFG.defaults.rows }), 'good');
+      /* the display sentence is only true while a display width is chosen, so a paper size
+         clears it rather than leaving a stale line behind */
+      status(disp ? S('displayChanged', { cols: disp.cols, rows: CFG.defaults.rows }) : '', disp ? 'good' : '');
     });
 
     /* the grid: arrows move one cell at a time in reading order */

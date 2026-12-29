@@ -113,10 +113,23 @@
     return { list: out, last: u };
   }
 
+  /* A line that carries anything neither table can translate is not handed to the contracted
+     engine whole: liblouis would turn an emoji into cells, and cells that are not a
+     translation of the text must never reach the page. Such a line goes through the run path
+     instead, where the character is skipped and reported. */
+  function hasUntranslatable(line) {
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (isSpace(c)) continue;
+      if (kindOf(c, "en") === "other") return true;
+    }
+    return false;
+  }
+
   function translateLine(line, warnings, tables, grade, scripts, srcs, units, pageLang) {
     var out = [], i = 0, n = line.length;
     var g2 = grade === "g2" ? englishGrade2() : null;
-    if (g2 && !/[\u0900-\u097F]/.test(line)) {
+    if (g2 && !/[\u0900-\u097F]/.test(line) && !hasUntranslatable(line)) {
       var whole = grade2Run(line, g2);
       if (tables.indexOf("en2") < 0) tables.push("en2");
       whole.cells.forEach(function (c, ci) {
@@ -180,6 +193,13 @@
        as one line break and nothing trimmed: newlines and trailing spaces are characters
        too, so the number on the page matches what the reader pasted. */
     var raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
+    /* one count per character the reader typed: an emoji is one character, not two */
+    var charCount = 0;
+    for (var ci = 0; ci < raw.length; ci++) {
+      var code = raw.codePointAt(ci);
+      if (code > 0xFFFF) ci++;
+      charCount++;
+    }
     var src = normalise(text, opts.lang);
     var lines = src.split("\n");
     var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [], srcLines = [], unitLines = [];
@@ -205,7 +225,7 @@
       srcs: srcLines,
       units: unitLines,
       cells: cells,
-      characters: raw.length,
+      characters: charCount,
       warnings: warnings,
       warningChars: warnings.filter(function (w, k, a) { return a.indexOf(w) === k; }),
       tables: tables
