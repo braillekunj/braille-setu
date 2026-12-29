@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ब्रेल अनुवादक | Braille Translator — भारती ब्रेल 2.1 और UEB ग्रेड 1</title>
-<meta name="description" content="हिंदी पाठ को भारती ब्रेल 2.1 में और अंग्रेज़ी पाठ को UEB ग्रेड 1 में बदलिए, और एम्बॉसर के लिए .brf फ़ाइल डाउनलोड कीजिए। मुफ़्त, बिना खाता, सब कुछ आपके ही ब्राउज़र में।">
+<title>ब्रेल अनुवादक | Braille Translator — भारती ब्रेल 2.1 और UEB ग्रेड 1 व ग्रेड 2</title>
+<meta name="description" content="हिंदी पाठ को भारती ब्रेल 2.1 में और अंग्रेज़ी पाठ को UEB ग्रेड 1 या ग्रेड 2 में बदलिए, और एम्बॉसर के लिए .brf फ़ाइल डाउनलोड कीजिए। मुफ़्त, बिना खाता, सब कुछ आपके ही ब्राउज़र में।">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%233a2bbd%22/%3E%3Cg fill=%22%23fff%22%3E%3Ccircle cx=%2211%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2223%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2223%22 r=%222.6%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -19,7 +19,7 @@
       <button type="button" id="lang-en" class="chip" aria-pressed="false">English</button>
     </nav>
   </div>
-  <p class="tagline" id="tagline">भारती ब्रेल 2.1 (हिंदी) और UEB ग्रेड 1 (अंग्रेज़ी), एक ही पन्ने पर</p>
+  <p class="tagline" id="tagline">भारती ब्रेल 2.1 (हिंदी) और UEB ग्रेड 1 व ग्रेड 2 (अंग्रेज़ी), एक ही पन्ने पर</p>
 </header>
 
 <main id="main" tabindex="-1">
@@ -59,6 +59,14 @@
         <label for="rows">प्रति पृष्ठ पंक्ति · Lines per page</label>
         <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
       </p>
+      <p class="setting">
+        <label for="grade">अंग्रेज़ी का ग्रेड · English grade</label>
+        <select id="grade">
+          <option value="g1">ग्रेड 1 — बिना संक्षेप (uncontracted)</option>
+          <option value="g2" disabled>ग्रेड 2 — संक्षिप्त (contracted) · लोड हो रहा है…</option>
+        </select>
+      </p>
+      <p class="help" id="grade-note">हिंदी हमेशा ग्रेड 1 ही रहती है: भारती ब्रेल में संक्षिप्त रूप होते ही नहीं। ग्रेड 2 सिर्फ़ अंग्रेज़ी पर लगता है।</p>
       <p class="setting check">
         <input type="checkbox" id="pagenums" checked>
         <label for="pagenums">पृष्ठ संख्या लगाइए · Page numbers (bottom right)</label>
@@ -109,7 +117,8 @@
     <h2 id="limits-title">यह क्या नहीं करता · What this does not do</h2>
     <ul class="limits">
       <li><strong>PDF नहीं।</strong> स्कैन किया हुआ PDF तस्वीर है, उसमें अक्षर नहीं होते; उसे पहले OCR चाहिए। पाठ वाले PDF से पाठ कॉपी करके चिपका दीजिए।</li>
-      <li><strong>अंग्रेज़ी ग्रेड 2 नहीं।</strong> संक्षिप्त (contracted) ब्रेल अभी नहीं है। गलत संक्षेप भेजने से बेहतर है कि वह विकल्प ही न हो।</li>
+      <li><strong>ग्रेड 2 सिर्फ़ अंग्रेज़ी पर, और सिर्फ़ संक्षेपों पर।</strong> संक्षिप्त UEB अब मौजूद है (liblouis 3.40.0, हमारे ही बिल्ड से), पर वह पैराग्राफ़ की बनावट नहीं सँभालता — इंडेंट, शीर्षक, तालिका, पृष्ठ-लेआउट के नियम नहीं लगते। जो पाठ आप डालेंगे, वही पंक्ति-दर-पंक्ति संक्षिप्त होकर ब्रेल बनेगा।</li>
+      <li><strong>ग्रेड 2 के लिए इंजन पहले लोड होता है।</strong> वह पन्ने के साथ ही आता है, किसी बाहरी सर्वर से नहीं। अगर वह लोड न हो सके तो ग्रेड 2 का विकल्प हट जाता है और एक पंक्ति में कारण लिखा रहता है; ग्रेड 1 और हिंदी चलते रहते हैं।</li>
       <li><strong>हिंदी में संक्षेप नहीं होते।</strong> भारती ब्रेल में हिंदी पूरी लिखी जाती है, इसलिए हिंदी के लिए ग्रेड 1 ही सही है।</li>
       <li><strong>₹ का ब्रेल चिह्न नहीं है।</strong> दोनों तालिकाओं में रुपये का कोई चिह्न नहीं, इसलिए पन्ना उसे “Rs.” लिखता है।</li>
       <li><strong>तस्वीरें, तालिकाएँ और गणित नहीं।</strong> सिर्फ़ सादा पाठ। तालिका की जगह पंक्तियाँ आएँगी।</li>
@@ -125,6 +134,7 @@
     <h2 id="table-title">कौन सी तालिका · Which table</h2>
     <p><strong>हिंदी: भारती ब्रेल 2.1</strong> (NIEPVD, 4 जनवरी 2026)। जो सॉफ़्टवेयर 2014 की पुरानी तालिका इस्तेमाल करते हैं, वे <span class="hi">फ़</span> को बिंदु 1-2-3-4 लिखते हैं; भारती 2.1 में <span class="hi">फ़</span> बिंदु 1-2-4 है और नुक़्ता उससे पहले बिंदु 5। अगर किसी दूसरे सॉफ़्टवेयर का नतीजा इससे मिलता नहीं, पहले उसकी तालिका का साल देखिए।</p>
     <p><strong>अंग्रेज़ी: UEB ग्रेड 1</strong> (uncontracted), डैश सुधार के साथ।</p>
+    <p><strong>अंग्रेज़ी ग्रेड 2</strong> (contracted UEB): liblouis 3.40.0, जिसे हमने सोर्स से WebAssembly में बनाया और पन्ने के साथ भेजा है। हिंदी पर यह लागू नहीं होता, क्योंकि भारती ब्रेल में संक्षिप्त रूप होते ही नहीं।</p>
     <p><strong>मिला-जुला पाठ:</strong> हर अक्षर-समूह अपनी लिपि की तालिका से जाता है — देवनागरी भारती से, लैटिन अक्षर, अंक और विराम UEB से। एक शब्द के अंदर दो तालिकाएँ कभी नहीं मिलतीं, और हर ख़ाली जगह एक ख़ाली सेल है।</p>
   </section>
 
@@ -138,6 +148,7 @@
 <script src="js/config.js"></script>
 <script src="js/hindi.js"></script>
 <script src="js/english.js"></script>
+<script src="js/english2.js"></script>
 <script src="js/mixed.js"></script>
 <script src="js/brf.js"></script>
 <script src="js/docx.js"></script>

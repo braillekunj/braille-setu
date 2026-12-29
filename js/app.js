@@ -9,6 +9,7 @@
   var lastFileBase = "";
   var lang = 'hi';              /* how the output speaks */
   var mode = 'dots';            /* 'dots' or 'letters' */
+  var grade = 'g1';             /* 'g1' uncontracted, 'g2' contracted English */
   var flat = [];                /* [{ page, line, index, cells, word }] one entry per cell */
   var focusIndex = 0;
 
@@ -206,7 +207,9 @@
     }
     var num = document.createElement('span');
     num.className = 'num';
-    num.textContent = entry.dots === '0' ? '\u00b7' : entry.dots.split('').join('-');
+    /* digits only: with hyphens a four-dot cell wraps inside a 20px column and the strip
+       falls out of line with the drawing. The spoken name still says "डॉट 1 3 4 6". */
+    num.textContent = entry.dots === '0' ? '\u00b7' : entry.dots;
     vis.appendChild(box);
     vis.appendChild(num);
     var said = document.createElement('span');
@@ -304,7 +307,8 @@
       $('result').hidden = true;
       return;
     }
-    var result = window.MixedBraille.translate(text);
+    if (grade === 'g2' && !(window.English2 && window.English2.status() === 'ready')) grade = 'g1';
+    var result = window.MixedBraille.translate(text, { grade: grade });
     if (!result.cells) {
       status('इस पाठ में ऐसा कुछ नहीं मिला जिसका ब्रेल बन सके। · Nothing here could be turned into braille.', 'bad');
       $('result').hidden = true;
@@ -315,7 +319,10 @@
     last = { cells: result.cells, brf: brf, result: result };
     focusIndex = 0;
 
-    var tables = result.tables.map(function (x) { return x === 'hi' ? 'भारती ब्रेल 2.1' : 'UEB ग्रेड 1'; });
+    var tables = result.tables.map(function (x) {
+      if (x === 'hi') return 'भारती ब्रेल 2.1';
+      return x === 'en2' ? 'UEB ग्रेड 2' : 'UEB ग्रेड 1';
+    });
     $('summary').textContent = result.characters + ' अक्षर · ' + result.cells + ' सेल · ' + brf.pageCount + ' पृष्ठ · ' +
       opts.cols + ' × ' + opts.rows + ' · ' + tables.join(' + ');
     renderGrid();
@@ -416,6 +423,67 @@
     if (announce) status(mode === 'dots' ? t('modeDots') : t('modeLetters'), 'good');
   }
 
+  /* ---------- English grade, and the contracted engine ---------- */
+  function gradeOption(value) {
+    var sel = $('grade');
+    if (!sel) return null;
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === value) return sel.options[i];
+    return null;
+  }
+
+  function setGrade(next, announce) {
+    var opt = gradeOption(next);
+    if (!opt || opt.disabled) return;
+    grade = next === 'g2' ? 'g2' : 'g1';
+    try { sessionStorage.setItem('bp.grade', grade); } catch (e) {}
+    if ($('grade')) $('grade').value = grade;
+    if (announce) {
+      status(grade === 'g2'
+        ? 'अंग्रेज़ी अब ग्रेड 2 में लिखी जाएगी, संक्षिप्त रूपों के साथ। हिंदी ग्रेड 1 ही रहेगी। · English will be Grade 2 (contracted).'
+        : 'अंग्रेज़ी अब ग्रेड 1 में लिखी जाएगी, हर अक्षर पूरा। · English will be Grade 1 (uncontracted).', 'good');
+    }
+  }
+
+  /* The contracted engine is our own liblouis 3.40.0 wasm, shipped with this page.
+     If it does not load, Grade 2 goes away and one line says why; the rest still works. */
+  function loadGrade2() {
+    if (!window.English2) {
+      gradeNote('ग्रेड 2 उपलब्ध नहीं: इंजन की फ़ाइल नहीं मिली। बाक़ी सब चलता रहेगा। · Grade 2 unavailable: engine file missing.');
+      return;
+    }
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    window.English2.load().then(function (st) {
+      var ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
+      if (st.status === 'ready') {
+        var opt = gradeOption('g2');
+        if (opt) {
+          opt.disabled = false;
+          opt.textContent = 'ग्रेड 2 — संक्षिप्त (contracted)';
+        }
+        gradeNote('हिंदी हमेशा ग्रेड 1 ही रहती है: भारती ब्रेल में संक्षिप्त रूप होते ही नहीं। ग्रेड 2 सिर्फ़ अंग्रेज़ी पर लगता है। (liblouis ' + st.version + ', ' + ms + ' मिलीसेकंड में तैयार)');
+        var saved = null;
+        try { saved = sessionStorage.getItem('bp.grade'); } catch (e) {}
+        if (saved === 'g2') setGrade('g2', false);
+      } else {
+        gradeFailed(st.error);
+      }
+    }, function (err) { gradeFailed(err && err.message ? err.message : String(err)); });
+  }
+
+  function gradeNote(text) {
+    var n = $('grade-note');
+    if (n) n.textContent = text;
+  }
+
+  function gradeFailed(reason) {
+    var sel = $('grade'), opt = gradeOption('g2');
+    if (opt) opt.remove();
+    if (sel) sel.value = 'g1';
+    grade = 'g1';
+    gradeNote('ग्रेड 2 इस समय उपलब्ध नहीं है (' + reason + ')। अंग्रेज़ी ग्रेड 1 और हिंदी पहले की तरह काम करते हैं। · Grade 2 is unavailable right now; Grade 1 English and Hindi work as before.');
+    status('ग्रेड 2 लोड नहीं हो सका, इसलिए वह विकल्प हटा दिया गया है। बाक़ी सब चलता है। · Grade 2 could not load, so it has been removed. Everything else still works.', 'bad');
+  }
+
   function wire() {
     $('btn-translate').addEventListener('click', translate);
     $('btn-clear').addEventListener('click', clearAll);
@@ -423,6 +491,7 @@
 
     $('lang-hi').addEventListener('click', function () { setLang('hi', true); });
     $('lang-en').addEventListener('click', function () { setLang('en', true); });
+    if ($('grade')) $('grade').addEventListener('change', function () { setGrade(this.value, true); });
     $('mode-dots').addEventListener('change', function () { setMode('dots', true); });
     $('mode-letters').addEventListener('change', function () { setMode('letters', true); });
 
@@ -465,6 +534,10 @@
     try { savedLang = sessionStorage.getItem('bp.lang'); savedMode = sessionStorage.getItem('bp.mode'); } catch (e) {}
     setLang(savedLang || 'hi', false);
     setMode(savedMode || 'dots', false);
+
+    /* Grade 2 is fetched and started in the background; the page is usable before it lands. */
+    if (window.requestIdleCallback) requestIdleCallback(loadGrade2, { timeout: 2500 });
+    else setTimeout(loadGrade2, 400);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);

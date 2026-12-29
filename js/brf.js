@@ -87,9 +87,14 @@
     var out = "";
     for (i = 0; i < pages.length; i++) {
       /* the page number sits on the bottom line, right aligned, the way an embossed page
-         is usually numbered; the text keeps the lines above it */
+         is usually numbered. A short page is filled with genuinely empty lines (no spaces,
+         which would emboss blank cells) so the number lands on the last line of the page
+         and never directly under the text. */
       for (k = 0; k < pages[i].length; k++) out += lineText(pages[i][k]) + "\r\n";
-      if (numbered) out += pageNumberLine(i + 1, cols) + "\r\n";
+      if (numbered) {
+        for (k = pages[i].length; k < textRows; k++) out += "\r\n";
+        out += pageNumberLine(i + 1, cols) + "\r\n";
+      }
       out += "\f";
     }
     return { text: out, pages: pages, pageCount: pages.length, lines: lines.length, cols: cols, rows: rows, numbered: numbered };

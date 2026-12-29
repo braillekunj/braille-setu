@@ -1,6 +1,7 @@
 /* Mixed Hindi and English in one document.
    Every run of characters is translated by the table for its own script:
-   Devanagari by Bharti Braille 2.1, Latin letters, digits and punctuation by UEB Grade 1.
+   Devanagari by Bharti Braille 2.1, Latin letters, digits and punctuation by UEB Grade 1,
+   or by Grade 2 when the reader has chosen it and the liblouis engine is ready.
    A run is never split across two tables, and a space is always one blank cell. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./hindi.js'), require('./english.js'));
@@ -23,8 +24,22 @@
       .replace(/\u00A0/g, " ");
   }
 
-  function translateLine(line, warnings, tables) {
+  /* The contracted engine wants whole sentences: a contraction such as "to" or "be" is
+     decided by what surrounds it, so a line with no Devanagari in it goes to liblouis in
+     one piece, exactly as it went in the tests. Only a genuinely mixed line is split. */
+  function englishGrade2() {
+    var e2 = typeof English2 !== "undefined" ? English2 : (typeof window !== "undefined" ? window.English2 : null);
+    return e2 && e2.status && e2.status() === "ready" ? e2 : null;
+  }
+
+  function translateLine(line, warnings, tables, grade) {
     var out = [], i = 0, n = line.length;
+    var g2 = grade === "g2" ? englishGrade2() : null;
+    if (g2 && !/[\u0900-\u097F]/.test(line)) {
+      var whole = g2.translate(line);
+      if (tables.indexOf("en2") < 0) tables.push("en2");
+      return whole.cells;
+    }
     while (i < n) {
       var ch = line[i];
       if (isSpace(ch)) { out.push("0"); i++; continue; }
@@ -38,22 +53,28 @@
         j++;
       }
       var run = line.slice(i, j);
-      var res = kind === "hi" ? Hindi.translate(run) : English.translate(run);
+      var res;
+      if (kind === "hi") res = Hindi.translate(run);
+      else if (g2) res = g2.translate(run);
+      else res = English.translate(run);
       (res.warnings || []).forEach(function (w) { warnings.push(w); });
       out = out.concat(res.cells);
-      if (tables.indexOf(kind === "hi" ? "hi" : "en") < 0) tables.push(kind === "hi" ? "hi" : "en");
+      var tag = kind === "hi" ? "hi" : (g2 ? "en2" : "en");
+      if (tables.indexOf(tag) < 0) tables.push(tag);
       i = j;
     }
     return out;
   }
 
   /* Returns one entry per source line, each an array of dot strings. */
-  function translate(text) {
+  function translate(text, opts) {
+    opts = opts || {};
+    var grade = opts.grade === "g2" ? "g2" : "g1";
     var src = normalise(text);
     var lines = src.split("\n");
     var warnings = [], tables = [], out = [], cells = 0, blankRun = 0;
     for (var i = 0; i < lines.length; i++) {
-      var cellsForLine = translateLine(lines[i], warnings, tables);
+      var cellsForLine = translateLine(lines[i], warnings, tables, grade);
       if (!cellsForLine.length) {
         /* keep a single blank line between paragraphs, not a column of them */
         blankRun++;

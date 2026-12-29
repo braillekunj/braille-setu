@@ -54,6 +54,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .settings{border:0; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:14px 22px}
 .setting{margin:0; display:flex; flex-direction:column; gap:6px; min-width:9rem}
 .setting input[type="number"]{width:8rem}
+.setting select{width:100%; max-width:22rem; font:inherit; padding:12px; border-radius:12px;
+  border:2px solid var(--line-strong); background:var(--surface); color:var(--ink)}
+.setting select:focus-visible{outline:3px solid #3a2bbd; outline-offset:2px}
+.setting:has(select){min-width:min(100%,22rem)}
 .setting.check{flex-direction:row; align-items:center; gap:10px}
 .setting.check input{width:1.3rem; height:1.3rem}
 .actions{display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 8px}
@@ -125,13 +129,13 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .cellpage{margin-bottom:14px}
 .cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
 .cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
-.cell{display:flex; flex-direction:column; align-items:center; width:22px; flex:0 0 auto;
+.cell{display:flex; flex-direction:column; align-items:center; width:23px; flex:0 0 auto;
   border-radius:6px; padding:2px 1px}
 .cell .vis{display:flex; flex-direction:column; align-items:center}
-.cell .num{font-size:.56rem; color:var(--ink-soft); line-height:1.1; margin-top:2px}
+.cell .num{font-size:.54rem; color:var(--ink-soft); line-height:1.1; margin-top:2px; white-space:nowrap; letter-spacing:-.03em}
 .cell.cursor{outline:3px solid var(--accent); outline-offset:1px; background:var(--accent-soft)}
 .cell.blank{opacity:.55}
 @media (max-width:420px){
-  .cell{width:20px}
+  .cell{width:23px}
   .cellrow{gap:1px}
 }
