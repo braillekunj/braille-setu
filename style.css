@@ -1,0 +1,136 @@
+:root{
+  --ink:#1b1a26; --ink-soft:#4a4757; --paper:#fdfbf6; --surface:#ffffff; --surface-2:#f2eee6;
+  --line:#ddd5c7; --line-strong:#c9bfae; --accent:#3a2bbd; --accent-strong:#2a1e96; --accent-soft:#ece9fb;
+  --good:#1f6b3a; --bad:#9b1c1c; --dot:#3a2bbd;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:"Noto Sans Devanagari","Nirmala UI","Mangal",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:1.0625rem; line-height:1.6;
+}
+.skip{position:absolute; left:-9999px; top:0; background:var(--accent); color:#fff; padding:10px 16px; z-index:20}
+.skip:focus{left:8px; top:8px}
+.top{padding:20px 16px 8px; max-width:64rem; margin:0 auto}
+.brand{margin:0; font-size:1.35rem; font-weight:800; letter-spacing:-.01em}
+.tagline{margin:4px 0 0; color:var(--ink-soft); font-size:.98rem}
+main{max-width:64rem; margin:0 auto; padding:8px 16px 32px}
+main:focus{outline:none}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px; margin:16px 0}
+h1,h2,h3{line-height:1.25; margin:0 0 8px}
+h1{font-size:1.3rem} h2{font-size:1.15rem} h3{font-size:1rem; margin-top:18px}
+.lead{margin:0 0 12px; color:var(--ink-soft)}
+.field{display:block}
+.label{display:block; font-weight:700; margin-bottom:6px}
+textarea,input[type="number"]{
+  width:100%; font:inherit; color:var(--ink); background:var(--surface);
+  border:2px solid var(--line-strong); border-radius:12px; padding:12px;
+}
+textarea{min-height:11rem; resize:vertical; line-height:1.55}
+textarea:focus,input:focus,button:focus,pre:focus,label:focus{
+  outline:3px solid var(--accent); outline-offset:2px;
+}
+.help{margin:8px 0 0; color:var(--ink-soft); font-size:.92rem}
+.help.inline{margin:6px 0 0}
+.files{margin-top:18px}
+.file-label{font-weight:700; margin:0 0 8px}
+.file-row{display:flex; flex-wrap:wrap; gap:10px}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  font:inherit; font-weight:700; color:var(--ink); background:var(--surface-2);
+  border:2px solid var(--line-strong); border-radius:12px; padding:12px 18px; min-height:48px;
+  cursor:pointer; text-align:center;
+}
+.btn:hover{background:#e9e3d6}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+.btn.primary:hover{background:var(--accent-strong)}
+.btn.file{cursor:pointer}
+.visually-hidden{
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0 0 0 0); white-space:nowrap; border:0;
+}
+.settings{border:0; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:14px 22px}
+.setting{margin:0; display:flex; flex-direction:column; gap:6px; min-width:9rem}
+.setting input[type="number"]{width:8rem}
+.setting.check{flex-direction:row; align-items:center; gap:10px}
+.setting.check input{width:1.3rem; height:1.3rem}
+.actions{display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 8px}
+.status{margin:8px 0 0; min-height:1.4em; color:var(--ink-soft)}
+.status.big{font-weight:600}
+.status.good{color:var(--good)}
+.status.bad{color:var(--bad)}
+.result{margin-top:20px}
+.summary{font-weight:700; margin:0 0 12px}
+.result-bar{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:14px}
+.views{border:0; padding:0; margin:0 0 6px}
+.views legend{font-weight:700; padding:0; margin-bottom:6px}
+.view-opt{margin:6px 0; display:flex; gap:10px; align-items:center}
+.view-opt input{width:1.2rem; height:1.2rem}
+.cellgrid{
+  overflow-x:auto; padding:10px; background:var(--surface-2); border-radius:12px;
+  border:1px solid var(--line);
+}
+.cellgrid:focus{outline:3px solid var(--accent); outline-offset:2px}
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0 0 0 0); white-space:nowrap; border:0}
+.cellrow{display:flex; gap:2px; margin-bottom:6px}
+.cell{display:flex; flex-direction:column; align-items:center; width:20px; flex:0 0 auto}
+.dots{
+  position:relative; width:16px; height:24px; display:grid;
+  grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,1fr); gap:2px;
+}
+.dot{width:7px; height:7px; border-radius:50%; border:1px solid var(--line-strong); background:transparent}
+.dot.on{background:var(--dot); border-color:var(--dot)}
+.num{font-size:.56rem; color:var(--ink-soft); line-height:1.1; margin-top:2px}
+.outtext{
+  white-space:pre-wrap; word-break:break-word; background:var(--surface-2);
+  border:1px solid var(--line); border-radius:12px; padding:12px; margin:0;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.92rem; line-height:1.5;
+  max-height:32rem; overflow:auto;
+}
+.limits{margin:0; padding-left:1.2rem}
+.limits li{margin:6px 0}
+.foot{max-width:64rem; margin:0 auto; padding:20px 16px 40px; color:var(--ink-soft); font-size:.95rem}
+.foot p{margin:4px 0}
+.small{font-size:.88rem}
+.hi{font-weight:700}
+
+@media (min-width:900px){
+  .card{padding:24px}
+  h1{font-size:1.5rem}
+}
+@media (max-width:420px){
+  body{font-size:1rem}
+  .cell{width:18px}
+  .dots{width:14px; height:21px}
+  .dot{width:6px; height:6px}
+  .btn{width:100%}
+  .file-row{flex-direction:column}
+}
+@media (prefers-reduced-motion:no-preference){
+  .btn{transition:background .15s ease}
+}
+
+/* header row and the output language switch */
+.top-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.langs{display:flex; gap:6px; background:var(--surface-2); padding:4px; border-radius:999px}
+.chip{font:inherit; font-weight:700; border:2px solid transparent; background:transparent; color:var(--ink);
+  padding:8px 16px; min-height:44px; border-radius:999px; cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--surface); border-color:var(--line-strong)}
+.chip:focus{outline:3px solid var(--accent); outline-offset:2px}
+
+/* the cell grid: one focusable element per cell */
+.cellpage{margin-bottom:14px}
+.cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
+.cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
+.cell{display:flex; flex-direction:column; align-items:center; width:22px; flex:0 0 auto;
+  border-radius:6px; padding:2px 1px}
+.cell .num{font-size:.56rem; color:var(--ink-soft); line-height:1.1; margin-top:2px}
+.cell.cursor{outline:3px solid var(--accent); outline-offset:1px; background:var(--accent-soft)}
+.cell.blank{opacity:.55}
+@media (max-width:420px){
+  .cell{width:20px}
+  .cellrow{gap:1px}
+}

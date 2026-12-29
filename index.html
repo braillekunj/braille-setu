@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ब्रेल अनुवादक | Braille Translator — भारती ब्रेल 2.1 और UEB ग्रेड 1</title>
+<meta name="description" content="हिंदी पाठ को भारती ब्रेल 2.1 में और अंग्रेज़ी पाठ को UEB ग्रेड 1 में बदलिए, और एम्बॉसर के लिए .brf फ़ाइल डाउनलोड कीजिए। मुफ़्त, बिना खाता, सब कुछ आपके ही ब्राउज़र में।">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%233a2bbd%22/%3E%3Cg fill=%22%23fff%22%3E%3Ccircle cx=%2211%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2223%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2223%22 r=%222.6%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" id="skip">मुख्य भाग पर जाएँ · Skip to main content</a>
+
+<header class="top">
+  <div class="top-row">
+    <p class="brand" id="brand">ब्रेल अनुवादक</p>
+    <nav class="langs" aria-label="भाषा · Language">
+      <button type="button" id="lang-hi" class="chip" aria-pressed="true">हिंदी</button>
+      <button type="button" id="lang-en" class="chip" aria-pressed="false">English</button>
+    </nav>
+  </div>
+  <p class="tagline" id="tagline">भारती ब्रेल 2.1 (हिंदी) और UEB ग्रेड 1 (अंग्रेज़ी), एक ही पन्ने पर</p>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <section class="card" aria-labelledby="input-title">
+    <h1 id="input-title">पाठ डालिए · Put your text in</h1>
+    <p class="lead">नीचे बॉक्स में हिंदी या अंग्रेज़ी पाठ चिपकाइए, या .txt या .docx फ़ाइल चुनिए। दोनों भाषाएँ एक ही दस्तावेज़ में चल सकती हैं।</p>
+
+    <label class="field" for="text">
+      <span class="label">पाठ · Text</span>
+      <textarea id="text" rows="10" spellcheck="false" aria-describedby="text-help"></textarea>
+    </label>
+    <p class="help" id="text-help">हर पंक्ति जैसी है वैसी ही ब्रेल में जाती है। ख़ाली पंक्ति पैराग्राफ़ अलग करती है।</p>
+
+    <div class="files">
+      <p class="file-label" id="file-label">या फ़ाइल चुनिए · Or choose a file</p>
+      <div class="file-row">
+        <label class="btn file" for="file-txt">.txt फ़ाइल चुनिए</label>
+        <input type="file" id="file-txt" accept=".txt,text/plain" class="visually-hidden" aria-describedby="file-label">
+        <label class="btn file" for="file-docx">.docx फ़ाइल चुनिए</label>
+        <input type="file" id="file-docx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden" aria-describedby="file-label">
+      </div>
+      <p class="help">PDF नहीं चलता। स्कैन किया हुआ PDF तस्वीर होता है, उसमें अक्षर होते ही नहीं, इसलिए उसे पहले OCR से पाठ में बदलना पड़ता है — वह काम यह पन्ना नहीं करता। पाठ वाला PDF हो तो उसमें से पाठ कॉपी करके ऊपर बॉक्स में चिपका दीजिए।</p>
+      <p class="status" id="file-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="settings-title">
+    <h2 id="settings-title">सेटिंग · Settings</h2>
+    <fieldset class="settings">
+      <legend class="visually-hidden">ब्रफ़ सेटिंग · BRF settings</legend>
+      <p class="setting">
+        <label for="cols">प्रति पंक्ति सेल · Cells per line</label>
+        <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
+      </p>
+      <p class="setting">
+        <label for="rows">प्रति पृष्ठ पंक्ति · Lines per page</label>
+        <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
+      </p>
+      <p class="setting check">
+        <input type="checkbox" id="pagenums" checked>
+        <label for="pagenums">पृष्ठ संख्या लगाइए · Page numbers</label>
+      </p>
+    </fieldset>
+    <p class="help">40 × 25 डिफ़ॉल्ट है। Index जैसे भारतीय एम्बॉसर अक्सर 34 × 28 पर छापते हैं — तब 34 और 28 डालिए।</p>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn primary" id="btn-translate">अनुवाद करें · Translate</button>
+    <button type="button" class="btn" id="btn-clear">साफ़ करें · Clear</button>
+  </div>
+
+  <p class="status big" id="status" role="status" aria-live="polite"></p>
+  <p class="sr-only" id="key-status" aria-live="polite" aria-atomic="true"></p>
+
+  <section class="card result" id="result" hidden aria-labelledby="result-title">
+    <h2 id="result-title">नतीजा · Result</h2>
+    <p class="summary" id="summary"></p>
+
+    <div class="result-bar">
+      <button type="button" class="btn primary" id="btn-brf">.brf फ़ाइल डाउनलोड कीजिए</button>
+      <p class="help inline" id="brf-note">एम्बॉसर के लिए तैयार: हर पंक्ति में सेट किए गए सेल, हर पृष्ठ पर सेट की गई पंक्तियाँ, पृष्ठों के बीच फ़ॉर्म फ़ीड, और पंक्तियों के आगे ख़ाली जगह नहीं।</p>
+    </div>
+
+    <fieldset class="views">
+      <legend>हर सेल कैसे बोले · How each cell speaks</legend>
+      <p class="view-opt">
+        <input type="radio" name="mode" id="mode-dots" value="dots" checked>
+        <label for="mode-dots">डॉट (2 3 4)</label>
+      </p>
+      <p class="view-opt">
+        <input type="radio" name="mode" id="mode-letters" value="letters">
+        <label for="mode-letters">अक्षर (स, म, त)</label>
+      </p>
+    </fieldset>
+
+    <h3 id="cells-title">सेल दर सेल · Cell by cell</h3>
+    <p class="help" id="cells-help">हर सेल अलग है। उस पर पहुँचिए और स्क्रीन रीडर उसका नाम बोलेगा — डॉट मोड में “डॉट 2 3 4”, अक्षर मोड में वह अक्षर। दाएँ-बाएँ तीर से एक-एक सेल, ऊपर-नीचे तीर से एक-एक पंक्ति, Home और End से पंक्ति के सिरे। हर सेल अपनी जगह भी बताता है, जैसे “पंक्ति 1, सेल 3 / 5”। आँख से जाँचने वालों के लिए हर सेल के नीचे उसके बिंदु भी लिखे हैं।</p>
+    <div class="cellgrid" id="cellgrid" tabindex="0" aria-describedby="cells-help"></div>
+
+    <h3 id="outtext-title">पूरा नतीजा यूनिकोड ब्रेल में · The whole result as Unicode braille</h3>
+    <p class="help">यह कॉपी करने और मिलान करने के लिए है। पढ़ने के लिए ऊपर का सेल-दर-सेल हिस्सा इस्तेमाल कीजिए।</p>
+    <pre class="outtext" id="outtext" tabindex="0" aria-labelledby="outtext-title"></pre>
+  </section>
+
+  <section class="card" aria-labelledby="limits-title">
+    <h2 id="limits-title">यह क्या नहीं करता · What this does not do</h2>
+    <ul class="limits">
+      <li><strong>PDF नहीं।</strong> स्कैन किया हुआ PDF तस्वीर है, उसमें अक्षर नहीं होते; उसे पहले OCR चाहिए। पाठ वाले PDF से पाठ कॉपी करके चिपका दीजिए।</li>
+      <li><strong>अंग्रेज़ी ग्रेड 2 नहीं।</strong> संक्षिप्त (contracted) ब्रेल अभी नहीं है। गलत संक्षेप भेजने से बेहतर है कि वह विकल्प ही न हो।</li>
+      <li><strong>हिंदी में संक्षेप नहीं होते।</strong> भारती ब्रेल में हिंदी पूरी लिखी जाती है, इसलिए हिंदी के लिए ग्रेड 1 ही सही है।</li>
+      <li><strong>₹ का ब्रेल चिह्न नहीं है।</strong> दोनों तालिकाओं में रुपये का कोई चिह्न नहीं, इसलिए पन्ना उसे “Rs.” लिखता है।</li>
+      <li><strong>तस्वीरें, तालिकाएँ और गणित नहीं।</strong> सिर्फ़ सादा पाठ। तालिका की जगह पंक्तियाँ आएँगी।</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">आपका पाठ कहाँ जाता है · Where your text goes</h2>
+    <p>कहीं नहीं। पन्ना पूरा आपके ब्राउज़र में चलता है। कोई सर्वर नहीं, कोई खाता नहीं, कोई लॉगिन नहीं, कोई विज्ञापन नहीं, कोई ट्रैकिंग नहीं। आपकी फ़ाइल आपके फ़ोन या कंप्यूटर से बाहर नहीं जाती, और कुछ भी कहीं सहेजा नहीं जाता। पन्ना बंद कीजिए, सब ख़त्म।</p>
+  </section>
+
+  <section class="card" aria-labelledby="table-title">
+    <h2 id="table-title">कौन सी तालिका · Which table</h2>
+    <p><strong>हिंदी: भारती ब्रेल 2.1</strong> (NIEPVD, 4 जनवरी 2026)। जो सॉफ़्टवेयर 2014 की पुरानी तालिका इस्तेमाल करते हैं, वे <span class="hi">फ़</span> को बिंदु 1-2-3-4 लिखते हैं; भारती 2.1 में <span class="hi">फ़</span> बिंदु 1-2-4 है और नुक़्ता उससे पहले बिंदु 5। अगर किसी दूसरे सॉफ़्टवेयर का नतीजा इससे मिलता नहीं, पहले उसकी तालिका का साल देखिए।</p>
+    <p><strong>अंग्रेज़ी: UEB ग्रेड 1</strong> (uncontracted), डैश सुधार के साथ।</p>
+    <p><strong>मिला-जुला पाठ:</strong> हर अक्षर-समूह अपनी लिपि की तालिका से जाता है — देवनागरी भारती से, लैटिन अक्षर, अंक और विराम UEB से। एक शब्द के अंदर दो तालिकाएँ कभी नहीं मिलतीं, और हर ख़ाली जगह एक ख़ाली सेल है।</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p id="credit">Developed by Sumit Mahto, accesstantra.com</p>
+  <p class="small">मुफ़्त, बिना खाता, बिना विज्ञापन। कोई सर्वर नहीं।</p>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/hindi.js"></script>
+<script src="js/english.js"></script>
+<script src="js/mixed.js"></script>
+<script src="js/brf.js"></script>
+<script src="js/docx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

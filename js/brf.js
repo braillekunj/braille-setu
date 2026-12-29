@@ -1,0 +1,96 @@
+/* BRF writer for embossers.
+   One braille cell per character position, lines are never padded (a padded line prints
+   blank cells), pages are separated by a form feed, and the page number is the first line
+   of the page, right aligned, written with the braille number sign. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.BRF = factory();
+}(typeof self !== 'undefined' ? self : this, function () {
+  "use strict";
+
+  var MAP = {
+    "0": " ", "1": "A", "12": "B", "14": "C", "145": "D", "15": "E", "124": "F", "1245": "G",
+    "125": "H", "24": "I", "245": "J", "13": "K", "123": "L", "134": "M", "1345": "N", "135": "O",
+    "1234": "P", "12345": "Q", "1235": "R", "234": "S", "2345": "T", "136": "U", "1236": "V",
+    "2456": "W", "1346": "X", "13456": "Y", "1356": "Z", "356": "0", "2": "1", "23": "2", "25": "3",
+    "256": "4", "26": "5", "235": "6", "2356": "7", "236": "8", "35": "9", "3": "'", "4": "@",
+    "5": "\"", "6": ",", "16": "*", "12356": "(", "23456": ")", "34": "/", "36": "-", "346": "+",
+    "45": "^", "46": ".", "56": ";", "156": ":", "246": "[", "1246": "$", "2346": "!", "12346": "&",
+    "1256": "|", "1456": "?", "12456": "]", "123456": "=", "456": "_", "345": ">", "126": "<",
+    "146": "%", "1346": "X"
+  };
+  var DIGIT = { "1": "a", "2": "b", "3": "c", "4": "d", "5": "e", "6": "f", "7": "g", "8": "h", "9": "i", "0": "j" };
+
+  function charFor(dots) { return dots === "0" ? " " : (MAP[dots] || "?"); }
+  function lineText(cells) { var s = ""; for (var i = 0; i < cells.length; i++) s += charFor(cells[i]); return s; }
+
+  /* greedy word wrap: a word is a run of cells between blank cells */
+  function wrapLine(cells, cols) {
+    var lines = [], cur = [], word = [], gap = 0;
+    function flushWord() {
+      if (!word.length) return;
+      if (!cur.length) {
+        /* a word longer than a line is broken at the column edge */
+        while (word.length > cols) { lines.push(word.slice(0, cols)); word = word.slice(cols); }
+        cur = word.slice();
+      } else if (cur.length + gap + word.length <= cols) {
+        for (var g = 0; g < gap; g++) cur.push("0");
+        cur = cur.concat(word);
+      } else {
+        lines.push(cur);
+        cur = [];
+        while (word.length > cols) { lines.push(word.slice(0, cols)); word = word.slice(cols); }
+        cur = word.slice();
+      }
+      word = [];
+      gap = 0;
+    }
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i] === "0") { flushWord(); gap++; }
+      else word.push(cells[i]);
+    }
+    flushWord();
+    if (cur.length) lines.push(cur);
+    if (!lines.length) lines.push([]);
+    return lines;
+  }
+
+  function pageNumberLine(number, cols) {
+    var s = "#" + String(number).split("").map(function (d) { return DIGIT[d] || d; }).join("");
+    if (s.length >= cols) return s.slice(-cols);
+    return new Array(cols - s.length + 1).join(" ") + s;
+  }
+
+  /* blocks: array of cell arrays, one per source line. */
+  function build(blocks, opts) {
+    opts = opts || {};
+    var cols = Math.max(10, Math.min(100, opts.cols || 40));
+    var rows = Math.max(4, Math.min(60, opts.rows || 25));
+    var numbered = opts.pageNumbers !== false;
+
+    var lines = [], i, k;
+    for (i = 0; i < blocks.length; i++) {
+      var wrapped = wrapLine(blocks[i] || [], cols);
+      for (k = 0; k < wrapped.length; k++) lines.push(wrapped[k]);
+    }
+    if (!lines.length) lines.push([]);
+
+    var textRows = rows - (numbered ? 1 : 0);
+    var pages = [], cur = [];
+    for (i = 0; i < lines.length; i++) {
+      cur.push(lines[i]);
+      if (cur.length === textRows) { pages.push(cur); cur = []; }
+    }
+    if (cur.length) pages.push(cur);
+
+    var out = "";
+    for (i = 0; i < pages.length; i++) {
+      if (numbered) out += pageNumberLine(i + 1, cols) + "\r\n";
+      for (k = 0; k < pages[i].length; k++) out += lineText(pages[i][k]) + "\r\n";
+      out += "\f";
+    }
+    return { text: out, pages: pages, pageCount: pages.length, lines: lines.length, cols: cols, rows: rows, numbered: numbered };
+  }
+
+  return { build: build, wrapLine: wrapLine, lineText: lineText, charFor: charFor, MAP: MAP };
+}));

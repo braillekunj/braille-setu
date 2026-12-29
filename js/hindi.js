@@ -1,0 +1,85 @@
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.HindiBraille = factory();
+}(typeof self !== 'undefined' ? self : this, function () {
+  "use strict";
+  // Bharti Braille 2.1, Hindi (Devanagari). Cells are dot strings, e.g. "13" = dots 1 and 3.
+  var CELLS = {"अ":"1","आ":"345","इ":"24","ई":"35","उ":"136","ऊ":"1256","ऋ":"5 1235","ऌ":"5 123","ऍ":"34","ऎ":"26","ए":"15","ऐ":"34","ऑ":"1346","ऒ":"1346","ओ":"135","औ":"246","ॐ":"5 1256","ा":"345","ि":"24","ी":"35","ु":"136","ू":"1256","ृ":"5 1235","ॄ":"6 1235","ॅ":"1346","ॆ":"26","े":"15","ै":"34","ॉ":"1346","ॊ":"1346","ो":"135","ौ":"246","ँ":"3","ं":"56","ः":"6","ऽ":"2","्":"4","क":"13","ख":"46","ग":"1245","घ":"126","ङ":"346","च":"14","छ":"16","ज":"245","झ":"356","ञ":"25","ट":"23456","ठ":"2456","ड":"1246","ढ":"123456","ण":"3456","त":"2345","थ":"1456","द":"145","ध":"2346","न":"1345","ऩ":"5 1345","प":"1234","फ":"124","ब":"12","भ":"45","म":"134","य":"13456","र":"1235","ऱ":"5 1235","ल":"123","ळ":"456","ऴ":"5 12356","व":"1236","श":"146","ष":"12346","स":"234","ह":"125","क़":"5 13","ख़":"5 46","ग़":"5 1245","ज़":"5 245","ड़":"12456","ढ़":"5 12456","फ़":"5 124","य़":"5 13456","०":"245","१":"1","२":"12","३":"14","४":"145","५":"15","६":"124","७":"1245","८":"125","९":"24","।":"256","॥":"256 256","॰":"256"};
+  var ASCII = {"!":"235","\"":"356","#":"3456","$":"4 256","%":"4 25 1234","&":"4 12346","'":"356 3","(":"2356",")":"2356","*":"35 35","+":"4 346",",":"2","-":"36",".":"256","/":"456 34","0":"245","1":"1","2":"12","3":"14","4":"145","5":"15","6":"124","7":"1245","8":"125","9":"24",":":"25",";":"23","<":"5 13","=":"46 13",">":"46 2","?":"236","@":"4 1","A":"6 1","B":"6 12","C":"6 14","D":"6 145","E":"6 15","F":"6 124","G":"6 1245","H":"6 125","I":"6 24","J":"6 245","K":"6 13","L":"6 123","M":"6 134","N":"6 1345","O":"6 135","P":"6 1234","Q":"6 12345","R":"6 1235","S":"6 234","T":"6 2345","U":"6 136","V":"6 1236","W":"6 2456","X":"6 1346","Y":"6 13456","Z":"6 1356","[":"6 2356","]":"2356 3","^":"456 126","_":"456","`":"4","a":"1","b":"12","c":"14","d":"145","e":"15","f":"124","g":"1245","h":"125","i":"24","j":"245","k":"13","l":"123","m":"134","n":"1345","o":"135","p":"1234","q":"12345","r":"1235","s":"234","t":"2345","u":"136","v":"1236","w":"2456","x":"1346","y":"13456","z":"1356","{":"56 2356","|":"456 1256","}":"2356 23","~":"4 156"};
+  var NUKTA = "\u093C", HALANT = "\u094D", ZWJ = "\u200D", ZWNJ = "\u200C";
+  var NUMPREFIX = "3456";
+  function isDigit(c){ return c >= "0" && c <= "9" || (c >= "\u0966" && c <= "\u096F"); }
+  function isConsonant(c){ var d = CELLS[c]; return !!d && /^[\u0915-\u0939\u0958-\u095F\u0929\u0931\u0934]$/.test(c); }
+  function isVowel(c){ return /^[\u0904-\u0914\u0960-\u0961\u0972-\u0977]$/.test(c); }
+  function cells(str){ return str.indexOf(" ") < 0 ? [str] : str.split(" "); }
+  function translate(text) {
+    var out = [], i = 0, n = text.length, prev = "", inNumber = false, warn = [];
+    while (i < n) {
+      var c = text[i], nx = text[i+1], nx2 = text[i+2];
+      if (c === ZWJ || c === ZWNJ) { i++; continue; }
+      // 1. special conjuncts that collapse to one cell
+      if (text.substr(i,3) === "\u0915\u094D\u0937") {           // क्ष
+        if (text[i+3] === HALANT) { out.push("4","12345"); i += 4; }
+        else { out.push("12345"); i += 3; }
+        prev = "\u0937"; inNumber = false; continue;
+      }
+      if (text.substr(i,3) === "\u091C\u094D\u091E") {           // ज्ञ
+        if (text[i+3] === HALANT) { out.push("4","156"); i += 4; }
+        else { out.push("156"); i += 3; }
+        prev = "\u091E"; inNumber = false; continue;
+      }
+      // 1b. dda/rha with nukta are distinct letters, not a dot-5 prefix
+      if (c === "\u0921" && nx === NUKTA) {              // ड + ़
+        if (nx2 === HALANT) { out.push("4","12456"); i += 3; } else { out.push("12456"); i += 2; }
+        prev = c; inNumber = false; continue;
+      }
+      if (c === "\u0922" && nx === NUKTA) {              // ढ + ़
+        if (nx2 === HALANT) { out.push("4","5","12456"); i += 3; } else { out.push("5","12456"); i += 2; }
+        prev = c; inNumber = false; continue;
+      }
+      // 2. consonants, with nukta and halant written BEFORE the consonant
+      if (isConsonant(c)) {
+        var base = cells(CELLS[c]);
+        if (nx === NUKTA) {
+          if (nx2 === HALANT) { out.push("4","5"); out = out.concat(base); i += 3; }
+          else { out.push("5"); out = out.concat(base); i += 2; }
+        } else if (nx === HALANT) {
+          out.push("4"); out = out.concat(base); i += 2;
+        } else {
+          out = out.concat(base); i += 1;
+        }
+        prev = c; inNumber = false; continue;
+      }
+      // 3. independent vowel after a consonant takes a dot 1
+      if (isVowel(c)) {
+        if (isConsonant(prev)) out.push("1");
+        out = out.concat(cells(CELLS[c] || ""));
+        prev = c; inNumber = false; i++; continue;
+      }
+      // 4. digits take the number sign once per run
+      if (isDigit(c)) {
+        if (!inNumber) { out.push(NUMPREFIX); inNumber = true; }
+        out = out.concat(cells(CELLS[c] || ASCII[c] || ""));
+        prev = c; i++; continue;
+      }
+      // 5. everything else
+      inNumber = false;
+      if (c === " " || c === "\n" || c === "\t") { out.push("0"); prev = " "; i++; continue; }
+      var d = CELLS[c] || ASCII[c] || ASCII[c.toUpperCase()];
+      if (d) {
+        if (c >= "A" && c <= "Z") out.push("6");
+        out = out.concat(cells(d));
+      } else {
+        warn.push(c);
+      }
+      prev = c; i++;
+    }
+    return { cells: out, warnings: warn };
+  }
+  var UNI = function(dots){ var m = 0; for (var k=0;k<dots.length;k++) m |= 1 << (parseInt(dots[k],10)-1); return String.fromCharCode(0x2800 + m); };
+  var BRF = {"0":" ","1":"A","2":"1","12":"B","3":"'","13":"K","23":"2","123":"L","4":"@","14":"C","24":"I","124":"F","34":"/","134":"M","234":"S","1234":"P","5":"\"","15":"E","25":"3","125":"H","35":"9","135":"O","235":"6","1235":"R","45":"^","145":"D","245":"J","1245":"G","345":">","1345":"N","2345":"T","12345":"Q","6":",","16":"*","26":"5","126":"<","36":"-","136":"U","236":"8","1236":"V","46":".","146":"%","246":"[","1246":"$","346":"+","1346":"X","2346":"!","12346":"&","56":";","156":":","256":"4","1256":"","356":"0","1356":"Z","2356":"7","12356":"(","456":"_","1456":"?","2456":"W","12456":"]","3456":"#","13456":"Y","23456":")","123456":"="};
+  function toUnicode(cs){ return cs.map(function(c){ return c === "0" ? "\u2800" : UNI(c); }).join(""); }
+  function toBrf(cs){ return cs.map(function(c){ return c === "0" ? " " : (BRF[c] || "?"); }).join(""); }
+  return { translate: translate, toUnicode: toUnicode, toBrf: toBrf, CELLS: CELLS, ASCII: ASCII };
+}));
