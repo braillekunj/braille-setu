@@ -46,8 +46,11 @@
     var k, d;
     var HI = (window.HindiBraille && window.HindiBraille.CELLS) || {};
     /* digits share cells with letters in Bharati braille; a letter must win here */
+    /* Rare characters share cells with common ones (ऍ with ऐ, the candra matras with the
+       ordinary ones). Skipping them keeps the letter a reader hears the ordinary one. */
+    var RARE = /[\u090D\u090E\u0911\u0912\u0945\u0946\u094A\u0949\u0950\u0966-\u096F]/;
     for (k in HI) {
-      if (/[\u0966-\u096F]/.test(k)) continue;
+      if (RARE.test(k)) continue;
       if (HI[k].indexOf(' ') < 0 && !REV_HI[HI[k]]) REV_HI[HI[k]] = k;
     }
     var EN = (window.EnglishBraille && window.EnglishBraille.LETTERS) || {};
@@ -71,10 +74,14 @@
      depends on the document: a Hindi document reads Hindi letters, an English one Latin. */
   var preferHindi = true;
 
-  function letterOf(dots) {
+  function letterOf(dots, script) {
     if (dots === '0') return '';
-    /* only the document's own script: a Hindi cell read as a Latin letter (or the other way
-       round) would name the wrong character, so anything else falls back to its dots */
+    /* A cell is named in its own script: the script it came from in the source text, so a
+       Latin cell stays Latin inside a Hindi document and the other way round. Only when the
+       script is unknown does the document's own language decide, and anything still
+       unmatched falls back to its dots. */
+    if (script === 'hi') return REV_HI[dots] || '';
+    if (script === 'en') return REV_EN[dots] || '';
     if (preferHindi) return REV_HI[dots] || '';
     return REV_EN[dots] || '';
   }
@@ -122,7 +129,7 @@
   function cellText(entry) {
     if (entry.dots === '0') return mode === 'dots' ? '0' : ' ';
     if (mode === 'dots') return entry.dots;
-    var ch = entry.letter || letterOf(entry.dots);
+    var ch = entry.letter || letterOf(entry.dots, entry.script);
     return ch || entry.dots;
   }
 
@@ -135,7 +142,7 @@
     if (mode === 'dots') {
       what = S('cellDots', { dots: entry.dots.split('').join(' ') });
     } else {
-      var ch = entry.letter || letterOf(entry.dots);
+      var ch = entry.letter || letterOf(entry.dots, entry.script);
       var sign = signName(entry.dots);
       what = ch ? ch : (sign || S('cellDots', { dots: entry.dots.split('').join(' ') }));
       if (entry.wordStart && entry.word && entry.word.length > 1) {
@@ -146,8 +153,22 @@
   }
 
   /* ---------- the grid: one element per cell, arrow keys move between them ---------- */
-  function buildFlat(brf) {
+  /* The queue holds one script per non-blank cell, in the order the cells were translated;
+     the writer keeps that order, so a page line can take its scripts off the front. */
+  function scriptQueue(result) {
+    var q = [];
+    (result.scripts || []).forEach(function (line, li) {
+      var cells = result.lines[li] || [];
+      line.forEach(function (sc, ci) {
+        if (cells[ci] && cells[ci] !== '0' && sc) q.push(sc);
+      });
+    });
+    return q;
+  }
+
+  function buildFlat(brf, queue) {
     var out = [];
+    var scripts = queue ? queue.slice() : [];
     brf.pages.forEach(function (page, pi) {
       page.forEach(function (lineCells, li) {
         var word = '', inWord = false;
@@ -163,11 +184,16 @@
           else cur.push(j);
         }
         if (cur.length) runs.push(cur);
+        var scriptAt = {};
+        for (var si = 0; si < lineCells.length; si++) {
+          if (lineCells[si] === '0') continue;
+          scriptAt[si] = scripts.length ? scripts.shift() : null;
+        }
         var wordAt = {}, startAt = {}, letterAt = {};
         runs.forEach(function (run) {
           var w = '', prev = '';
           run.forEach(function (idx) {
-            var ch = letterOf(lineCells[idx]);
+            var ch = letterOf(lineCells[idx], scriptAt[idx]);
             if (MATRA[ch] !== undefined && isConsonantChar(prev)) ch = MATRA[ch];
             letterAt[idx] = ch;
             w += ch;
@@ -179,7 +205,8 @@
         for (var k = 0; k < lineCells.length; k++) {
           out.push({
             page: pi + 1, line: li + 1, index: k + 1, lineLen: lineCells.length,
-            dots: lineCells[k], letter: letterAt[k] || letterOf(lineCells[k]),
+            dots: lineCells[k], script: scriptAt[k] || null,
+            letter: letterAt[k] || letterOf(lineCells[k], scriptAt[k]),
             wordStart: !!startAt[k], word: wordAt[k] || ''
           });
         }
@@ -191,7 +218,7 @@
   function renderGrid() {
     var grid = $('cellgrid');
     if (!grid || !last) return;
-    flat = buildFlat(last.brf);
+    flat = buildFlat(last.brf, last.scripts);
     grid.innerHTML = '';
     var pages = last.brf.pages;
     var at = 0;
@@ -360,7 +387,7 @@
     }
     var opts = settings();
     var brf = window.BRF.build(result.lines, opts);
-    last = { cells: writtenCells(brf), brf: brf, result: result };
+    last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result) };
     focusIndex = 0;
 
     preferHindi = result.tables.indexOf('hi') >= 0;

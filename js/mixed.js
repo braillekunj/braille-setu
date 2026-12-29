@@ -32,17 +32,18 @@
     return e2 && e2.status && e2.status() === "ready" ? e2 : null;
   }
 
-  function translateLine(line, warnings, tables, grade) {
+  function translateLine(line, warnings, tables, grade, scripts) {
     var out = [], i = 0, n = line.length;
     var g2 = grade === "g2" ? englishGrade2() : null;
     if (g2 && !/[\u0900-\u097F]/.test(line)) {
       var whole = g2.translate(line);
       if (tables.indexOf("en2") < 0) tables.push("en2");
+      whole.cells.forEach(function (c) { scripts.push(c === "0" ? null : "en"); });
       return whole.cells;
     }
     while (i < n) {
       var ch = line[i];
-      if (isSpace(ch)) { out.push("0"); i++; continue; }
+      if (isSpace(ch)) { out.push("0"); scripts.push(null); i++; continue; }
       var kind = isDevanagari(ch) ? "hi" : (isLatin(ch) ? "en" : "other");
       if (kind === "other") { warnings.push(ch); i++; continue; }
       var j = i;
@@ -58,6 +59,9 @@
       else if (g2) res = g2.translate(run);
       else res = English.translate(run);
       (res.warnings || []).forEach(function (w) { warnings.push(w); });
+      for (var ci = 0; ci < res.cells.length; ci++) {
+        scripts.push(res.cells[ci] === "0" ? null : kind);
+      }
       out = out.concat(res.cells);
       var tag = kind === "hi" ? "hi" : (g2 ? "en2" : "en");
       if (tables.indexOf(tag) < 0) tables.push(tag);
@@ -76,21 +80,24 @@
     var raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
     var src = normalise(text);
     var lines = src.split("\n");
-    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0;
+    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [];
     for (var i = 0; i < lines.length; i++) {
-      var cellsForLine = translateLine(lines[i], warnings, tables, grade);
+      var lineScripts = [];
+      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts);
       if (!cellsForLine.length) {
         /* keep a single blank line between paragraphs, not a column of them */
         blankRun++;
         if (blankRun > 1) continue;
       } else blankRun = 0;
       out.push(cellsForLine);
+      scriptLines.push(lineScripts);
       cells += cellsForLine.length;
     }
     /* trailing blank line adds nothing */
-    while (out.length && out[out.length - 1].length === 0) out.pop();
+    while (out.length && out[out.length - 1].length === 0) { out.pop(); scriptLines.pop(); }
     return {
       lines: out,
+      scripts: scriptLines,
       cells: cells,
       characters: raw.length,
       warnings: warnings.filter(function (w, k, a) { return a.indexOf(w) === k; }),
