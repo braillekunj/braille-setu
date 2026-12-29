@@ -484,6 +484,29 @@
   }
 
   /* ---------- files ---------- */
+  /* One place for a file that could not be read: the words go in the status line, the same
+     words are attached to the control itself, and the control takes focus. */
+  function fileFail(inputId, why) {
+    fileStatus('');
+    status(why, 'bad');
+    var lab = document.querySelector('label[for="' + inputId + '"]');
+    if (lab) lab.classList.add('bad');
+    var err = $('file-error');
+    if (err) err.textContent = why;
+    var input = $(inputId);
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+  }
+
+  function clearFileError() {
+    var err = $('file-error');
+    if (err) err.textContent = '';
+    if ($('file-txt')) $('file-txt').removeAttribute('aria-invalid');
+    if ($('file-docx')) $('file-docx').removeAttribute('aria-invalid');
+  }
+
   function loadTxt(file) {
     var reader = new FileReader();
     reader.onload = function () {
@@ -492,8 +515,7 @@
       translate();
     };
     reader.onerror = function () {
-      fileStatus('');
-      status(S('fileError'), 'bad');
+      fileFail('file-txt', S('fileError'));
     };
     reader.readAsText(file, 'utf-8');
   }
@@ -503,20 +525,14 @@
     try {
       var text = await window.Docx.extract(file);
       if (!text.trim()) {
-        fileStatus('');
-        status(S('docxEmpty'), 'bad');
+        fileFail('file-docx', S('docxEmpty'));
         return;
       }
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
       translate();
     } catch (e) {
-      fileStatus('');
-      var why = (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad');
-      status(why, 'bad');
-      var lab = document.querySelector('label[for="file-docx"]');
-      if (lab) lab.classList.add('bad');
-      if ($('file-docx')) $('file-docx').focus();
+      fileFail('file-docx', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'));
     }
   }
 
@@ -678,10 +694,12 @@
 
     $('file-txt').addEventListener('change', function () {
       document.querySelectorAll('.btn.file').forEach(function (el) { el.classList.remove('bad'); });
+      clearFileError();
       if (this.files && this.files[0]) loadTxt(this.files[0]);
     });
     $('file-docx').addEventListener('change', function () {
       document.querySelectorAll('.btn.file').forEach(function (el) { el.classList.remove('bad'); });
+      clearFileError();
       if (this.files && this.files[0]) loadDocx(this.files[0]);
     });
 

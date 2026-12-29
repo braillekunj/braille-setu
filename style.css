@@ -78,21 +78,18 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .view-opt{margin:6px 0; display:flex; gap:10px; align-items:center}
 .view-opt input{width:1.2rem; height:1.2rem}
 .cellgrid{
-  overflow-x:auto; padding:10px; background:var(--surface-2); border-radius:12px;
-  border:1px solid var(--line);
+  overflow-x:auto; overflow-y:hidden; max-width:100%; padding:10px; background:var(--surface-2);
+  border-radius:12px; border:1px solid var(--line);
 }
 .cellgrid:focus{outline:3px solid var(--accent); outline-offset:2px}
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0}
-.cellrow{display:flex; gap:2px; margin-bottom:6px}
-.cell{display:flex; flex-direction:column; align-items:center; width:20px; flex:0 0 auto}
 .dots{
   position:relative; width:16px; height:24px; display:grid;
   grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,1fr); gap:2px;
 }
 .dot{width:7px; height:7px; border-radius:50%; border:1px solid var(--line-strong); background:transparent}
 .dot.on{background:var(--dot); border-color:var(--dot)}
-.num{font-size:.56rem; color:var(--ink-soft); line-height:1.1; margin-top:2px}
 .outtext{
   white-space:pre-wrap; word-break:break-word; background:var(--surface-2);
   border:1px solid var(--line); border-radius:12px; padding:12px; margin:0;
@@ -112,9 +109,6 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 }
 @media (max-width:420px){
   body{font-size:1rem}
-  .cell{width:18px}
-  .dots{width:14px; height:21px}
-  .dot{width:6px; height:6px}
   .btn{width:100%}
   .file-row{flex-direction:column}
 }
@@ -134,14 +128,14 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .cellpage{margin-bottom:14px}
 .cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
 .cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
-.cell{display:flex; flex-direction:column; align-items:center; width:30px; flex:0 0 auto;
-  border-radius:6px; padding:2px 1px}
+.cell{position:relative; display:flex; flex-direction:column; align-items:center;
+  width:40px; flex:0 0 auto; border-radius:6px; padding:2px 1px}
 .cell .vis{display:flex; flex-direction:column; align-items:center}
-.cell .num{font-size:.72rem; color:var(--ink-soft); line-height:1.15; margin-top:2px; white-space:nowrap; letter-spacing:-.02em}
+.cell .num{font-size:.72rem; color:var(--ink-soft); line-height:1.15; margin-top:2px; white-space:nowrap;
+  font-variant-numeric:tabular-nums}
 .cell.cursor{outline:3px solid var(--accent); outline-offset:1px; background:var(--accent-soft)}
 .cell.blank{opacity:.55}
 @media (max-width:420px){
-  .cell{width:30px}
   .cellrow{gap:1px}
 }
 
@@ -178,3 +172,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .outtext-box{margin:18px 0 0; border-top:1px solid var(--line); padding-top:12px}
 .outtext-box summary{cursor:pointer; font-weight:700; font-size:1rem; padding:6px 0; list-style-position:outside}
 .outtext-box summary:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}
+
+/* A 40-cell line is wider than any phone. It scrolls inside its own box; the page itself
+   never scrolls sideways at any width down to 320px. */
+html, body{max-width:100%}
