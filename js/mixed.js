@@ -52,13 +52,43 @@
     return e2 && e2.status && e2.status() === "ready" ? e2 : null;
   }
 
-  function translateLine(line, warnings, tables, grade, scripts, pageLang) {
+  /* The characters that produced each cell, taken from the engine's own mapping. Every cell
+     of a contraction carries the whole word it stands for; the page decides which of them
+     speaks it, because only there is it known which cells are signs. A cell the engine maps
+     to nothing gets nothing, and the page then falls back to what it said before. */
+  function sourceFor(line, cells, cellPos) {
+    var n = line.length, out = [], k, j, p, e;
+    for (k = 0; k < cells.length; k++) {
+      p = cellPos ? cellPos[k] : -1;
+      if (!(p >= 0 && p < n)) { out.push(""); continue; }
+      e = n;
+      for (j = k + 1; j < cells.length; j++) { if (cellPos[j] > p) { e = cellPos[j]; break; } }
+      out.push(line.slice(p, e));
+    }
+    return out;
+  }
+
+  /* Grade 2 through the engine's mapping, with the plain translation as the fallback. */
+  function grade2Run(run, g2) {
+    var mapped = null;
+    try { mapped = (typeof g2._map === "function") ? g2._map(run) : null; } catch (e) { mapped = null; }
+    if (mapped && mapped.cells && mapped.cells.length) {
+      return { cells: mapped.cells, src: sourceFor(run, mapped.cells, mapped.cellPos), warnings: [] };
+    }
+    var plain = g2.translate(run);
+    return { cells: plain.cells, src: plain.cells.map(function () { return ""; }), warnings: plain.warnings || [] };
+  }
+
+  function translateLine(line, warnings, tables, grade, scripts, srcs, pageLang) {
     var out = [], i = 0, n = line.length;
     var g2 = grade === "g2" ? englishGrade2() : null;
     if (g2 && !/[\u0900-\u097F]/.test(line)) {
-      var whole = g2.translate(line);
+      var whole = grade2Run(line, g2);
       if (tables.indexOf("en2") < 0) tables.push("en2");
-      whole.cells.forEach(function (c) { scripts.push(c === "0" ? null : "en"); });
+      whole.cells.forEach(function (c, ci) {
+        scripts.push(c === "0" ? null : "en");
+        srcs.push(c === "0" ? "" : (whole.src[ci] || ""));
+      });
       return whole.cells;
     }
     /* a line that is Hindi carries Hindi punctuation, even if it opens with a bracket.
@@ -69,7 +99,7 @@
     else lastKind = "en";
     while (i < n) {
       var ch = line[i];
-      if (isSpace(ch)) { out.push("0"); scripts.push(null); i++; continue; }
+      if (isSpace(ch)) { out.push("0"); scripts.push(null); srcs.push(""); i++; continue; }
       var kind = kindOf(ch, lastKind);
       if (kind === "other") { warnings.push(ch); i++; continue; }
       var j = i;
@@ -82,11 +112,12 @@
       var run = line.slice(i, j);
       var res;
       if (kind === "hi") res = Hindi.translate(run);
-      else if (g2) res = g2.translate(run);
+      else if (g2) res = grade2Run(run, g2);
       else res = English.translate(run);
       (res.warnings || []).forEach(function (w) { warnings.push(w); });
       for (var ci = 0; ci < res.cells.length; ci++) {
         scripts.push(res.cells[ci] === "0" ? null : kind);
+        srcs.push(res.cells[ci] === "0" ? "" : ((res.src && res.src[ci]) || ""));
       }
       out = out.concat(res.cells);
       var tag = kind === "hi" ? "hi" : (g2 ? "en2" : "en");
@@ -107,10 +138,10 @@
     var raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n");
     var src = normalise(text, opts.lang);
     var lines = src.split("\n");
-    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [];
+    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [], srcLines = [];
     for (var i = 0; i < lines.length; i++) {
-      var lineScripts = [];
-      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts, opts.lang);
+      var lineScripts = [], lineSrcs = [];
+      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts, lineSrcs, opts.lang);
       if (!cellsForLine.length) {
         /* keep a single blank line between paragraphs, not a column of them */
         blankRun++;
@@ -118,13 +149,15 @@
       } else blankRun = 0;
       out.push(cellsForLine);
       scriptLines.push(lineScripts);
+      srcLines.push(lineSrcs);
       cells += cellsForLine.length;
     }
     /* trailing blank line adds nothing */
-    while (out.length && out[out.length - 1].length === 0) { out.pop(); scriptLines.pop(); }
+    while (out.length && out[out.length - 1].length === 0) { out.pop(); scriptLines.pop(); srcLines.pop(); }
     return {
       lines: out,
       scripts: scriptLines,
+      srcs: srcLines,
       cells: cells,
       characters: raw.length,
       warnings: warnings,

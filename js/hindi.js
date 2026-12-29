@@ -39,73 +39,77 @@
   function isVowel(c){ return /^[\u0904-\u0914\u0960-\u0961\u0972-\u0977]$/.test(c); }
   function cells(str){ return str.indexOf(" ") < 0 ? [str] : str.split(" "); }
   function translate(text) {
-    var out = [], i = 0, n = text.length, prev = "", inNumber = false, warn = [];
+    var out = [], src = [], i = 0, n = text.length, prev = "", inNumber = false, warn = [];
+    /* Every cell carries the characters it came from: a conjunct carries all its letters, a
+       halant or nukta or number sign carries nothing and is named by the page instead. */
+    function add(cell, s) { out.push(cell); src.push(s || ""); }
+    function addAll(list, s) { for (var q = 0; q < list.length; q++) add(list[q], s); }
     while (i < n) {
       var c = text[i], nx = text[i+1], nx2 = text[i+2];
       if (c === ZWJ || c === ZWNJ) { i++; continue; }
       // 1. special conjuncts that collapse to one cell
       if (text.substr(i,3) === "\u0915\u094D\u0937") {           // क्ष
-        if (text[i+3] === HALANT) { out.push("4","12345"); i += 4; }
-        else { out.push("12345"); i += 3; }
+        if (text[i+3] === HALANT) { add("4",""); add("12345", text.substr(i,3)); i += 4; }
+        else { add("12345", text.substr(i,3)); i += 3; }
         prev = "\u0937"; inNumber = false; continue;
       }
       if (text.substr(i,3) === "\u091C\u094D\u091E") {           // ज्ञ
-        if (text[i+3] === HALANT) { out.push("4","156"); i += 4; }
-        else { out.push("156"); i += 3; }
+        if (text[i+3] === HALANT) { add("4",""); add("156", text.substr(i,3)); i += 4; }
+        else { add("156", text.substr(i,3)); i += 3; }
         prev = "\u091E"; inNumber = false; continue;
       }
       // 1b. dda/rha with nukta are distinct letters, not a dot-5 prefix
       if (c === "\u0921" && nx === NUKTA) {              // ड + ़
-        if (nx2 === HALANT) { out.push("4","12456"); i += 3; } else { out.push("12456"); i += 2; }
+        if (nx2 === HALANT) { add("4",""); add("12456", text.substr(i,2)); i += 3; } else { add("12456", text.substr(i,2)); i += 2; }
         prev = c; inNumber = false; continue;
       }
       if (c === "\u0922" && nx === NUKTA) {              // ढ + ़
-        if (nx2 === HALANT) { out.push("4","5","12456"); i += 3; } else { out.push("5","12456"); i += 2; }
+        if (nx2 === HALANT) { add("4",""); add("5",""); add("12456", text.substr(i,2)); i += 3; } else { add("5",""); add("12456", text.substr(i,2)); i += 2; }
         prev = c; inNumber = false; continue;
       }
       // 2. consonants, with nukta and halant written BEFORE the consonant
       if (isConsonant(c)) {
         var base = cells(CELLS[c]);
         if (nx === NUKTA) {
-          if (nx2 === HALANT) { out.push("4","5"); out = out.concat(base); i += 3; }
-          else { out.push("5"); out = out.concat(base); i += 2; }
+          if (nx2 === HALANT) { add("4",""); add("5",""); addAll(base, text.substr(i,3)); i += 3; }
+          else { add("5",""); addAll(base, text.substr(i,2)); i += 2; }
         } else if (nx === HALANT) {
-          out.push("4"); out = out.concat(base); i += 2;
+          add("4",""); addAll(base, text.substr(i,2)); i += 2;
         } else {
-          out = out.concat(base); i += 1;
+          addAll(base, c); i += 1;
         }
         prev = c; inNumber = false; continue;
       }
       // 3. independent vowel after a consonant takes a dot 1
       if (isVowel(c)) {
-        if (isConsonant(prev)) out.push("1");
-        out = out.concat(cells(CELLS[c] || ""));
+        if (isConsonant(prev)) add("1","");
+        addAll(cells(CELLS[c] || ""), c);
         prev = c; inNumber = false; i++; continue;
       }
       // 4. digits take the number sign once per run
       if (isDigit(c)) {
-        if (!inNumber) { out.push(NUMPREFIX); inNumber = true; }
-        out = out.concat(cells(CELLS[c] || ASCII[c] || ""));
+        if (!inNumber) { add(NUMPREFIX, ""); inNumber = true; }
+        addAll(cells(CELLS[c] || ASCII[c] || ""), c);
         prev = c; i++; continue;
       }
       // 4b. a decimal point, a thousands comma, a colon or a slash stays inside the number:
       // the number sign is not repeated across it ("12:30", "10/12/2026")
       if (inNumber && (c === "." || c === ",")) {
-        out = out.concat(cells(ASCII[c]));
+        addAll(cells(ASCII[c]), c);
         prev = c; i++; continue;
       }
       if (inNumber && (c === ":" || c === "/")) {
-        out = out.concat(cells(c === ":" ? "25" : "34"));
+        addAll(cells(c === ":" ? "25" : "34"), c);
         prev = c; i++; continue;
       }
       /* midnum forms from the Indian table: - 36, ^ 45, * 4-16 */
       if (inNumber && (c === "-" || c === "^" || c === "*")) {
-        out = out.concat(cells(c === "-" ? "36" : (c === "^" ? "45" : "4 16")));
+        addAll(cells(c === "-" ? "36" : (c === "^" ? "45" : "4 16")), c);
         prev = c; i++; continue;
       }
       // 5. everything else
       inNumber = false;
-      if (c === " " || c === "\n" || c === "\t") { out.push("0"); prev = " "; i++; continue; }
+      if (c === " " || c === "\n" || c === "\t") { add("0", c); prev = " "; i++; continue; }
       var pos = POS[c];
       if (pos) {
         /* A mark in contact with a word takes the no-dot-4 form, whichever side the word is
@@ -118,19 +122,19 @@
         else if (pos.open) form = (nextWord || prevWord) ? pos.pre : pos.word;
         else if (pos.close) form = (prevWord || nextWord) ? pos.post : pos.word;
         else form = prevWord ? (pos.post || pos.word) : pos.word;
-        out = out.concat(cells(form));
+        addAll(cells(form), c);
         prev = c; i++; continue;
       }
       var d = CELLS[c] || ASCII[c] || ASCII[c.toUpperCase()];
       if (d) {
-        if (c >= "A" && c <= "Z") out.push("6");
-        out = out.concat(cells(d));
+        if (c >= "A" && c <= "Z") add("6","");
+        addAll(cells(d), c);
       } else {
         warn.push(c);
       }
       prev = c; i++;
     }
-    return { cells: out, warnings: warn };
+    return { cells: out, src: src, warnings: warn };
   }
   var UNI = function(dots){ var m = 0; for (var k=0;k<dots.length;k++) m |= 1 << (parseInt(dots[k],10)-1); return String.fromCharCode(0x2800 + m); };
   var BRF = {"0":" ","1":"A","2":"1","12":"B","3":"'","13":"K","23":"2","123":"L","4":"@","14":"C","24":"I","124":"F","34":"/","134":"M","234":"S","1234":"P","5":"\"","15":"E","25":"3","125":"H","35":"9","135":"O","235":"6","1235":"R","45":"^","145":"D","245":"J","1245":"G","345":">","1345":"N","2345":"T","12345":"Q","6":",","16":"*","26":"5","126":"<","36":"-","136":"U","236":"8","1236":"V","46":".","146":"%","246":"[","1246":"$","346":"+","1346":"X","2346":"!","12346":"&","56":";","156":":","256":"4","1256":"","356":"0","1356":"Z","2356":"7","12356":"(","456":"_","1456":"?","2456":"W","12456":"]","3456":"#","13456":"Y","23456":")","123456":"="};

@@ -123,12 +123,18 @@
   var MARKSIGN = { ",": 1, ";": 1, ":": 1, "!": 1, "?": 1 };
 
   function translate(text) {
-    var out = [], warn = [], i = 0, n = text.length;
+    var out = [], src = [], warn = [], i = 0, n = text.length;
+    /* Every cell carries the source characters that produced it, so letters mode can say
+       what the cell stands for rather than which letter it looks like. A sign that the
+       table inserts (number sign, capital sign, letter sign) comes from no character, so it
+       carries nothing and the reader hears the sign's own name. */
+    function add(cell, s) { out.push(cell); src.push(s || ""); }
+    function addAll(list, s) { for (var q = 0; q < list.length; q++) add(list[q], s); }
     var inNumber = false, afterNumber = false, opening = true, allCapsWord = false;
     while (i < n) {
       var c = text[i], prev = text[i - 1] || "", next = text[i + 1] || "";
       if (/\s/.test(c)) {
-        out.push("0");
+        add("0", c);
         inNumber = false; afterNumber = false; opening = true; allCapsWord = false;
         i++;
         continue;
@@ -139,18 +145,18 @@
           var j = i, w = "";
           while (j < n && isLetter(text[j])) { w += text[j]; j++; }
           allCapsWord = w.length > 1 && w === w.toUpperCase();
-          if (allCapsWord) out.push(CAPSIGN, CAPSIGN);
+          if (allCapsWord) { add(CAPSIGN, ""); add(CAPSIGN, ""); }
         }
-        if (afterNumber && c === low && c >= "a" && c <= "j") out.push(LETSIGN);
-        if (c !== low && !allCapsWord) out.push(CAPSIGN);
-        out.push(LETTERS[low]);
+        if (afterNumber && c === low && c >= "a" && c <= "j") add(LETSIGN, "");
+        if (c !== low && !allCapsWord) add(CAPSIGN, "");
+        add(LETTERS[low], c);
         inNumber = false; afterNumber = false; opening = false;
         i++;
         continue;
       }
       if (isDigit(c)) {
-        if (!inNumber) { out.push(NUMSIGN); inNumber = true; }
-        out.push(DIGIT[c]);
+        if (!inNumber) { add(NUMSIGN, ""); inNumber = true; }
+        add(DIGIT[c], c);
         afterNumber = true; opening = false;
         i++;
         continue;
@@ -158,15 +164,15 @@
       /* a decimal point or a thousands comma stays inside the number. A sign of operation
          does not: UEB repeats the numeric indicator after × and ÷, as the table does. */
       if (inNumber && (c === "." || c === ",")) {
-        out = out.concat(cells(PUNCT[c]));
+        addAll(cells(PUNCT[c]), c);
         afterNumber = true; opening = false;
         i++;
         continue;
       }
       /* a decimal point before the first digit still needs the numeric indicator: .5 → ⠼⠲⠑ */
       if (c === "." && isDigit(next) && !isDigit(prev)) {
-        out.push(NUMSIGN);
-        out = out.concat(cells(PUNCT["."]));
+        add(NUMSIGN, "");
+        addAll(cells(PUNCT["."]), c);
         inNumber = true; afterNumber = true; opening = false;
         i++;
         continue;
@@ -175,14 +181,14 @@
          the mark touches a word on both sides or on neither (liblouis en-ueb-g1.ctb) */
       if (c === "\"") {
         var pw = !!prev && !/\s/.test(prev), nw = !!next && !/\s/.test(next);
-        out = out.concat(cells(nw && !pw ? "236" : (pw && !nw ? "356" : "6 2356")));
+        addAll(cells(nw && !pw ? "236" : (pw && !nw ? "356" : "6 2356")), c);
         inNumber = false; afterNumber = false; opening = false;
         i++;
         continue;
       }
       /* a right single quote is an apostrophe after a letter and a closing quote elsewhere */
       if (c === "\u2019") {
-        out = out.concat(cells((isLetter(prev) || isDigit(prev)) ? "3" : "6 356"));
+        addAll(cells((isLetter(prev) || isDigit(prev)) ? "3" : "6 356"), c);
         inNumber = false; afterNumber = false; opening = false;
         i++;
         continue;
@@ -192,8 +198,8 @@
         var sign = false;
         if (c === "?") sign = !((isLetter(prev) || isDigit(prev)) && !isLetter(next));
         else if (MARKSIGN[c]) sign = isLetter(prev) && isLetter(next);
-        if (sign) out.push(LETSIGN);
-        out = out.concat(cells(d));
+        if (sign) add(LETSIGN, "");
+        addAll(cells(d), c);
         inNumber = false; afterNumber = false; opening = false;
         i++;
         continue;
@@ -202,7 +208,7 @@
       inNumber = false; afterNumber = false; opening = false; allCapsWord = false;
       i++;
     }
-    return { cells: out, warnings: warn };
+    return { cells: out, src: src, warnings: warn };
   }
 
   function toUnicode(cs) {

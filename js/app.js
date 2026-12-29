@@ -191,19 +191,27 @@
   }
 
   /* ---------- cell labels ---------- */
-  /* What a cell's own text is. In dots mode the digits run together ("234") so a screen
-     reader moving character by character gives one dot at a time; in letters mode it is the
-     letter, so character by character spells it. */
+  /* What a cell's own text is. In dots mode the dots are separated by a comma and a space
+     ("1, 2, 3, 4, 5") because a comma is what makes a screen reader pause between them; a
+     bare run ("12345") arrives as one sound and the dots cannot be told apart. The word
+     "dots" is not repeated on every cell: with 69 cells on a line it would double the
+     reading time, and the gap is the thing that was missing. In letters mode it is what the
+     cell stands for, so character by character spells the word. */
   var DIGREV = { "1": "1", "12": "2", "14": "3", "145": "4", "15": "5", "124": "6", "1245": "7", "125": "8", "24": "9", "245": "0" };
   var DIGREV_HI = { "1": "\u0967", "12": "\u0968", "14": "\u0969", "145": "\u096A", "15": "\u096B",
     "124": "\u096C", "1245": "\u096D", "125": "\u096E", "24": "\u096F", "245": "\u0966" };
 
   function cellText(entry) {
     if (entry.dots === '0') return S('blank');
-    if (mode === 'dots') return entry.dots;
+    if (mode === 'dots') return entry.dots.split('').join(', ');
     if (entry.sign === 'num') return S('signNumber');
     if (entry.sign === 'cap') return S('signCapital');
     if (entry.sign === 'letter') return S('signLetter');
+    /* what the cell stands for: the characters it was translated from. A contraction says
+       the word it stands for ("quite"), a conjunct says its letters (क्ष), a plain letter
+       says itself. Nothing mapped, and the page falls back to the letter or the dots. */
+    var mapped = String(entry.src || '').replace(/\s+/g, ' ').trim();
+    if (mapped && mapped !== entry.dots) return mapped;
     if (entry.digit) return entry.digit;
     var ch = entry.letter || letterOf(entry.dots, entry.script);
     return ch || entry.dots;
@@ -216,11 +224,12 @@
     if (entry.dots === '0') return pos + ': ' + S('blank');
     var what;
     if (mode === 'dots') {
-      what = S('cellDots', { dots: entry.dots.split('').join(' ') });
+      what = S('cellDots', { dots: entry.dots.split('').join(', ') });
     } else {
       var ch = entry.letter || letterOf(entry.dots, entry.script);
       var sign = signName(entry.dots);
-      what = ch ? ch : (sign || S('cellDots', { dots: entry.dots.split('').join(' ') }));
+      var mapped = String(entry.src || '').replace(/\s+/g, ' ').trim();
+      what = (mapped && mapped !== entry.dots) ? mapped : (ch ? ch : (sign || S('cellDots', { dots: entry.dots.split('').join(', ') })));
       if (entry.wordStart && entry.word && entry.word.length > 1) {
         what += S('cellWord', { word: entry.word });
       }
@@ -242,9 +251,22 @@
     return q;
   }
 
-  function buildFlat(brf, queue) {
+  /* The same queue for the characters each cell was translated from. */
+  function srcQueue(result) {
+    var q = [];
+    (result.srcs || []).forEach(function (line, li) {
+      var cells = result.lines[li] || [];
+      (line || []).forEach(function (s, ci) {
+        if (cells[ci] && cells[ci] !== '0') q.push(s || '');
+      });
+    });
+    return q;
+  }
+
+  function buildFlat(brf, queue, srcq) {
     var out = [];
     var scripts = queue ? queue.slice() : [];
+    var srcs = srcq ? srcq.slice() : [];
     brf.pages.forEach(function (page, pi) {
       page.forEach(function (lineCells, li) {
         var word = '', inWord = false;
@@ -260,10 +282,11 @@
           else cur.push(j);
         }
         if (cur.length) runs.push(cur);
-        var scriptAt = {}, signAt = {}, digitAt = {};
+        var scriptAt = {}, signAt = {}, digitAt = {}, srcAt = {};
         for (var si = 0; si < lineCells.length; si++) {
           if (lineCells[si] === '0') continue;
           scriptAt[si] = scripts.length ? scripts.shift() : null;
+          srcAt[si] = srcs.length ? srcs.shift() : '';
         }
         /* number sign, capital sign and letter sign are signs, and the cells after a
            number sign are digits, so letters mode can name them for what they are */
@@ -299,11 +322,19 @@
           wordAt[run[0]] = w;
           startAt[run[0]] = true;
         });
+        /* Only the first cell of a contraction says the word it stands for. The cells after
+           it in that same contraction say their own letter: repeating the word on every cell
+           sounds like a stutter and doubles the reading time. A sign breaks the run, so the
+           word that follows a capital sign still speaks. */
+        var prevSrc = null;
         for (var k = 0; k < lineCells.length; k++) {
+          var rawSrc = srcAt[k] || '', saidSrc = rawSrc;
+          if (rawSrc && !signAt[k] && prevSrc === rawSrc) saidSrc = '';
+          prevSrc = (rawSrc && !signAt[k]) ? rawSrc : null;
           out.push({
             page: pi + 1, line: li + 1, index: k + 1, lineLen: lineCells.length,
             dots: lineCells[k], script: scriptAt[k] || null,
-            sign: signAt[k] || null, digit: digitAt[k] || null,
+            sign: signAt[k] || null, digit: digitAt[k] || null, src: saidSrc,
             letter: letterAt[k] || letterOf(lineCells[k], scriptAt[k]),
             wordStart: !!startAt[k], word: wordAt[k] || ''
           });
@@ -316,7 +347,7 @@
   function renderGrid() {
     var grid = $('cellgrid');
     if (!grid || !last) return;
-    flat = buildFlat(last.brf, last.scripts);
+    flat = buildFlat(last.brf, last.scripts, last.srcs);
     grid.innerHTML = '';
     var pages = last.brf.pages;
     var at = 0;
@@ -422,7 +453,7 @@
     var num = document.createElement('span');
     num.className = 'num';
     /* digits only: with hyphens a four-dot cell wraps inside a 20px column and the strip
-       falls out of line with the drawing. The spoken name still says "डॉट 1 3 4 6". */
+       falls out of line with the drawing. The spoken name is separate: "1, 3, 4, 6". */
     num.textContent = entry.dots === '0' ? '\u00b7' : entry.dots;
     vis.appendChild(box);
     vis.appendChild(num);
@@ -584,7 +615,7 @@
     }
     var opts = settings();
     var brf = window.BRF.build(result.lines, opts);
-    last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result) };
+    last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result) };
     focusIndex = 0;
 
     preferHindi = result.tables.indexOf('hi') >= 0;

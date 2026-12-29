@@ -98,6 +98,60 @@
     return cells;
   }
 
+  /* The mapping form of the same translation: liblouis fills inputPos, which says for each
+     output cell where in the input it came from. That is what lets a cell say the word it
+     stands for ("quick" for the q contraction) instead of its letter. Returns null when the
+     engine cannot give the mapping, so the caller can fall back rather than guess. */
+  function _map(text) {
+    if (!state.module) return null;
+    var M = state.module;
+    if (!M.HEAPU8 || !M._malloc || !M._free) return null;
+    var src = String(text == null ? "" : text);
+    var n = src.length;
+    if (!n) return { cells: [], cellPos: [], charCell: [], outLen: 0 };
+    var i, code;
+    for (i = 0; i < n; i++) {
+      code = src.charCodeAt(i);
+      if (code > 0xFFFF) return null;   /* one widechar cannot carry it */
+    }
+    var heap = M.HEAPU8;
+    var H16 = new Uint16Array(heap.buffer), H32 = new Uint32Array(heap.buffer), I32 = new Int32Array(heap.buffer);
+    var maxOut = n * 8 + 64;
+    var pIn = M._malloc(n * 2), pOut = M._malloc(maxOut * 2),
+        pInLen = M._malloc(4), pOutLen = M._malloc(4),
+        pInPos = M._malloc(maxOut * 4), pOutPos = M._malloc(maxOut * 4);
+    var ok = 0, outLen = 0, cells = [], cellPos = [], charCell = [];
+    try {
+      if (!pIn || !pOut || !pInLen || !pOutLen || !pInPos || !pOutPos) return null;
+      for (i = 0; i < n; i++) H16[(pIn >> 1) + i] = src.charCodeAt(i);
+      H32[pInLen >> 2] = n;
+      H32[pOutLen >> 2] = maxOut;
+      for (i = 0; i < maxOut; i++) { I32[(pInPos >> 2) + i] = -1; I32[(pOutPos >> 2) + i] = -1; }
+      ok = M.ccall("lou_translate", "number",
+        ["string", "number", "number", "number", "number", "number", "number", "number", "number", "number"],
+        [TABLE_LIST, pIn, pInLen, pOut, pOutLen, 0, 0, pInPos, pOutPos, 0]);
+      if (!ok) return null;
+      outLen = H32[pOutLen >> 2];
+      if (!(outLen > 0 && outLen <= maxOut)) return null;
+      for (i = 0; i < outLen; i++) {
+        var d = dotOf(String.fromCharCode(H16[(pOut >> 1) + i]));
+        if (d === null) return null;
+        cells.push(d);
+        /* the engine writes the per-cell input positions at the pointer that sits in the
+           outputPos slot of this build's signature, and the per-character cell positions at
+           the inputPos slot. Checked against known words: "the cat" gives 0, 3, 4, 5, 6 for
+           its five cells, and "together" gives 0, 0, 0. */
+        cellPos.push(I32[(pOutPos >> 2) + i]);
+      }
+      for (i = 0; i < n; i++) charCell.push(I32[(pInPos >> 2) + i]);
+    } finally {
+      if (pIn) M._free(pIn); if (pOut) M._free(pOut);
+      if (pInLen) M._free(pInLen); if (pOutLen) M._free(pOutLen);
+      if (pInPos) M._free(pInPos); if (pOutPos) M._free(pOutPos);
+    }
+    return { cells: cells, cellPos: cellPos, charCell: charCell, outLen: outLen };
+  }
+
   function translate(text) {
     if (state.status !== "ready") throw new Error("ग्रेड 2 इंजन तैयार नहीं है।");
     var cells = _raw(String(text));
@@ -108,6 +162,7 @@
   root.English2 = {
     load: load,
     translate: translate,
+    _map: _map,
     _raw: _raw,
     status: function () { return state.status; },
     info: function () { return { status: state.status, error: state.error, ms: state.ms, version: state.version }; }

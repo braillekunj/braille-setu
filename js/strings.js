@@ -66,7 +66,7 @@ window.STRINGS = {
     modeDotsLabel: "dot numbers",
     modeLettersLabel: "letters",
     cellsTitle: "Cell by cell",
-    cellsHelp: "Each cell is separate. In dot mode the numbers run together, so character by character gives one dot at a time; in letters mode the letter.",
+    cellsHelp: "Each cell is separate. In dot mode it says its dots; in letters mode what the cell stands for.",
     outtextTitle: "The whole result as Unicode braille",
 
     /* limits */
@@ -212,7 +212,7 @@ window.STRINGS = {
     modeDotsLabel: "डॉट",
     modeLettersLabel: "अक्षर",
     cellsTitle: "सेल दर सेल",
-    cellsHelp: "हर सेल अलग है। डॉट मोड में अंक सटे हुए हैं, इसलिए अक्षर-दर-अक्षर चलने पर एक बार में एक बिंदु; अक्षर मोड में वह अक्षर।",
+    cellsHelp: "हर सेल अलग है। डॉट मोड में उसके बिंदु; अक्षर मोड में वह जो सेल कहता है।",
     outtextTitle: "पूरा नतीजा यूनिकोड ब्रेल में",
 
     limitsTitle: "यह क्या नहीं करता",
