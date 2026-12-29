@@ -59,6 +59,10 @@ window.STRINGS = {
     /* result */
     resultTitle: "Result",
     moreBtn: "More",
+    pageSizeGroupDisplay: "Display",
+    pageSizeGroupPaper: "Paper",
+    displayCells: "{n} cells",
+    pageSizeHelp: "Pick your display's cells per line. 40 works on most readers because they reflow, but not on the Braille Me.",
     brfBtn: "Download the .brf file",
     printBtn: "Print",
     viewsLegend: "How each cell speaks",
@@ -205,6 +209,10 @@ window.STRINGS = {
 
     resultTitle: "नतीजा",
     moreBtn: "अधिक",
+    pageSizeGroupDisplay: "डिस्प्ले",
+    pageSizeGroupPaper: "काग़ज़",
+    displayCells: "{n} सेल",
+    pageSizeHelp: "अपने डिस्प्ले की प्रति पंक्ति सेल चुनिए। 40 ज़्यादातर रीडर पर चलता है क्योंकि वे पंक्ति लपेट देते हैं, ब्रेल मी पर नहीं।",
     brfBtn: ".brf फ़ाइल डाउनलोड कीजिए",
     printBtn: "छापिए",
     viewsLegend: "हर सेल कैसे बोले",

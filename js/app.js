@@ -125,12 +125,23 @@
     return null;
   }
 
+  function displayPreset(id) {
+    var list = CFG.displays || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
   function settings() {
     var cols, rows;
     var fixed = pageSize === 'custom' ? null : preset(pageSize);
+    var disp = displayPreset(pageSize);
     if (fixed) {
       cols = fixed.cols;
       rows = fixed.rows;
+    } else if (disp) {
+      /* a display: its own cells per line, 25 lines, and no page number line */
+      cols = disp.cols;
+      rows = CFG.defaults.rows;
     } else {
       cols = parseInt(($('cols') || {}).value, 10);
       rows = parseInt(($('rows') || {}).value, 10);
@@ -140,34 +151,49 @@
     return { cols: cols, rows: rows, pageNumbers: !!($('pagenums') && $('pagenums').checked) };
   }
 
-  /* The page-size list: the confirmed formats, then Custom, whose two fields only appear
-     when it is chosen. */
+  /* The page-size list: display widths first, labelled by cells only, then the confirmed
+     paper formats, then Custom, whose two fields only appear when it is chosen. */
   function buildPageSizes() {
     var sel = $('pagesize');
     if (!sel) return;
-    var list = CFG.pageSizes || [];
     sel.innerHTML = '';
-    list.forEach(function (p) {
+    function addOption(parent, value, text) {
       var o = document.createElement('option');
-      o.value = p.id;
-      o.textContent = lang === 'hi' ? p.hi : p.en;
-      sel.appendChild(o);
+      o.value = value;
+      o.textContent = text;
+      parent.appendChild(o);
+    }
+    var displays = CFG.displays || [];
+    if (displays.length) {
+      var dg = document.createElement('optgroup');
+      dg.label = S('pageSizeGroupDisplay');
+      displays.forEach(function (d) { addOption(dg, d.id, S('displayCells', { n: d.cols })); });
+      sel.appendChild(dg);
+    }
+    var pg = document.createElement('optgroup');
+    pg.label = S('pageSizeGroupPaper');
+    (CFG.pageSizes || []).forEach(function (p) {
+      addOption(pg, p.id, lang === 'hi' ? p.hi : p.en);
     });
-    var c = document.createElement('option');
-    c.value = 'custom';
-    c.textContent = S('pageSizeCustom');
-    sel.appendChild(c);
+    sel.appendChild(pg);
+    addOption(sel, 'custom', S('pageSizeCustom'));
     sel.value = pageSize;
   }
 
   function applyPageSize(id, relayout) {
     pageSize = id;
-    var fixed = preset(id);
+    var fixed = preset(id), disp = displayPreset(id);
     var box = $('custom-size');
-    if (box) box.hidden = !!fixed;
+    if (box) box.hidden = !!(fixed || disp);
     if (fixed) {
       if ($('cols')) $('cols').value = fixed.cols;
       if ($('rows')) $('rows').value = fixed.rows;
+      /* a paper page goes to an embosser, so it carries page numbers again */
+      if ($('pagenums')) $('pagenums').checked = true;
+    } else if (disp) {
+      if ($('cols')) $('cols').value = disp.cols;
+      if ($('rows')) $('rows').value = CFG.defaults.rows;
+      if ($('pagenums')) $('pagenums').checked = false;
     }
     if ($('pagesize') && $('pagesize').value !== id) $('pagesize').value = id;
     try { sessionStorage.setItem('bp.pagesize', pageSize); } catch (e) {}
@@ -1113,7 +1139,7 @@
        chooses Grade 2 or translates with it. Hindi and Grade 1 never wait for it. */
     var savedSize = null;
     try { savedSize = sessionStorage.getItem('bp.pagesize'); } catch (e) {}
-    pageSize = (savedSize === 'custom' || preset(savedSize)) ? savedSize : (CFG.pageSizes[0] || {}).id || 'custom';
+    pageSize = (savedSize === 'custom' || preset(savedSize) || displayPreset(savedSize)) ? savedSize : (CFG.pageSizes[0] || {}).id || 'custom';
     buildPageSizes();
     applyPageSize(pageSize, false);
 

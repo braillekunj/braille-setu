@@ -15,6 +15,16 @@ window.PORTAL = {
      factory layouts for 11 × 12, Letter and A4. No 12 inch wide entry: Index sells that paper
      but publishes no cells and lines for it. No A3 or Tabloid: the factory numbers there are a
      folded newspaper format, not a full sheet. */
+  /* Display widths, labelled by cells only: a .brf is a fixed layout, so whether a 40-cell
+     file reads well on a 20-cell display depends on the reader. Most readers reflow; the
+     Braille Me does not, and the Monarch does not today. A display entry keeps 25 lines and
+     turns page numbers off, because a reader with no room for the number does not need it. */
+  displays: [
+    { id: "d18", cols: 18 },
+    { id: "d20", cols: 20 },
+    { id: "d32", cols: 32 },
+    { id: "d40", cols: 40 }
+  ],
   pageSizes: [
     { id: "p40x25", cols: 40, rows: 25, w: 11.5, h: 11, en: "11.5 × 11 in — 40 × 25", hi: "11.5 × 11 इंच — 40 × 25" },
     { id: "p41x29", cols: 41, rows: 29, w: 11, h: 12, en: "11 × 12 in — 41 × 29", hi: "11 × 12 इंच — 41 × 29" },
