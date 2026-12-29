@@ -366,6 +366,8 @@
 
   /* ---------- the whole result as text (for copying and for BRF checking) ---------- */
   function renderText() {
+    var box = $('outtext-box');
+    if (box && !box.open) { $('outtext').textContent = ''; return; }
     var out = $('outtext');
     if (!out || !last) return;
     var lines = [];
@@ -416,6 +418,7 @@
     if (!text.trim()) {
       status(S('emptyInput'), 'bad');
       $('result').hidden = true;
+      if ($('text')) { $('text').focus(); }
       return;
     }
     if (grade === 'g2' && !(window.English2 && window.English2.status() === 'ready')) {
@@ -486,7 +489,6 @@
     reader.onload = function () {
       $('text').value = String(reader.result || '');
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
-      fileStatus(S('fileLoaded', { name: file.name, chars: $('text').value.length }));
       translate();
     };
     reader.onerror = function () {
@@ -507,12 +509,14 @@
       }
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
-      fileStatus(S('fileLoaded', { name: file.name, chars: text.length }));
       translate();
     } catch (e) {
       fileStatus('');
       var why = (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad');
       status(why, 'bad');
+      var lab = document.querySelector('label[for="file-docx"]');
+      if (lab) lab.classList.add('bad');
+      if ($('file-docx')) $('file-docx').focus();
     }
   }
 
@@ -670,9 +674,16 @@
     $('lang-en').addEventListener('click', function () { setLang('en', true); });
     if ($('grade')) $('grade').addEventListener('change', function () { setGrade(this.value, true); });
     if ($('mode')) $('mode').addEventListener('change', function () { setMode(this.value); });
+    if ($('outtext-box')) $('outtext-box').addEventListener('toggle', function () { if (this.open) renderText(); });
 
-    $('file-txt').addEventListener('change', function () { if (this.files && this.files[0]) loadTxt(this.files[0]); });
-    $('file-docx').addEventListener('change', function () { if (this.files && this.files[0]) loadDocx(this.files[0]); });
+    $('file-txt').addEventListener('change', function () {
+      document.querySelectorAll('.btn.file').forEach(function (el) { el.classList.remove('bad'); });
+      if (this.files && this.files[0]) loadTxt(this.files[0]);
+    });
+    $('file-docx').addEventListener('change', function () {
+      document.querySelectorAll('.btn.file').forEach(function (el) { el.classList.remove('bad'); });
+      if (this.files && this.files[0]) loadDocx(this.files[0]);
+    });
 
     ['cols', 'rows', 'pagenums'].forEach(function (id) {
       $(id).addEventListener('change', function () {
@@ -691,6 +702,7 @@
         });
         renderGrid();
         renderText();
+        focusResult();
         status(S('settingsChanged', {
           cols: opts.cols, rows: opts.rows,
           pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })

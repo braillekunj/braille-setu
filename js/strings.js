@@ -29,7 +29,7 @@ window.STRINGS = {
 
     /* settings */
     settingsTitle: "Settings",
-    settingsLead: "The defaults are right for 40-cell braille paper. Hindi uses Bharti Braille 2.1 (NIEPVD, 2026); English uses UEB. A change here applies to the next translation.",
+    settingsLead: "The defaults are right for 40-cell braille paper. Hindi uses Bharti Braille 2.1 (NIEPVD, 2026); English uses UEB. Cells per line, lines per page and page numbers reformat the result at once; the grade applies to the next translation.",
     backToText: "Back to the text",
     brfLegend: "BRF settings",
     colsLabel: "Cells per line",
@@ -56,9 +56,9 @@ window.STRINGS = {
     modeDotsLabel: "dot numbers",
     modeLettersLabel: "letters",
     cellsTitle: "Cell by cell",
-    cellsHelp: "Every cell is separate. Move onto one and your screen reader says it: in dot mode the dot numbers run together, so character by character you hear one dot at a time; in letters mode the letter, so character by character spells it. For anyone checking by eye, each cell has its dot numbers written underneath.",
+    cellsHelp: "Each cell is separate. In dot mode the numbers run together, so character by character gives one dot at a time; in letters mode the letter.",
     outtextTitle: "The whole result as Unicode braille",
-    outtextHelp: "This is for copying and comparing. To read, use the cell-by-cell part above.",
+    outtextHelp: "For copying and comparing.",
 
     /* limits */
     limitsTitle: "What this does not do",
@@ -168,7 +168,7 @@ window.STRINGS = {
     pdfHelp: "PDF नहीं चलता। स्कैन किया हुआ PDF तस्वीर होता है, उसमें अक्षर होते ही नहीं, इसलिए उसे पहले OCR से पाठ में बदलना पड़ता है — वह काम यह पन्ना नहीं करता। पाठ वाला PDF हो तो उसमें से पाठ कॉपी करके ऊपर बॉक्स में चिपका दीजिए।",
 
     settingsTitle: "सेटिंग",
-    settingsLead: "डिफ़ॉल्ट 40 सेल के काग़ज़ के लिए सही हैं। हिंदी भारती ब्रेल 2.1 (NIEPVD, 2026) से जाती है, अंग्रेज़ी UEB से। यहाँ का बदलाव अगले अनुवाद पर लगेगा।",
+    settingsLead: "डिफ़ॉल्ट 40 सेल के काग़ज़ के लिए सही हैं। हिंदी भारती ब्रेल 2.1 (NIEPVD, 2026) से जाती है, अंग्रेज़ी UEB से। प्रति पंक्ति सेल, प्रति पृष्ठ पंक्ति और पृष्ठ संख्या नतीजे को तुरंत बदल देते हैं; ग्रेड अगले अनुवाद पर लगता है।",
     backToText: "पाठ पर वापस जाइए",
     brfLegend: "ब्रफ़ सेटिंग",
     colsLabel: "प्रति पंक्ति सेल",
@@ -193,9 +193,9 @@ window.STRINGS = {
     modeDotsLabel: "डॉट",
     modeLettersLabel: "अक्षर",
     cellsTitle: "सेल दर सेल",
-    cellsHelp: "हर सेल अलग है। उस पर पहुँचिए और स्क्रीन रीडर उसे बोलेगा — डॉट मोड में बिंदुओं के अंक सटे हुए, इसलिए अक्षर-दर-अक्षर चलने पर एक बार में एक बिंदु; अक्षर मोड में वह अक्षर, जिसे अक्षर-दर-अक्षर चलने पर वही बोलता है। आँख से जाँचने वालों के लिए हर सेल के नीचे उसके बिंदु भी लिखे हैं।",
+    cellsHelp: "हर सेल अलग है। डॉट मोड में अंक सटे हुए हैं, इसलिए अक्षर-दर-अक्षर चलने पर एक बार में एक बिंदु; अक्षर मोड में वह अक्षर।",
     outtextTitle: "पूरा नतीजा यूनिकोड ब्रेल में",
-    outtextHelp: "यह कॉपी करने और मिलान करने के लिए है। पढ़ने के लिए ऊपर का सेल-दर-सेल हिस्सा इस्तेमाल कीजिए।",
+    outtextHelp: "कॉपी करने और मिलान करने के लिए।",
 
     limitsTitle: "यह क्या नहीं करता",
     limPdfT: "PDF नहीं।",

@@ -48,6 +48,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
 .btn.primary:hover{background:var(--accent-strong)}
 .btn.file{cursor:pointer}
+/* The visible button is a <label>; the focusable element is the 1px file input after it, so
+   without this the file choosers are the only controls with no focus ring on screen. */
+.file-row .btn.file:has(+ input:focus){outline:3px solid var(--accent); outline-offset:2px}
+.btn.file.bad{outline:3px solid var(--bad); outline-offset:2px}
 .visually-hidden{
   position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0;
@@ -60,7 +64,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .setting select:focus-visible{outline:3px solid #3a2bbd; outline-offset:2px}
 .setting:has(select){min-width:min(100%,22rem)}
 .setting.check{flex-direction:row; align-items:center; gap:10px}
-.setting.check input{width:1.3rem; height:1.3rem}
+.setting.check input{width:1.5rem; height:1.5rem}
 .actions{display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 8px}
 .status{margin:8px 0 0; min-height:1.4em; color:var(--ink-soft)}
 .status.big{font-weight:600}
@@ -130,14 +134,14 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .cellpage{margin-bottom:14px}
 .cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
 .cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
-.cell{display:flex; flex-direction:column; align-items:center; width:23px; flex:0 0 auto;
+.cell{display:flex; flex-direction:column; align-items:center; width:30px; flex:0 0 auto;
   border-radius:6px; padding:2px 1px}
 .cell .vis{display:flex; flex-direction:column; align-items:center}
-.cell .num{font-size:.54rem; color:var(--ink-soft); line-height:1.1; margin-top:2px; white-space:nowrap; letter-spacing:-.03em}
+.cell .num{font-size:.72rem; color:var(--ink-soft); line-height:1.15; margin-top:2px; white-space:nowrap; letter-spacing:-.02em}
 .cell.cursor{outline:3px solid var(--accent); outline-offset:1px; background:var(--accent-soft)}
 .cell.blank{opacity:.55}
 @media (max-width:420px){
-  .cell{width:23px}
+  .cell{width:30px}
   .cellrow{gap:1px}
 }
 
@@ -165,5 +169,12 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 
 /* the way back to the box, for a phone */
 .backlink{margin:20px 0 4px; font-size:1rem}
-.backlink a{color:var(--accent); font-weight:700; text-decoration:underline; text-underline-offset:3px}
+.backlink a{color:var(--accent); font-weight:700; text-decoration:underline; text-underline-offset:3px;
+  display:inline-block; padding:6px 2px}
 .backlink a:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}
+
+/* the Unicode braille block is opt-in: one <pre> holding a whole file is a wall in the
+   reading order, so it stays collapsed until someone asks for it */
+.outtext-box{margin:18px 0 0; border-top:1px solid var(--line); padding-top:12px}
+.outtext-box summary{cursor:pointer; font-weight:700; font-size:1rem; padding:6px 0; list-style-position:outside}
+.outtext-box summary:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}

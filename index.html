@@ -76,20 +76,23 @@
         <option value="letters" data-t="modeLettersLabel">letters</option>
       </select>
     </p>
-    <div class="cellgrid" id="cellgrid" tabindex="0" aria-label="Braille result, cell by cell"></div>
 
-    <p class="help" id="cells-help" data-t="cellsHelp">Every cell is separate. Move onto one and your screen reader says it: in dot mode the dot numbers run together, so character by character you hear one dot at a time; in letters mode the letter, so character by character spells it. For anyone checking by eye, each cell has its dot numbers written underneath.</p>
-
-    <p class="summary" id="summary"></p>
+    <p class="summary" id="summary" aria-hidden="true"></p>
 
     <div class="result-bar">
       <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn">Download the .brf file</button>
       <p class="help inline" id="brf-note" data-t="brfNote">Ready for an embosser: the cells per line you set, the lines per page you set, a form feed between pages, and no spaces after a line's last cell.</p>
     </div>
 
-    <h3 id="outtext-title" data-t="outtextTitle">The whole result as Unicode braille</h3>
-    <p class="help" data-t="outtextHelp">This is for copying and comparing. To read, use the cell-by-cell part above.</p>
-    <pre class="outtext" id="outtext" tabindex="0" aria-label="Unicode braille output"></pre>
+    <div class="cellgrid" id="cellgrid" tabindex="0" aria-label="Braille result, cell by cell"></div>
+
+    <p class="help" id="cells-help" data-t="cellsHelp">Each cell is separate. In dot mode the numbers run together, so character by character gives one dot at a time; in letters mode the letter.</p>
+
+    <details class="outtext-box" id="outtext-box">
+      <summary data-t="outtextTitle">The whole result as Unicode braille</summary>
+      <p class="help" data-t="outtextHelp">For copying and comparing.</p>
+      <pre class="outtext" id="outtext" tabindex="0" aria-label="Unicode braille output"></pre>
+    </details>
   </section>
 
   <section class="card" aria-labelledby="settings-title">
