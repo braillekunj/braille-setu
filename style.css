@@ -162,3 +162,8 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   .hero-actions{flex-direction:column}
   .btn.big{width:100%}
 }
+
+/* the way back to the box, for a phone */
+.backlink{margin:20px 0 4px; font-size:1rem}
+.backlink a{color:var(--accent); font-weight:700; text-decoration:underline; text-underline-offset:3px}
+.backlink a:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}

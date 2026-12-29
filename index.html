@@ -37,37 +37,64 @@
 
   <section class="hero" aria-labelledby="hero-title">
     <h1 id="hero-title" data-t="heroTitle">Put your text in, get it in braille.</h1>
-    <p class="hero-lead"><span data-t="heroLead">Turn Hindi and English text into Bharti Braille 2.1 and UEB, and download a .brf file for your embosser. For teachers, trainees and braille readers who want to work without an account, without a server and without fuss.</span></p>
+    <p class="hero-lead"><span data-t="heroLead">Hindi becomes Bharti Braille 2.1, English becomes UEB Grade 1 or Grade 2, and you leave with a .brf file for your embosser.</span></p>
     <div class="hero-actions">
       <button type="button" class="btn primary big" id="btn-sample" data-t="heroSample">Try a sample</button>
-      <button type="button" class="btn big" id="btn-goto-text" data-t="heroPaste">Paste your text</button>
     </div>
-    <p class="hero-note" data-t="heroNote">One press gives you both Hindi and English braille, cell by cell.</p>
   </section>
 
-  <section class="card" aria-labelledby="input-title">
-    <h2 id="input-title" data-t="inputTitle">Put your text in</h2>
-    <p class="lead" data-t="inputLead">Paste Hindi or English text into the box, or choose a .txt or .docx file. Both languages can live in one document.</p>
-
+  <section class="card" aria-labelledby="text-label">
     <p class="label" id="text-label" data-t="textLabel">Text</p>
-    <p class="help" id="text-help" data-t="textHelp">Each line goes to braille as it is. An empty line separates paragraphs.</p>
+    <p class="help" id="text-help" data-t="textHelp">Paste or type here. Each line goes to braille as it is, and an empty line separates paragraphs.</p>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="btn-translate" data-t="btnTranslate">Translate</button>
+      <button type="button" class="btn" id="btn-clear" data-t="btnClear">Clear</button>
+    </div>
+
     <textarea id="text" rows="10" spellcheck="false" aria-labelledby="text-label"></textarea>
 
-    <div class="files">
-      <p class="file-label" id="file-label" data-t="fileLabel">Or choose a file</p>
-      <div class="file-row">
-        <label class="btn file" for="file-txt" data-t="fileTxt">Choose a .txt file</label>
-        <input type="file" id="file-txt" accept=".txt,text/plain" class="visually-hidden">
-        <label class="btn file" for="file-docx" data-t="fileDocx">Choose a .docx file</label>
-        <input type="file" id="file-docx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
-      </div>
-      <p class="help" data-t="pdfHelp">PDF does not work. A scanned PDF is a picture and has no letters in it, so it needs OCR first; this page does not do that. If your PDF has text in it, copy the text and paste it into the box above.</p>
-      <p class="status" id="file-status" role="status" aria-live="polite"></p>
+    <p class="help" id="file-line" data-t="fileLine">You can also open a .txt or .docx file.</p>
+    <div class="file-row">
+      <label class="btn file" for="file-txt" data-t="fileTxt">Choose a .txt file</label>
+      <input type="file" id="file-txt" accept=".txt,text/plain" class="visually-hidden">
+      <label class="btn file" for="file-docx" data-t="fileDocx">Choose a .docx file</label>
+      <input type="file" id="file-docx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
     </div>
+    <p class="status" id="file-status" role="status" aria-live="polite"></p>
+
+    <p class="status big" id="status" role="status" aria-live="polite"></p>
+    <p class="sr-only" id="key-status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+
+  <section class="card result" id="result" hidden aria-labelledby="result-title">
+    <h2 id="result-title" data-t="resultTitle" tabindex="-1">Result</h2>
+    <p class="setting mode">
+      <label for="mode" data-t="modeLabel">Each cell speaks</label>
+      <select id="mode">
+        <option value="dots" data-t="modeDotsLabel">dot numbers</option>
+        <option value="letters" data-t="modeLettersLabel">letters</option>
+      </select>
+    </p>
+    <div class="cellgrid" id="cellgrid" tabindex="0" aria-label="Braille result, cell by cell"></div>
+
+    <p class="help" id="cells-help" data-t="cellsHelp">Every cell is separate. Move onto one and your screen reader says it: in dot mode the dot numbers run together, so character by character you hear one dot at a time; in letters mode the letter, so character by character spells it. For anyone checking by eye, each cell has its dot numbers written underneath.</p>
+
+    <p class="summary" id="summary"></p>
+
+    <div class="result-bar">
+      <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn">Download the .brf file</button>
+      <p class="help inline" id="brf-note" data-t="brfNote">Ready for an embosser: the cells per line you set, the lines per page you set, a form feed between pages, and no spaces after a line's last cell.</p>
+    </div>
+
+    <h3 id="outtext-title" data-t="outtextTitle">The whole result as Unicode braille</h3>
+    <p class="help" data-t="outtextHelp">This is for copying and comparing. To read, use the cell-by-cell part above.</p>
+    <pre class="outtext" id="outtext" tabindex="0" aria-label="Unicode braille output"></pre>
   </section>
 
   <section class="card" aria-labelledby="settings-title">
     <h2 id="settings-title" data-t="settingsTitle">Settings</h2>
+    <p class="lead" data-t="settingsLead">The defaults are right for 40-cell braille paper. Hindi uses Bharti Braille 2.1 (NIEPVD, 2026); English uses UEB. A change here applies to the next translation.</p>
     <fieldset class="settings">
       <legend class="visually-hidden" data-t="brfLegend">BRF settings</legend>
       <p class="setting">
@@ -88,80 +115,18 @@
       <p class="help" id="grade-note" data-t="gradeNote">Hindi is always Grade 1: Bharti Braille has no contracted forms. Grade 2 applies to English only, and it loads the first time you choose it; Hindi and Grade 1 never wait for it.</p>
       <p class="setting check">
         <input type="checkbox" id="pagenums" checked>
-        <label for="pagenums" data-t="pageNumsLabel">Page numbers (bottom right)</label>
+        <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
       </p>
     </fieldset>
     <p class="help" data-t="pagesHelp">The page number sits on the last line of the page, right aligned, so a 25-line page carries 24 lines of text and one line of number. Turn the number off and all 25 lines are for text. 40 × 25 is the default. Indian embossers such as Index often print at 34 × 28 — put 34 and 28 in then.</p>
   </section>
 
-  <div class="actions">
-    <button type="button" class="btn primary" id="btn-translate" data-t="btnTranslate">Translate</button>
-    <button type="button" class="btn" id="btn-clear" data-t="btnClear">Clear</button>
-  </div>
-
-  <p class="status big" id="status" role="status" aria-live="polite"></p>
-  <p class="sr-only" id="key-status" aria-live="polite" aria-atomic="true"></p>
-
-  <section class="card result" id="result" hidden aria-labelledby="result-title">
-    <h2 id="result-title" data-t="resultTitle" tabindex="-1">Result</h2>
-    <div class="cellgrid" id="cellgrid" tabindex="0" aria-label="Braille result, cell by cell"></div>
-
-    <p class="summary" id="summary"></p>
-
-    <div class="result-bar">
-      <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn">Download the .brf file</button>
-      <p class="help inline" id="brf-note" data-t="brfNote">Ready for an embosser: the cells per line you set, the lines per page you set, a form feed between pages, and no spaces after a line's last cell.</p>
-    </div>
-
-    <fieldset class="views">
-      <legend data-t="viewsLegend">How each cell speaks</legend>
-      <p class="view-opt">
-        <input type="radio" name="mode" id="mode-dots" value="dots" checked>
-        <label for="mode-dots" data-t="modeDotsLabel">dots</label>
-      </p>
-      <p class="view-opt">
-        <input type="radio" name="mode" id="mode-letters" value="letters">
-        <label for="mode-letters" data-t="modeLettersLabel">letters</label>
-      </p>
-    </fieldset>
-
-    <p class="help" id="cells-help" data-t="cellsHelp">Every cell is separate. Move onto one and your screen reader says its name: in dots mode “dots 2 3 4”, in letters mode the letter itself. Left and right arrows move one cell, up and down arrows one line, Home and End to the ends of a line. Each cell also says where it is, such as “line 1, cell 3 of 5”. For anyone checking by eye, each cell has its dot numbers written underneath.</p>
-
-    <h3 id="outtext-title" data-t="outtextTitle">The whole result as Unicode braille</h3>
-    <p class="help" data-t="outtextHelp">This is for copying and comparing. To read, use the cell-by-cell part above.</p>
-    <pre class="outtext" id="outtext" tabindex="0" aria-label="Unicode braille output"></pre>
-  </section>
-
-  <section class="card" aria-labelledby="limits-title">
-    <h2 id="limits-title" data-t="limitsTitle">What this does not do</h2>
-    <ul class="limits">
-      <li><strong data-t="limPdfT">No PDF.</strong> <span data-t="limPdf">A scanned PDF is a picture with no letters in it; it needs OCR first. Copy the text out of a text PDF and paste it in.</span></li>
-      <li><strong data-t="limG2T">Grade 2 is English only, and only contractions.</strong> <span data-t="limG2">Contracted UEB is here now (liblouis 3.40.0, our own build), but it does not handle layout: no indents, headings, tables or page-layout rules. Whatever text you give it is contracted line by line.</span></li>
-      <li><strong data-t="limG2LoadT">Grade 2 loads an engine first.</strong> <span data-t="limG2Load">It ships with the page, never from an outside server. If it cannot load, the Grade 2 choice is removed and one line says why; Grade 1 and Hindi keep working.</span></li>
-      <li><strong data-t="limHiT">Hindi has no contractions.</strong> <span data-t="limHi">Bharti Braille writes Hindi out in full, so Grade 1 is the right grade for Hindi.</span></li>
-      <li><strong data-t="limRsT">The rupee sign has no braille sign.</strong> <span data-t="limRs">Neither table has a sign for ₹, so the page writes “Rs.”.</span></li>
-      <li><strong data-t="limMiscT">No pictures, tables or maths.</strong> <span data-t="limMisc">Plain text only. A table becomes lines.</span></li>
-    </ul>
-  </section>
-
-  <section class="card" aria-labelledby="privacy-title">
-    <h2 id="privacy-title" data-t="privacyTitle">Where your text goes</h2>
-    <p data-t="privacyBody">Nowhere. The whole page runs in your browser. No server, no account, no login, no ads, no tracking. Your file does not leave your phone or computer, and nothing is stored anywhere. Close the page and it is all gone.</p>
-  </section>
-
-  <section class="card" aria-labelledby="table-title">
-    <h2 id="table-title" data-t="tableTitle">Which table</h2>
-    <p><strong data-t="tableHiBold">Hindi: Bharti Braille 2.1</strong> <span data-t="tableHi">(NIEPVD, 4 January 2026). Software that still uses the 2014 table writes फ़ as dots 1-2-3-4; in Bharti 2.1 फ़ is dots 1-2-4 with the nukta as dot 5 before it. If another program's output does not match this one, look at the year of its table first.</span></p>
-    <p><strong data-t="tableEnBold">English: UEB Grade 1</strong> <span data-t="tableEn">(uncontracted), with the dash fix.</span></p>
-    <p><strong data-t="tableEn2Bold">English Grade 2</strong> <span data-t="tableEn2">(contracted UEB): liblouis 3.40.0, which we compiled to WebAssembly from source and ship with the page. It does not apply to Hindi, because Bharti Braille has no contracted forms.</span></p>
-    <p><strong data-t="tableMixBold">Mixed text:</strong> <span data-t="tableMix">each run of characters goes to the table for its own script — Devanagari to Bharti, Latin letters, digits and punctuation to UEB. Two tables never meet inside one word, and every space is one blank cell.</span></p>
-  </section>
+  <p class="backlink"><a href="#text" id="btn-back-text" data-t="backToText">Back to the text</a></p>
 
 </main>
 
 <footer class="foot">
   <p id="credit">Developed by Sumit Mahto, accesstantra.com</p>
-  <p class="small" data-t="footerSmall">Free, no account, no ads. No server.</p>
 </footer>
 
 <script src="js/config.js"></script>

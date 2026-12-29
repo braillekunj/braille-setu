@@ -67,12 +67,18 @@
     return !!ch && (/[\u0915-\u0939\u0958-\u095F]/.test(ch) || /[A-Za-z]/.test(ch));
   }
 
+  /* Digits and letters share cells in Bharati braille, so the letter a cell stands for
+     depends on the document: a Hindi document reads Hindi letters, an English one Latin. */
+  var preferHindi = true;
+
   function letterOf(dots) {
     if (dots === '0') return '';
-    if (REV_HI[dots]) return REV_HI[dots];
-    if (REV_EN[dots]) return REV_EN[dots];
-    return '';
+    /* only the document's own script: a Hindi cell read as a Latin letter (or the other way
+       round) would name the wrong character, so anything else falls back to its dots */
+    if (preferHindi) return REV_HI[dots] || '';
+    return REV_EN[dots] || '';
   }
+
   function signName(dots) {
     if (dots === '4') return lang === 'hi' ? 'हलंत' : 'halant';
     if (dots === '5') return lang === 'hi' ? 'नुक़्ता' : 'nukta';
@@ -110,6 +116,18 @@
   }
 
   /* ---------- cell labels ---------- */
+  /* What a cell's own text is. In dots mode the digits run together ("234") so a screen
+     reader moving character by character gives one dot at a time; in letters mode it is the
+     letter, so character by character spells it. */
+  function cellText(entry) {
+    if (entry.dots === '0') return mode === 'dots' ? '0' : ' ';
+    if (mode === 'dots') return entry.dots;
+    var ch = entry.letter || letterOf(entry.dots);
+    return ch || entry.dots;
+  }
+
+  /* The longer sentence is only for the keyboard live region, where there is no swiping
+     and knowing the position helps. */
   function cellLabel(entry) {
     var pos = S('cellPosition', { line: entry.line, index: entry.index, total: entry.lineLen });
     if (entry.dots === '0') return pos + ': ' + S('blank');
@@ -227,7 +245,7 @@
     vis.appendChild(num);
     var said = document.createElement('span');
     said.className = 'sr-only';
-    said.textContent = cellLabel(entry);
+    said.textContent = cellText(entry);
     cell.appendChild(vis);
     cell.appendChild(said);
     return cell;
@@ -247,7 +265,7 @@
     focusIndex = i;
     if (announce) {
       var el = $('key-status');
-      var said = cells[i].querySelector('.sr-only');
+      var said = { textContent: cellLabel(flat[i]) };
       if (el) el.textContent = said ? said.textContent : cells[i].textContent;
     }
     var r = cells[i].getBoundingClientRect();
@@ -285,7 +303,7 @@
     var cells = grid.querySelectorAll('.cell');
     for (var i = 0; i < cells.length && i < flat.length; i++) {
       var said = cells[i].querySelector('.sr-only');
-      if (said) said.textContent = cellLabel(flat[i]);
+      if (said) said.textContent = cellText(flat[i]);
     }
   }
 
@@ -345,6 +363,7 @@
     last = { cells: writtenCells(brf), brf: brf, result: result };
     focusIndex = 0;
 
+    preferHindi = result.tables.indexOf('hi') >= 0;
     var tables = result.tables.map(function (x) {
       if (x === 'hi') return S('tableHiName');
       return x === 'en2' ? S('tableEn2Name') : S('tableEnName');
@@ -459,14 +478,13 @@
     if (announce) status(S('langAnnounce'), 'good');
   }
 
-  function setMode(next, announce) {
+  function setMode(next) {
     mode = next === 'letters' ? 'letters' : 'dots';
     try { sessionStorage.setItem('bp.mode', mode); } catch (e) {}
-    var d = $('mode-dots'), l = $('mode-letters');
-    if (d) d.checked = mode === 'dots';
-    if (l) l.checked = mode === 'letters';
+    var sel = $('mode');
+    if (sel && sel.value !== mode) sel.value = mode;
+    /* the cells change their text; focus stays on the control and nothing else speaks */
     relabel();
-    if (announce) status(mode === 'dots' ? t('modeDots') : t('modeLetters'), 'good');
   }
 
   /* ---------- English grade, and the contracted engine ---------- */
@@ -570,14 +588,17 @@
     $('btn-translate').addEventListener('click', translate);
     if ($('btn-sample')) $('btn-sample').addEventListener('click', trySample);
     if ($('btn-goto-text')) $('btn-goto-text').addEventListener('click', gotoText);
+    if ($('btn-back-text')) $('btn-back-text').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      gotoText();
+    });
     $('btn-clear').addEventListener('click', clearAll);
     $('btn-brf').addEventListener('click', download);
 
     $('lang-hi').addEventListener('click', function () { setLang('hi', true); });
     $('lang-en').addEventListener('click', function () { setLang('en', true); });
     if ($('grade')) $('grade').addEventListener('change', function () { setGrade(this.value, true); });
-    $('mode-dots').addEventListener('change', function () { setMode('dots', true); });
-    $('mode-letters').addEventListener('change', function () { setMode('letters', true); });
+    if ($('mode')) $('mode').addEventListener('change', function () { setMode(this.value); });
 
     $('file-txt').addEventListener('change', function () { if (this.files && this.files[0]) loadTxt(this.files[0]); });
     $('file-docx').addEventListener('change', function () { if (this.files && this.files[0]) loadDocx(this.files[0]); });
@@ -628,7 +649,7 @@
     var savedLang = null, savedMode = null;
     try { savedLang = sessionStorage.getItem('bp.lang'); savedMode = sessionStorage.getItem('bp.mode'); } catch (e) {}
     setLang(savedLang === 'hi' ? 'hi' : 'en', false);
-    setMode(savedMode || 'dots', false);
+    setMode(savedMode === 'letters' ? 'letters' : 'dots');
 
     /* Nothing of the Grade 2 engine is fetched here: it loads the first time a reader
        chooses Grade 2 or translates with it. Hindi and Grade 1 never wait for it. */

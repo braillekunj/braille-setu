@@ -111,5 +111,12 @@ No build step. Serve the folder as static files.
   live in visible paragraphs above the controls, never inside a name and never in
   `aria-describedby`.
 - After Translate (or the sample, or a file upload) focus moves to the result heading in
-  about 33 ms, the result is scrolled into view, and the cell-by-cell view is the very next
-  element in reading order.
+  about 33 ms and the result is scrolled into view.
+- Reading order on a phone: text box, Translate, Clear, status, result heading, the "each
+  cell speaks" choice, then the cells. Settings come after the result, and "Back to the
+  text" comes last so another translation is one press away.
+- Each cell's own text is the cell: the dot numbers run together ("234") in dot mode, the
+  letter ("s") in letters mode, so character-by-character navigation gives one dot or one
+  letter at a time and word navigation gives the whole cell. The mode control sits directly
+  under the result heading; changing it keeps focus on the control and re-renders nothing
+  else.
