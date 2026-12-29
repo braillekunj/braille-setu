@@ -622,6 +622,67 @@
     return text;
   }
 
+  /* ---------- print ---------- */
+  /* What goes to the printer is the .brf itself: ASCII braille, one character per cell, the
+     same bytes the download carries, because the embosser translates ASCII to braille and
+     knows nothing about the Unicode cells drawn on screen. Each page is laid out at the
+     chosen paper size, one printed line per braille line, and the page number stays on the
+     last line of the page where the .brf puts it. */
+  var MARGIN_IN = 0.25;          /* the smallest margin a desktop printer will usually take */
+
+  function paper() {
+    var fixed = pageSize === 'custom' ? null : preset(pageSize);
+    if (fixed && fixed.w && fixed.h) return { w: fixed.w, h: fixed.h };
+    var first = (CFG.pageSizes || [])[0];
+    return first && first.w ? { w: first.w, h: first.h } : { w: 11.5, h: 11 };
+  }
+
+  function buildPrintArea() {
+    var area = $('print-area');
+    if (!area || !last) return;
+    var opts = settings();
+    var p = paper();
+    area.innerHTML = '';
+
+    var pageW = (p.w - 2 * MARGIN_IN) * 72;                 /* printable width, points */
+    var pageH = (p.h - 2 * MARGIN_IN) * 72;
+    var cell = pageW / opts.cols;                           /* one braille cell, points */
+    /* a hair under the exact division: an exact fit rounds up by a fraction of a point and
+       pushes the last line of every page onto a page of its own */
+    var line = (pageH / opts.rows) * 0.985;                 /* one braille line, points */
+    /* a monospaced character is 0.6 em wide, so this makes `cols` of them fill the page */
+    var size = cell / 0.6;
+    if (size > line * 0.92) size = line * 0.92;             /* never taller than its line */
+
+    area.style.setProperty('--print-size', size.toFixed(2) + 'pt');
+    area.style.setProperty('--print-line', line.toFixed(2) + 'pt');
+    area.style.setProperty('--print-width', pageW.toFixed(2) + 'pt');
+    var sheet = document.getElementById('print-sheet-rule');
+    if (sheet) sheet.textContent = '@page{size:' + p.w + 'in ' + p.h + 'in;margin:' + MARGIN_IN + 'in}';
+
+    var pages = String(last.brf.text).split('\f');
+    pages.forEach(function (chunk, n) {
+      if (!chunk.length) return;
+      var page = document.createElement('div');
+      page.className = 'print-page';
+      var rows = chunk.split('\r\n');
+      while (rows.length && rows[rows.length - 1] === '') rows.pop();
+      rows.forEach(function (text) {
+        var l = document.createElement('div');
+        l.className = 'print-line';
+        l.textContent = text;
+        page.appendChild(l);
+      });
+      area.appendChild(page);
+    });
+  }
+
+  function printResult() {
+    if (!last) return;
+    buildPrintArea();
+    window.print();
+  }
+
   function download() {
     if (!last) return;
     var blob = new Blob([last.brf.text], { type: 'application/octet-stream' });
@@ -882,6 +943,7 @@
     });
     $('btn-clear').addEventListener('click', clearAll);
     $('btn-brf').addEventListener('click', download);
+    if ($('btn-print')) $('btn-print').addEventListener('click', printResult);
 
     $('lang-hi').addEventListener('click', function () { setLang('hi', true); });
     $('lang-en').addEventListener('click', function () { setLang('en', true); });
@@ -976,6 +1038,18 @@
     try { savedGrade = sessionStorage.getItem('bp.grade'); } catch (e) {}
     if (savedGrade === 'g2' && window.English2 && window.English2.status() === 'ready') setGrade('g2', false);
   }
+
+  function ensurePrintArea() {
+    if ($('print-area')) return;
+    var area = document.createElement('div');
+    area.id = 'print-area';
+    area.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(area);
+    var style = document.createElement('style');
+    style.id = 'print-sheet-rule';
+    document.head.appendChild(style);
+  }
+  ensurePrintArea();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();

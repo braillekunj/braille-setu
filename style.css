@@ -190,3 +190,25 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 /* A 40-cell line is wider than any phone. It scrolls inside its own box; the page itself
    never scrolls sideways at any width down to 320px. */
 html, body{max-width:100%}
+
+/* ---------- print ---------- */
+/* On screen the print sheet does not exist; in print, it is the only thing that does. */
+#print-area{display:none}
+@media print{
+  html, body{background:#fff; margin:0; padding:0}
+  body > *{display:none !important}
+  body > #print-area{display:block !important}
+  #print-area{
+    font-family:"Courier New",Courier,monospace;
+    font-size:var(--print-size,12pt);
+    line-height:var(--print-line,14pt);
+    color:#000;
+  }
+  .print-page{break-after:page; page-break-after:always}
+  .print-page:last-child{break-after:auto; page-break-after:auto}
+  .print-line{
+    white-space:pre; overflow:visible; word-break:normal; overflow-wrap:normal;
+    hyphens:none; height:var(--print-line,14pt); line-height:var(--print-line,14pt);
+    break-inside:avoid; page-break-inside:avoid;
+  }
+}
