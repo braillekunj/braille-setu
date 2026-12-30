@@ -1186,7 +1186,6 @@
     renderText();
     if (lastOutcome && lastOutcome.key === 'ready') announceReady();
     else if (lastOutcome) status(S(lastOutcome.key), lastOutcome.kind);
-    else if (announce) status(S('langAnnounce'), 'good');
   }
 
   /* ---------- the language of the text, not of the page ---------- */
@@ -1237,7 +1236,16 @@
 
   /* Called when text arrives: typing, paste, a file, the sample. */
   function applyDetection(announce) {
-    var found = detectLang($('text') ? $('text').value : '');
+    var raw = $('text') ? $('text').value : '';
+    var found = detectLang(raw);
+    /* An empty box is English under Automatic. Without this, clearing a Hindi page would
+       take the grade away and leave a page that looks different from a fresh one. */
+    if (!found && inputMode === 'auto') {
+      setBoxLang('en');
+      setTranslationLang('en');
+      updateGradeVisibility();
+      return;
+    }
     if (found && found !== contentLang) setBoxLang(found);
     var want = inputMode === 'auto' ? (found || inputLang) : inputMode;
     if (want !== inputLang) setTranslationLang(want);
@@ -1271,7 +1279,7 @@
        when the choice is Automatic. The grade is for English only, so for Hindi the row is
        simply not there. */
     var effective = inputMode;
-    if (effective === 'auto') effective = detectLang($('text') ? $('text').value : '') || inputLang;
+    if (effective === 'auto') effective = detectLang($('text') ? $('text').value : '') || 'en';
     var hindi = effective === 'hi';
     if (!hindi && row.contains(document.activeElement)) return;
     row.hidden = hindi;
