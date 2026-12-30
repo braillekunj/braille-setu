@@ -951,16 +951,62 @@
     }), 'good');
   }
 
-  /* ---------- printing: the Braille Setu Emboss tool on this computer ---------- */
+  /* ---------- printing ---------- */
   /* A browser cannot put braille bytes on a printer: a print-dialog job is a drawn page, and
-     the .brf's own structure is lost before the driver sees it. So the page hands the .brf to
-     the small tool running on the same computer, which sends the bytes to the embosser
-     unchanged. The tool answers only this site's origin, and the browser asks once, the first
-     time, whether the page may reach the local network. */
-  function printViaTool() {
-    if (!last) return;
+     the .brf's own structure is lost before the driver sees it. Two routes reach the embosser,
+     and this device says which one it uses.
+
+     With an embosser address set (a phone, or a computer without the tool): Print opens the
+     embosser's own page in a new tab, where the downloaded file is chosen and embossed. The
+     address is kept on this device and never asked for again.
+
+     With no address set (a computer running the Braille Setu Emboss tool): Print hands the
+     .brf to the tool at 127.0.0.1, which sends the bytes to the embosser unchanged. The tool
+     answers only this site's origin, and the browser asks once, the first time, whether the
+     page may reach the local network. */
+  var ADDRESS_KEY = 'bp.embosser';
+
+  function embosserAddress() {
+    try {
+      return localStorage.getItem(ADDRESS_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setEmbosserAddress(value) {
+    var a = String(value || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim();
+    try {
+      if (a) localStorage.setItem(ADDRESS_KEY, a);
+      else localStorage.removeItem(ADDRESS_KEY);
+    } catch (e) {}
+    return a;
+  }
+
+  function openEmbosserPage(address) {
+    try {
+      /* no 'noopener' in the features: with it, window.open returns null and there is no way
+         to tell a blocked popup from an opened tab. The opener is cut afterwards instead. */
+      var w = window.open('http://' + address + '/', '_blank');
+      if (w) {
+        try { w.opener = null; } catch (e) {}
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function askForAddress() {
+    status(S('printNoAddress'), 'bad');
+    var box = $('embosser-addr');
+    if (box) box.focus();
+  }
+
+  function sendToTool() {
     var tool = CFG.embossTool || {};
-    if (!tool.url || typeof fetch !== 'function') { status(S('printNoTool'), 'bad'); return; }
+    if (!tool.url || typeof fetch !== 'function') { askForAddress(); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
     var bytes;
     try {
@@ -998,8 +1044,19 @@
       }
     }).catch(function () {
       if (timer) clearTimeout(timer);
-      status(S('printNoTool'), 'bad');
+      askForAddress();
     });
+  }
+
+  function printResult() {
+    if (!last) return;
+    var address = embosserAddress();
+    if (address) {
+      if (openEmbosserPage(address)) status(S('printOpensPage'), 'good');
+      else askForAddress();
+      return;
+    }
+    sendToTool();
   }
 
   function clearAll() {
@@ -1324,7 +1381,14 @@
     /* close first, put focus back on More, then do the work: the item that was used is off
        the screen by the time the download takes over */
     if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { closeMore(true); download(); });
-    if ($('btn-print')) $('btn-print').addEventListener('click', function () { closeMore(true); printViaTool(); });
+    if ($('btn-print')) $('btn-print').addEventListener('click', function () { closeMore(true); printResult(); });
+    if ($('embosser-addr')) {
+      var addr = $('embosser-addr');
+      addr.value = embosserAddress();
+      var saveAddr = function () { addr.value = setEmbosserAddress(addr.value); };
+      addr.addEventListener('change', saveAddr);
+      addr.addEventListener('blur', saveAddr);
+    }
     if ($('btn-more')) {
       var moreWrap = $('more-wrap');
       $('btn-more').addEventListener('click', function () { if (moreOpen()) closeMore(true); else openMore(); });
