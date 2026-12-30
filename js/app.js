@@ -792,11 +792,62 @@
     window.print();
   }
 
+  /* ---------- the name the .brf arrives with ---------- */
+  /* <base>-<cells>x<lines>-<YYYY-MM-DD-HHMM>.brf, so a folder of them still says what each one
+     is and when it was made. The base is the uploaded file's own name, or the first line of the
+     text. Devanagari stays Devanagari: the name is read aloud, and a Hindi first line should
+     give a Hindi name. Only what Windows refuses comes out. */
+  function brfBase() {
+    var src = '';
+    if (lastFileBase) {
+      src = lastFileBase;
+    } else {
+      var lines = String(($('text') && $('text').value) || '').split(/\r\n|\r|\n/);
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].trim()) { src = lines[i].trim(); break; }
+      }
+      src = cut30(nameSafe(src));
+    }
+    var s = nameSafe(src);
+    return s || 'braille';
+  }
+
+  /* A name the filesystem will take: no control characters, none of \ / : * ? " < > |,
+     no run of spaces left as spaces, no dot or hyphen left hanging at either end. */
+  function nameSafe(s) {
+    return String(s || '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .replace(/[\\\/:*?"<>|]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/^[.\-]+/, '')
+      .replace(/[.\-]+$/, '');
+  }
+
+  /* About thirty characters, cut at a word boundary rather than through the middle of a word,
+     and never left holding a vowel sign without the letter it belongs to. */
+  function cut30(s) {
+    var cps = Array.from(String(s || ''));
+    if (cps.length <= 30) return String(s || '');
+    var head = cps.slice(0, 30).join('');
+    var at = head.lastIndexOf('-');
+    if (at > 0) head = head.slice(0, at);
+    while (head && /[\p{M}]/u.test(Array.from(head).pop())) head = Array.from(head).slice(0, -1).join('');
+    return head.replace(/[.\-]+$/, '');
+  }
+
+  function brfName(cols, rows) {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var stamp = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+      '-' + p(d.getHours()) + p(d.getMinutes());
+    return brfBase() + '-' + cols + 'x' + rows + '-' + stamp + '.brf';
+  }
+
   function download() {
     if (!last) return;
     var blob = new Blob([last.brf.text], { type: 'application/octet-stream' });
     var a = document.createElement('a');
-    var name = (lastFileBase || CFG.filePrefix) + '-' + last.brf.cols + 'x' + last.brf.rows + '.brf';
+    var name = brfName(last.brf.cols, last.brf.rows);
     a.href = URL.createObjectURL(blob);
     a.download = name;
     document.body.appendChild(a);
@@ -1031,18 +1082,13 @@
     }, function (err) { gradeFailed(err && err.message ? err.message : String(err)); });
   }
 
-  function gradeNote(text) {
-    var n = $('grade-note');
-    if (n) n.textContent = text;
-  }
-
   function gradeFailed(reason) {
     var sel = $('grade'), opt = gradeOption('g2');
     if (opt) opt.remove();
     if (sel) sel.value = 'g1';
     var wasG2 = grade === 'g2';
     grade = 'g1';
-    gradeNote(S('gradeFailedNote', { reason: reason }));
+    /* No note line: the status carries the whole message. */
     status(S('gradeFailedStatus'), 'bad');
     var cbs = grade2Callbacks.slice();
     grade2Callbacks = [];

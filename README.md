@@ -29,7 +29,11 @@ both languages) and used only in the wordmark and the page title.
 - Input: paste, `.txt`, or `.docx` (read in the page by unzipping the document XML with
   `DecompressionStream`; no library, no server).
 - Output: `.brf` with the chosen cells per line (default 40), lines per page (default 25),
-  a form feed between pages, and no trailing spaces. The cell count shown with the result is
+  a form feed between pages, and no trailing spaces. The file is named
+  `<base>-<cells>x<lines>-<YYYY-MM-DD-HHMM>.brf`, where the base is the uploaded file's name
+  without its extension, or the first line of the text cut at about 30 characters, cleaned of
+  what Windows refuses and with runs of spaces turned into hyphens; Devanagari is kept as it
+  is, and `braille` stands in when nothing usable is left. The cell count shown with the result is
   read back from the pages the writer produced, so it matches the `.brf` exactly. With page numbers on, the number is
   right-aligned on the last line of every page and a short page is filled with genuinely
   empty lines (no spaces, which would emboss blank cells), so the number never floats up
