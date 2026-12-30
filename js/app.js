@@ -1389,7 +1389,22 @@
     if (!m.btn || !m.menu || m.menu.hidden) return;
     m.menu.hidden = true;
     m.btn.setAttribute('aria-expanded', 'false');
+    /* the menu always opens compact: the setup panel starts collapsed again */
+    collapseSetup();
     if (returnFocus) m.btn.focus();
+  }
+  /* Embosser setup is one item in the menu that opens a second, collapsed panel, so the
+     menu never grows long. Its controls keep their own ids, so nothing else moves. */
+  function collapseSetup() {
+    var p = $('setup-panel'), b = $('btn-setup');
+    if (p) p.hidden = true;
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+  function toggleSetup() {
+    var p = $('setup-panel'), b = $('btn-setup');
+    if (!p) return;
+    p.hidden = !p.hidden;
+    if (b) b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
   }
   /* Nothing to download or print until there is a result, so the items stay disabled until
      there is one rather than sitting there doing nothing. */
@@ -1446,8 +1461,19 @@
           if (moreOpen() && !moreWrap.contains(ev.target)) closeMore(false);
         });
       }
+      if ($('btn-setup')) $('btn-setup').addEventListener('click', toggleSetup);
       document.addEventListener('keydown', function (ev) {
-        if ((ev.key === 'Escape' || ev.key === 'Esc') && moreOpen()) { ev.preventDefault(); closeMore(true); }
+        if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
+        if (!moreOpen()) return;
+        ev.preventDefault();
+        /* Escape closes one level at a time: the panel first, then the menu */
+        var panel = $('setup-panel');
+        if (panel && !panel.hidden && panel.contains(document.activeElement)) {
+          collapseSetup();
+          if ($('btn-setup')) $('btn-setup').focus();
+          return;
+        }
+        closeMore(true);
       });
     }
 

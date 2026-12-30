@@ -98,12 +98,17 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .more-menu{
   position:absolute; right:0; top:calc(100% + 8px); z-index:30;
   display:flex; flex-direction:column; gap:8px; padding:10px;
-  min-width:min(290px, calc(100vw - 40px));
+  min-width:min(340px, calc(100vw - 40px));
+  max-height:min(80vh, 640px); overflow-y:auto;
   background:var(--surface); border:1px solid var(--line-strong); border-radius:14px;
   box-shadow:0 12px 28px rgba(0,0,0,.16);
 }
 .more-menu[hidden]{display:none}
 .more-menu .btn{width:100%; text-align:center}
+.setup-panel{display:flex; flex-direction:column; gap:10px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+.setup-panel[hidden]{display:none}
+.setup-panel .setting{min-width:0}
+.setup-panel .setting select,.setup-panel .setting input[type="text"]{max-width:100%}
 .more-note{margin:2px 4px 2px; color:var(--ink-soft); font-size:.9rem; line-height:1.45}
 .views{border:0; padding:0; margin:0 0 6px}
 .views legend{font-weight:700; padding:0; margin-bottom:6px}

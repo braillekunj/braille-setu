@@ -50,6 +50,8 @@ window.STRINGS = {
 
     /* result */
     resultTitle: "Result",
+    menuBtn: "Menu",
+    setupBtn: "Embosser setup",
     moreBtn: "More",
     moreBtnAria: "More: download and print",
     brfBtnAria: "Download the braille file, .brf",
@@ -202,6 +204,8 @@ window.STRINGS = {
     btnClear: "साफ़ करें",
 
     resultTitle: "नतीजा",
+    menuBtn: "मेन्यू",
+    setupBtn: "एम्बॉसर सेटअप",
     moreBtn: "अधिक",
     moreBtnAria: "अधिक: डाउनलोड और Print",
     brfBtnAria: "ब्रेल फ़ाइल डाउनलोड कीजिए, .brf",
