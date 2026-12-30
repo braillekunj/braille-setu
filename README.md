@@ -41,6 +41,14 @@ both languages) and used only in the wordmark and the page title.
 - On screen: every cell is its own element in the accessibility tree, announced with its
   position and either its dot numbers ("डॉट 2 3 4") or its letter; the cells are also drawn
   with their dot numbers underneath for sighted checking.
+- A file settles its own language. On upload the page reads the script, sets Input language
+  to Hindi or English to match, and says which one it picked, on screen and out loud, so it
+  can be changed if the guess is wrong. It never waits on an answer.
+- A finished translation is said, not only shown: "Translated. 2929 characters, 2831 cells,
+  5 pages, Bharti Braille 2.1."
+- A long document is built a few rows at a time, with a line saying which page the cells have
+  reached, so the page never freezes while the grid fills. The `.brf` is still the whole
+  document from the first moment it is offered.
 
 ## The front of the page
 

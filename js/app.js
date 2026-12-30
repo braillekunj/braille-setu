@@ -346,11 +346,15 @@
         }
         if (cur.length) runs.push(cur);
         var scriptAt = {}, signAt = {}, digitAt = {}, srcAt = {}, unitAt = {};
+        /* one pointer per queue, never shift(): shift reindexes the whole array, and doing it
+           once per cell turns a long document into quadratic work */
+        var qp = 0;
         for (var si = 0; si < lineCells.length; si++) {
           if (lineCells[si] === '0') continue;
-          scriptAt[si] = scripts.length ? scripts.shift() : null;
-          srcAt[si] = srcs.length ? srcs.shift() : '';
-          unitAt[si] = units.length ? units.shift() : -1;
+          scriptAt[si] = qp < scripts.length ? scripts[qp] : null;
+          srcAt[si] = qp < srcs.length ? srcs[qp] : '';
+          unitAt[si] = qp < units.length ? units[qp] : -1;
+          qp++;
         }
         /* number sign, capital sign and letter sign are signs, and the cells after a
            number sign are digits, so letters mode can name them for what they are */
@@ -410,91 +414,155 @@
     return out;
   }
 
+  /* Emptying the grid also stops a page-by-page build that is still running, so a stale
+     build can never put cells back into a result that has been cleared. */
+  function clearGrid() {
+    gridRun++;
+    cellEls = [];
+    flat = [];
+    if ($('cellgrid')) $('cellgrid').innerHTML = '';
+    var el = $('build-note');
+    if (el) { el.hidden = true; el.textContent = ''; }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* The grid is written as HTML and put in one page at a time, yielding between pages. A long
+     document therefore never freezes the page: the reader can still type, the progress line
+     says how far the cells have got, and a newer translation cancels an older one. Every cell
+     is still its own element, because that is how the result is read. */
+  var gridRun = 0;
+  var cellEls = [];
+
+  var ROWS_PER_TURN = 6;
+
   function renderGrid() {
     var grid = $('cellgrid');
     if (!grid || !last) return;
+    var run = ++gridRun;
     flat = buildFlat(last.brf, last.scripts, last.srcs, last.units);
+    cellEls = new Array(flat.length);
     grid.innerHTML = '';
-    var pages = last.brf.pages;
+    /* a row is only a place in the flat list until its turn comes, so nothing is built up
+       front: the first cells appear almost at once, and no single turn of the main thread
+       builds more than a few rows */
+    var rows = [];
     var at = 0;
+    var pages = last.brf.pages;
     pages.forEach(function (page, pi) {
-      var pageBox = document.createElement('div');
-      pageBox.className = 'cellpage';
-      var h = document.createElement('p');
-      h.className = 'cellpage-title';
-      h.textContent = t('page') + ' ' + (pi + 1);
-      pageBox.appendChild(h);
       page.forEach(function (lineCells) {
-        var row = document.createElement('div');
-        row.className = 'cellrow';
-        for (var i = 0; i < lineCells.length; i++) {
-          row.appendChild(cellEl(flat[at]));
-          at++;
-        }
-        pageBox.appendChild(row);
+        rows.push({ page: pi, start: at, count: lineCells.length });
+        at += lineCells.length;
       });
-      grid.appendChild(pageBox);
     });
-    setCursor(Math.min(focusIndex, flat.length - 1), false);
+    focusIndex = Math.min(focusIndex, Math.max(0, flat.length - 1));
+    var idx = 0, box = null, boxPage = -1;
+
+    function note(done) {
+      var el = $('build-note');
+      if (!el) return;
+      if (done || !rows.length) { el.hidden = true; el.textContent = ''; return; }
+      el.hidden = false;
+      el.textContent = S('buildNote', { done: Math.max(1, boxPage + 1), total: pages.length });
+    }
+
+    function step() {
+      if (run !== gridRun) return;              /* a newer render has taken over */
+      if (idx >= rows.length) {
+        note(true);
+        setCursor(focusIndex, false);
+        announceReady();                        /* only now is the result whole */
+        return;
+      }
+      var made = 0;
+      while (idx < rows.length && made < ROWS_PER_TURN) {
+        var row = rows[idx];
+        if (!box || row.page !== boxPage) {
+          box = document.createElement('div');
+          box.className = 'cellpage';
+          var title = document.createElement('p');
+          title.className = 'cellpage-title';
+          title.textContent = t('page') + ' ' + (row.page + 1);
+          box.appendChild(title);
+          grid.appendChild(box);
+          boxPage = row.page;
+        }
+        var h = '<div class="cellrow">';
+        for (var k = 0; k < row.count; k++) h += cellHtml(flat[row.start + k], row.start + k);
+        var holder = document.createElement('div');
+        holder.innerHTML = h + '</div>';
+        var rowEl = holder.firstChild;
+        box.appendChild(rowEl);
+        var cs = rowEl.querySelectorAll('.cell');
+        for (var m = 0; m < cs.length; m++) cellEls[row.start + m] = cs[m];
+        idx++;
+        made++;
+      }
+      if (idx < rows.length) { note(false); setTimeout(step, 0); }   /* next rows, next turn */
+      else step();
+    }
+
+    if (!rows.length) { note(true); setCursor(0, false); announceReady(); return; }
+    setTimeout(step, 0);
   }
 
   /* Each cell is one plain element whose own text is what a screen reader says. The drawn
      dots are empty elements and the dot numbers are drawn by CSS from a data attribute, so
-     nothing visual ever reaches the accessibility tree and nothing is aria-hidden. */
-  function cellEl(entry) {
-    var cell = document.createElement('span');
-    cell.className = 'cell' + (entry.dots === '0' ? ' blank' : '');
-    cell.dataset.i = String(flat.indexOf(entry));
-    /* the drawing and the number strip are one presentational block, hidden from the
-       accessibility tree at the smallest possible scope, so the cell exposes exactly
-       one sentence and nothing else */
-    var vis = document.createElement('span');
-    vis.className = 'vis';
-    vis.setAttribute('aria-hidden', 'true');
-    var box = document.createElement('span');
-    box.className = 'dots';
+     nothing visual ever reaches the accessibility tree and nothing is aria-hidden that
+     carries meaning. */
+  function cellHtml(entry, index) {
+    var dots = entry.dots;
+    var h = '<span class="cell' + (dots === '0' ? ' blank' : '') + '" data-i="' + index + '">' +
+      '<span class="vis" aria-hidden="true"><span class="dots">';
     for (var d = 1; d <= 6; d++) {
-      var dot = document.createElement('span');
-      dot.className = 'dot' + (entry.dots !== '0' && entry.dots.indexOf(String(d)) >= 0 ? ' on' : '');
-      box.appendChild(dot);
+      h += '<span class="dot' + (dots !== '0' && dots.indexOf(String(d)) >= 0 ? ' on' : '') + '"></span>';
     }
-    var num = document.createElement('span');
-    num.className = 'num';
-    /* digits only: with hyphens a four-dot cell wraps inside a 20px column and the strip
-       falls out of line with the drawing. The spoken name is separate: "1, 3, 4, 6". */
-    num.textContent = entry.dots === '0' ? '\u00b7' : entry.dots;
-    vis.appendChild(box);
-    vis.appendChild(num);
-    var said = document.createElement('span');
-    said.className = 'sr-only';
-    said.textContent = cellText(entry);
-    cell.appendChild(vis);
-    cell.appendChild(said);
-    return cell;
+    h += '</span><span class="num">' + (dots === '0' ? '\u00b7' : dots) + '</span></span>' +
+      '<span class="sr-only">' + esc(cellText(entry)) + '</span></span>';
+    return h;
   }
 
   /* The keyboard extra: the container has the one tab stop, arrows move a visible cursor
      and the cell under it is announced. The cell elements themselves never change. */
+  /* Moving the cursor touches two elements, not the whole grid: on a long document a full
+     scan per arrow key is what makes reading feel stuck. */
   function setCursor(i, announce) {
     var grid = $('cellgrid');
     if (!grid || !flat.length) return;
-    var cells = grid.querySelectorAll('.cell');
-    if (!cells.length) return;
-    i = Math.max(0, Math.min(cells.length - 1, i));
-    for (var k = 0; k < cells.length; k++) {
-      if (k === i) cells[k].classList.add('cursor'); else cells[k].classList.remove('cursor');
-    }
+    if (!cellEls.length) return;
+    i = Math.max(0, Math.min(cellEls.length - 1, i));
+    var prev = cellEls[focusIndex];
+    var el = cellEls[i];
+    if (prev && prev !== el) prev.classList.remove('cursor');
+    if (el) el.classList.add('cursor');
     focusIndex = i;
     if (announce) {
-      var el = $('key-status');
-      var said = { textContent: cellLabel(flat[i]) };
-      if (el) el.textContent = said ? said.textContent : cells[i].textContent;
+      var ks = $('key-status');
+      if (ks) ks.textContent = cellLabel(flat[i]);
     }
-    var r = cells[i].getBoundingClientRect();
-    var box = grid.getBoundingClientRect();
-    if (r.left < box.left || r.right > box.right) {
-      grid.scrollLeft += (r.left - box.left) - 8;
-    }
+    scrollCursorIntoView();
+  }
+
+  /* Reading with the arrow keys must not cost a layout per keystroke: the scroll check is
+     asked for once per frame, however many keys arrive in that frame. */
+  var scrollPending = 0;
+  function scrollCursorIntoView() {
+    if (scrollPending) return;
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    scrollPending = raf(function () {
+      scrollPending = 0;
+      var grid = $('cellgrid');
+      var el = cellEls[focusIndex];
+      if (!grid || !el) return;
+      var r = el.getBoundingClientRect();
+      var box = grid.getBoundingClientRect();
+      if (r.left < box.left || r.right > box.right) {
+        grid.scrollLeft += (r.left - box.left) - 8;
+      }
+    });
   }
 
   function moveCursor(delta, announce) {
@@ -590,6 +658,17 @@
     });
   }
 
+  /* The confirmation, said rather than shown: the summary is on screen, but a reader who
+     cannot see it needs to hear that the translation finished and what came out. */
+  function announceReady() {
+    if (!last) { status(S('ready'), 'good'); return; }
+    var opts = settings();
+    var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
+    status(S('readyWith', {
+      chars: last.result.characters, cells: last.cells, pages: pagesText, tables: languageLabel(last.result)
+    }), 'good');
+  }
+
   /* A settings change brings the result into view without taking focus off the control the
      reader is using, and without pushing that control off the screen: the page scrolls as far
      towards the top of the result as the control's own position allows, and no further. */
@@ -630,7 +709,7 @@
       lastOutcome = { key: 'emptyInput', kind: 'bad' };
       status(S('emptyInput'), 'bad');
       if ($('summary')) $('summary').textContent = '';
-      if ($('cellgrid')) $('cellgrid').innerHTML = '';
+      clearGrid();
       setWarnings(null);
       setOutputShown(false);
       setActionsEnabled(false);
@@ -642,6 +721,7 @@
       ensureGrade2(function () { translate(); });
       return;
     }
+    if (text.length > 400) status(S('working'), 'good');
     var result = window.MixedBraille.translate(text, { grade: grade, lang: inputLang });
     lastAttempt = result;
     if (!result.cells) {
@@ -649,7 +729,7 @@
       status(S('nothing'), 'bad');
       /* nothing was translated, so nothing stays behind in the result card */
       if ($('summary')) $('summary').textContent = '';
-      if ($('cellgrid')) $('cellgrid').innerHTML = '';
+      clearGrid();
       setWarnings(result);
       setOutputShown(false);
       return;
@@ -667,10 +747,9 @@
     renderText();
     setOutputShown(true);
 
-    /* one word, because the summary already carries the counts and the table, and focus goes
-       to the result heading so the next thing heard is the result itself */
+    /* the confirmation comes from renderGrid, once the last page of cells is in place, so
+       the counts and the result arrive together */
     lastOutcome = { key: 'ready', kind: 'good' };
-    status(S('ready'), 'good');
     if (!opts.quiet) focusResult();
   }
 
@@ -939,6 +1018,7 @@
     setOutputShown(false);
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
     lastAttempt = null; lastOutcome = null;
+    clearGrid();
     setActionsEnabled(false);
     closeMore(false);
     setFileName('');
@@ -982,6 +1062,7 @@
     reader.onload = function () {
       $('text').value = String(reader.result || '');
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
+      settleLanguage($('text').value);
       translate();
     };
     reader.onerror = function () {
@@ -1000,6 +1081,7 @@
       }
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
+      settleLanguage(text);
       translate();
     } catch (e) {
       fileFail('file-one', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'));
@@ -1039,7 +1121,8 @@
     setWarnings(lastAttempt);
     renderGrid();
     renderText();
-    if (lastOutcome) status(S(lastOutcome.key), lastOutcome.kind);
+    if (lastOutcome && lastOutcome.key === 'ready') announceReady();
+    else if (lastOutcome) status(S(lastOutcome.key), lastOutcome.kind);
     else if (announce) status(S('langAnnounce'), 'good');
   }
 
@@ -1068,6 +1151,32 @@
       var el = $('input-lang-status');
       if (el) el.textContent = S(inputLang === 'hi' ? 'inputLangSayHi' : 'inputLangSayEn');
     }
+  }
+
+  /* A file arrives with no language on it, so the page settles the question instead of
+     leaving it on Automatic: it reads the script, sets Input language to match, and says
+     plainly which one it picked, on screen and out loud, so the reader can change it if the
+     guess is wrong. Nothing is blocked and nothing waits for an answer. */
+  /* Which language the document is mostly in. A Hindi page with a few English words is
+     Hindi; an English page with one Hindi word is English. */
+  function dominantLang(text) {
+    var dev = (String(text).match(/[\u0900-\u097F]/g) || []).length;
+    var lat = (String(text).match(/[A-Za-z]/g) || []).length;
+    if (!dev && !lat) return null;
+    return dev >= lat ? 'hi' : 'en';
+  }
+
+  function settleLanguage(text) {
+    var found = dominantLang(text);
+    if (!found) return;
+    inputMode = found;
+    if ($('input-lang')) $('input-lang').value = inputMode;
+    setBoxLang(found);
+    setTranslationLang(found, false);
+    updateGradeVisibility();
+    var msg = S(found === 'hi' ? 'langPickedHi' : 'langPickedEn');
+    if ($('input-lang-status')) $('input-lang-status').textContent = msg;
+    fileStatus(msg);
   }
 
   /* Called when text arrives: typing, paste, a file, the sample. */

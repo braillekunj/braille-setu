@@ -87,6 +87,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .result{margin-top:20px}
 .summary{font-weight:700; margin:0 0 12px}
 .result-warn{margin:0 0 12px; color:var(--bad); font-weight:600}
+.build-note{margin:0 0 12px; color:var(--ink-soft, #555); font-weight:600}
 .top-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; position:relative}
 .more-wrap{position:static}
 .more-menu{
@@ -153,7 +154,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .chip:focus{outline:3px solid var(--accent); outline-offset:2px}
 
 /* the cell grid: one focusable element per cell */
-.cellpage{margin-bottom:14px}
+/* A long document puts thousands of cells in the grid. A page that is scrolled out of view
+   is not laid out, so opening a five-page result costs one page of work, not five, and the
+   cells stay in the accessibility tree. */
+.cellpage{margin-bottom:14px; content-visibility:auto; contain-intrinsic-size:auto 620px}
 .cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
 .cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
 .cell{position:relative; display:flex; flex-direction:column; align-items:center;
