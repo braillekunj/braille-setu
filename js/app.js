@@ -797,6 +797,80 @@
      is and when it was made. The base is the uploaded file's own name, or the first line of the
      text. Devanagari stays Devanagari: the name is read aloud, and a Hindi first line should
      give a Hindi name. Only what Windows refuses comes out. */
+  /* ---------- the base name in Latin letters ---------- */
+  /* A braille display shows file names in eight-dot computer braille, which is a one-to-one
+     map onto ASCII. Devanagari has no computer braille, so a Hindi name cannot be read on the
+     device or typed to jump to the file. The name is therefore transliterated: consonants with
+     their inherent a (dropped at the end of a word), matras as vowel letters, anusvara and
+     chandrabindu as n, visarga as h, the nukta forms as their usual Latin, danda and the rest
+     of the punctuation dropped. A name he can read and type is the whole point, so this is a
+     plain scheme, not a scholarly one. */
+  var DEV_CONSONANT = {
+    "\u0915": "k", "\u0916": "kh", "\u0917": "g", "\u0918": "gh", "\u0919": "ng",
+    "\u091a": "ch", "\u091b": "chh", "\u091c": "j", "\u091d": "jh", "\u091e": "ny",
+    "\u091f": "t", "\u0920": "th", "\u0921": "d", "\u0922": "dh", "\u0923": "n",
+    "\u0924": "t", "\u0925": "th", "\u0926": "d", "\u0927": "dh", "\u0928": "n",
+    "\u092a": "p", "\u092b": "ph", "\u092c": "b", "\u092d": "bh", "\u092e": "m",
+    "\u092f": "y", "\u0930": "r", "\u0932": "l", "\u0935": "v",
+    "\u0936": "sh", "\u0937": "sh", "\u0938": "s", "\u0939": "h", "\u0933": "l"
+  };
+  var DEV_NUKTA = { "\u0915": "q", "\u0916": "kh", "\u0917": "g", "\u091c": "z", "\u0921": "r", "\u0922": "rh", "\u092b": "f", "\u092f": "y" };
+  var DEV_VOWEL = {
+    "\u0905": "a", "\u0906": "aa", "\u0907": "i", "\u0908": "i", "\u0909": "u", "\u090a": "u",
+    "\u090b": "ri", "\u0960": "ri", "\u090c": "li", "\u0961": "li",
+    "\u090f": "e", "\u0910": "ai", "\u0913": "o", "\u0914": "au",
+    "\u090d": "e", "\u090e": "e", "\u0911": "o", "\u0912": "o", "\u0950": "om"
+  };
+  var DEV_MATRA = {
+    "\u093e": "aa", "\u093f": "i", "\u0940": "i", "\u0941": "u", "\u0942": "u",
+    "\u0943": "ri", "\u0944": "ri", "\u0945": "e", "\u0946": "e", "\u0947": "e",
+    "\u0948": "ai", "\u0949": "o", "\u094a": "o", "\u094b": "o", "\u094c": "au"
+  };
+  var DEV_SIGN = { "\u0902": "n", "\u0901": "n", "\u0903": "h" };
+  var DEV_DIGIT = { "\u0966": "0", "\u0967": "1", "\u0968": "2", "\u0969": "3", "\u096a": "4", "\u096b": "5", "\u096c": "6", "\u096d": "7", "\u096e": "8", "\u096f": "9" };
+  var DEV_DROP = { "\u094d": "", "\u0964": "", "\u0965": "", "\u0970": "", "\u093d": "", "\u093c": "",
+    "\u0951": "", "\u0952": "", "\u0953": "", "\u0954": "", "\u200c": "", "\u200d": "" };
+
+  function devLetter(c) {
+    return !!(DEV_CONSONANT[c] || DEV_VOWEL[c] || DEV_MATRA[c] || DEV_SIGN[c] || DEV_DIGIT[c] || c === "\u093c" || c === "\u094d");
+  }
+
+  function latinise(text) {
+    var ch = Array.from(String(text || ""));
+    var out = "";
+    var i = 0;
+    while (i < ch.length) {
+      var c = ch[i];
+      var hasNukta = DEV_CONSONANT[c] && ch[i + 1] === "\u093c";
+      if (DEV_CONSONANT[c]) {
+        var lat = hasNukta ? (DEV_NUKTA[c] || DEV_CONSONANT[c]) : DEV_CONSONANT[c];
+        var j = i + (hasNukta ? 2 : 1);
+        var nx = ch[j];
+        if (nx !== undefined && DEV_MATRA[nx] !== undefined) { out += lat + DEV_MATRA[nx]; i = j + 1; continue; }
+        if (nx === "\u094d") { out += lat; i = j + 1; continue; }
+        /* the inherent a, unless the word ends on this consonant */
+        var wordEnds = (nx === undefined) || !devLetter(nx);
+        out += lat + (wordEnds ? "" : "a");
+        i = j;
+        continue;
+      }
+      if (DEV_VOWEL[c] !== undefined) { out += DEV_VOWEL[c]; i++; continue; }
+      if (DEV_MATRA[c] !== undefined) { out += DEV_MATRA[c]; i++; continue; }
+      if (DEV_SIGN[c] !== undefined) { out += DEV_SIGN[c]; i++; continue; }
+      if (DEV_DIGIT[c] !== undefined) { out += DEV_DIGIT[c]; i++; continue; }
+      if (DEV_DROP[c] !== undefined) { i++; continue; }
+      if (/\s/.test(c)) { out += " "; i++; continue; }
+      if (/[A-Za-z0-9]/.test(c)) { out += c; i++; continue; }
+      i++;   /* anything else has no sensible Latin form: drop it */
+    }
+    return out;
+  }
+
+  /* Latin stays exactly as it is: only a name carrying Devanagari is transliterated. */
+  function latinBase(s) {
+    return /[\u0900-\u097f]/.test(String(s || "")) ? latinise(s) : String(s || "");
+  }
+
   function brfBase() {
     var src = '';
     if (lastFileBase) {
@@ -806,9 +880,9 @@
       for (var i = 0; i < lines.length; i++) {
         if (lines[i].trim()) { src = lines[i].trim(); break; }
       }
-      src = cut30(nameSafe(src));
+      src = cut30(nameSafe(latinBase(src)));
     }
-    var s = nameSafe(src);
+    var s = nameSafe(latinBase(src));
     return s || 'braille';
   }
 
