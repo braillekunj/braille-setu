@@ -41,6 +41,13 @@ both languages) and used only in the wordmark and the page title.
 - On screen: every cell is its own element in the accessibility tree, announced with its
   position and either its dot numbers ("डॉट 2 3 4") or its letter; the cells are also drawn
   with their dot numbers underneath for sighted checking.
+- The language and the grade are settled before Translate, in that order: language first
+  (Automatic, Hindi, English), then English grade. Hindi has no contracted form, so the
+  grade is not offered there at all and the place where it would be says so; under
+  Automatic the row follows the script of the text, so it is never present and ignored.
+- Print asks how many copies. The tool prints that many of the same file and says which
+  copy it is on. The copies field is not shown when an embosser address is saved, because
+  the embosser's own page asks for copies on that route.
 - A file settles its own language. On upload the page reads the script, sets Input language
   to Hindi or English to match, and says which one it picked, on screen and out loud, so it
   can be changed if the guess is wrong. It never waits on an answer.

@@ -974,6 +974,27 @@
     }
   }
 
+  var COPIES_KEY = 'bp.copies';
+  /* how many copies the page asks the tool for. One is the normal case, and the number is
+     kept between visits so a reader who prints three copies twice does not retype it. */
+  function copiesValue() {
+    var el = $('copies');
+    var n = el ? parseInt(String(el.value), 10) : 1;
+    if (!(n >= 1)) n = 1;
+    if (n > 50) n = 50;
+    return n;
+  }
+  function rememberCopies(n) {
+    try { sessionStorage.setItem(COPIES_KEY, String(n)); } catch (e) {}
+  }
+  /* The phone route chooses copies on the embosser's own page, so the field is not shown
+     when an address is saved: a field that does nothing is worse than no field. */
+  function updateCopiesVisibility() {
+    var row = $('copies-row');
+    if (!row) return;
+    row.hidden = !!embosserAddress();
+  }
+
   function setEmbosserAddress(value) {
     var a = String(value || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim();
     try {
@@ -1020,7 +1041,9 @@
     } catch (e) {
       ctl = null;
     }
-    fetch(tool.url + '?name=' + encodeURIComponent(name), {
+    var copies = copiesValue();
+    rememberCopies(copies);
+    fetch(tool.url + '?name=' + encodeURIComponent(name) + '&copies=' + copies, {
       method: 'POST',
       mode: 'cors',
       headers: { 'Content-Type': 'text/plain' },
@@ -1032,7 +1055,8 @@
       if (timer) clearTimeout(timer);
       if (j && j.ok) {
         var pages = j.pages === 1 ? S('onePage') : S('manyPages', { n: j.pages });
-        status(S('printed', { pages: pages }), 'good');
+        var made = (j.copies && j.copies > 1) ? j.copies : copies;
+        status(made > 1 ? S('printedCopies', { copies: made, pages: pages }) : S('printed', { pages: pages }), 'good');
       } else {
         status(S('printToolFailed'), 'bad');
       }
@@ -1228,6 +1252,7 @@
     if (found && found !== contentLang) setBoxLang(found);
     var want = inputMode === 'auto' ? (found || inputLang) : inputMode;
     if (want !== inputLang) setTranslationLang(want, !!announce && inputMode === 'auto');
+    updateGradeVisibility();
   }
 
   function setMode(next) {
@@ -1252,8 +1277,17 @@
      itself is kept as it was, so switching back restores it. */
   function updateGradeVisibility() {
     var row = $('grade-row');
+    var note = $('grade-note');
     if (!row) return;
-    row.hidden = inputMode === 'hi';
+    /* The language that will actually be translated: a pinned one, or what the text is in
+       when the choice is Automatic. Hindi has no contracted form, so Grade 2 is not offered
+       there at all, and the place where it would be says so. */
+    var effective = inputMode;
+    if (effective === 'auto') effective = detectLang($('text') ? $('text').value : '') || inputLang;
+    var hindi = effective === 'hi';
+    if (!hindi && row.contains(document.activeElement)) return;
+    row.hidden = hindi;
+    if (note) note.hidden = !hindi;
   }
 
   function setGrade(next, announce) {
@@ -1364,6 +1398,7 @@
       var b = $(id);
       if (b) b.disabled = !on;
     });
+    if ($('copies')) $('copies').disabled = !on;
   }
 
   function wire() {
@@ -1381,10 +1416,21 @@
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
-      var saveAddr = function () { addr.value = setEmbosserAddress(addr.value); };
+      var saveAddr = function () { addr.value = setEmbosserAddress(addr.value); updateCopiesVisibility(); };
       addr.addEventListener('change', saveAddr);
       addr.addEventListener('blur', saveAddr);
     }
+    if ($('copies')) {
+      var savedCopies = 1;
+      try { savedCopies = parseInt(sessionStorage.getItem(COPIES_KEY) || '1', 10) || 1; } catch (e) {}
+      $('copies').value = String(savedCopies > 0 && savedCopies <= 50 ? savedCopies : 1);
+      $('copies').addEventListener('change', function () {
+        var n = copiesValue();
+        $('copies').value = String(n);
+        rememberCopies(n);
+      });
+    }
+    updateCopiesVisibility();
     if ($('btn-more')) {
       var moreWrap = $('more-wrap');
       $('btn-more').addEventListener('click', function () { if (moreOpen()) closeMore(true); else openMore(); });
