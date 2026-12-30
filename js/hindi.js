@@ -39,10 +39,12 @@
   function isVowel(c){ return /^[\u0904-\u0914\u0960-\u0961\u0972-\u0977]$/.test(c); }
   function cells(str){ return str.indexOf(" ") < 0 ? [str] : str.split(" "); }
   function translate(text) {
-    var out = [], src = [], i = 0, n = text.length, prev = "", inNumber = false, warn = [];
+    var out = [], src = [], brk = [], i = 0, n = text.length, prev = "", inNumber = false, warn = [];
     /* Every cell carries the characters it came from: a conjunct carries all its letters, a
-       halant or nukta or number sign carries nothing and is named by the page instead. */
-    function add(cell, s) { out.push(cell); src.push(s || ""); }
+       halant or nukta or number sign carries nothing and is named by the page instead.
+       brk[i] true means a braille line may start at cell i: the dash may begin a line, so a
+       word after a dash is never split to fill one. */
+    function add(cell, s) { out.push(cell); src.push(s || ""); brk.push(false); }
     function addAll(list, s) { for (var q = 0; q < list.length; q++) add(list[q], s); }
     while (i < n) {
       var c = text[i], nx = text[i+1], nx2 = text[i+2];
@@ -107,6 +109,15 @@
         addAll(cells(c === "-" ? "36" : (c === "^" ? "45" : "4 16")), c);
         prev = c; i++; continue;
       }
+      /* NIEPVD, Standard Bharati Braille Codes (4 January 2025), rule 11: the dash is dots
+         36, 36 with no space before or after it, and it may begin a braille line. So it is
+         written as two cells that open a new unit, and the word after it travels with it. */
+      if (c === "\u2014" || c === "\u2013") {
+        add("36", c);
+        brk[brk.length - 1] = true;
+        add("36", c);
+        prev = c; inNumber = false; i++; continue;
+      }
       // 5. everything else
       inNumber = false;
       if (c === " " || c === "\n" || c === "\t") { add("0", c); prev = " "; i++; continue; }
@@ -134,7 +145,7 @@
       }
       prev = c; i++;
     }
-    return { cells: out, src: src, warnings: warn };
+    return { cells: out, src: src, breaks: brk, warnings: warn };
   }
   var UNI = function(dots){ var m = 0; for (var k=0;k<dots.length;k++) m |= 1 << (parseInt(dots[k],10)-1); return String.fromCharCode(0x2800 + m); };
   var BRF = {"0":" ","1":"A","2":"1","12":"B","3":"'","13":"K","23":"2","123":"L","4":"@","14":"C","24":"I","124":"F","34":"/","134":"M","234":"S","1234":"P","5":"\"","15":"E","25":"3","125":"H","35":"9","135":"O","235":"6","1235":"R","45":"^","145":"D","245":"J","1245":"G","345":">","1345":"N","2345":"T","12345":"Q","6":",","16":"*","26":"5","126":"<","36":"-","136":"U","236":"8","1236":"V","46":".","146":"%","246":"[","1246":"$","346":"+","1346":"X","2346":"!","12346":"&","56":";","156":":","256":"4","1256":"\\","356":"0","1356":"Z","2356":"7","12356":"(","456":"_","1456":"?","2456":"W","12456":"]","3456":"#","13456":"Y","23456":")","123456":"="};

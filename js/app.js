@@ -228,7 +228,7 @@
   function relayoutResult() {
     if (!last) return;
     var opts = settings();
-    last.brf = window.BRF.build(last.result.lines, opts);
+    last.brf = window.BRF.build(last.result.lines, opts, last.result.breaks);
     last.cells = writtenCells(last.brf);
     renderSummary();
     renderGrid();
@@ -735,7 +735,7 @@
       return;
     }
     var opts = settings();
-    var brf = window.BRF.build(result.lines, opts);
+    var brf = window.BRF.build(result.lines, opts, result.breaks);
     last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result, 'srcs'), units: srcQueue(result, 'units') };
     setActionsEnabled(true);
     focusIndex = 0;

@@ -44,6 +44,10 @@ both languages) and used only in the wordmark and the page title.
 - A file settles its own language. On upload the page reads the script, sets Input language
   to Hindi or English to match, and says which one it picked, on screen and out loud, so it
   can be changed if the guess is wrong. It never waits on an answer.
+- A Hindi dash takes no space on either side, as NIEPVD's Standard Bharati Braille Codes
+  (4 January 2025, rule 11) says: an em dash or en dash is written as dots 36, 36 with the
+  space cells around it dropped, and it may open a braille line so the word after it stays
+  whole. English runs keep print spacing, which is what UEB rule 7.2.1 asks for.
 - A finished translation is said, not only shown: "Translated. 2929 characters, 2831 cells,
   5 pages, Bharti Braille 2.1."
 - A long document is built a few rows at a time, with a line saying which page the cells have

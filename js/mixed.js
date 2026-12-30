@@ -127,7 +127,7 @@
   }
 
   function translateLine(line, warnings, tables, grade, scripts, srcs, units, pageLang) {
-    var out = [], i = 0, n = line.length;
+    var out = [], breaks = [], i = 0, n = line.length, skipSpace = false;
     var g2 = grade === "g2" ? englishGrade2() : null;
     if (g2 && !/[\u0900-\u097F]/.test(line) && !hasUntranslatable(line)) {
       var whole = grade2Run(line, g2);
@@ -136,8 +136,9 @@
         scripts.push(c === "0" ? null : "en");
         srcs.push(c === "0" ? "" : (whole.src[ci] || ""));
         units.push(c === "0" ? -1 : ((whole.unit && whole.unit[ci] >= 0) ? whole.unit[ci] : -1));
+        breaks.push(false);
       });
-      return whole.cells;
+      return { cells: whole.cells, breaks: breaks };
     }
     /* a line that is Hindi carries Hindi punctuation, even if it opens with a bracket.
        A line of nothing but digits and marks in a Hindi document is Hindi too. */
@@ -147,7 +148,11 @@
     else lastKind = "en";
     while (i < n) {
       var ch = line[i];
-      if (isSpace(ch)) { out.push("0"); scripts.push(null); srcs.push(""); units.push(-1); i++; continue; }
+      if (isSpace(ch)) {
+        /* a space right after a Hindi dash is not written: rule 11 */
+        if (skipSpace) { skipSpace = false; i++; continue; }
+        out.push("0"); scripts.push(null); srcs.push(""); units.push(-1); breaks.push(false); i++; continue;
+      }
       var kind = kindOf(ch, lastKind);
       if (kind === "other") {
         /* one whole character, not half of a surrogate pair: the page describes it later */
@@ -171,10 +176,19 @@
       (res.warnings || []).forEach(function (w) { warnings.push(w); });
       var runUnits = unitsFor(run, res, runUnit);
       runUnit = runUnits.last;
+      /* a Hindi dash takes no space on either side: the space already written before it comes
+         back out, and the one after it is skipped (rule 11, NIEPVD) */
+      if (kind === "hi" && /^[\u2013\u2014]+$/.test(run)) {
+        if (out.length && out[out.length - 1] === "0") {
+          out.pop(); scripts.pop(); srcs.pop(); units.pop(); breaks.pop();
+        }
+        skipSpace = true;
+      }
       for (var ci = 0; ci < res.cells.length; ci++) {
         scripts.push(res.cells[ci] === "0" ? null : kind);
         srcs.push(res.cells[ci] === "0" ? "" : ((res.src && res.src[ci]) || ""));
         units.push(res.cells[ci] === "0" ? -1 : runUnits.list[ci]);
+        breaks.push(res.cells[ci] === "0" ? false : !!((res.breaks && res.breaks[ci])));
       }
       out = out.concat(res.cells);
       var tag = kind === "hi" ? "hi" : (g2 ? "en2" : "en");
@@ -182,7 +196,7 @@
       lastKind = kind;
       i = j;
     }
-    return out;
+    return { cells: out, breaks: breaks };
   }
 
   /* Returns one entry per source line, each an array of dot strings. */
@@ -202,10 +216,11 @@
     }
     var src = normalise(text, opts.lang);
     var lines = src.split("\n");
-    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [], srcLines = [], unitLines = [];
+    var warnings = [], tables = [], out = [], cells = 0, blankRun = 0, scriptLines = [], srcLines = [], unitLines = [], breakLines = [];
     for (var i = 0; i < lines.length; i++) {
       var lineScripts = [], lineSrcs = [], lineUnits = [];
-      var cellsForLine = translateLine(lines[i], warnings, tables, grade, lineScripts, lineSrcs, lineUnits, opts.lang);
+      var resForLine = translateLine(lines[i], warnings, tables, grade, lineScripts, lineSrcs, lineUnits, opts.lang);
+      var cellsForLine = resForLine.cells;
       if (!cellsForLine.length) {
         /* keep a single blank line between paragraphs, not a column of them */
         blankRun++;
@@ -215,15 +230,17 @@
       scriptLines.push(lineScripts);
       srcLines.push(lineSrcs);
       unitLines.push(lineUnits);
+      breakLines.push(resForLine.breaks || []);
       cells += cellsForLine.length;
     }
     /* trailing blank line adds nothing */
-    while (out.length && out[out.length - 1].length === 0) { out.pop(); scriptLines.pop(); srcLines.pop(); unitLines.pop(); }
+    while (out.length && out[out.length - 1].length === 0) { out.pop(); scriptLines.pop(); srcLines.pop(); unitLines.pop(); breakLines.pop(); }
     return {
       lines: out,
       scripts: scriptLines,
       srcs: srcLines,
       units: unitLines,
+      breaks: breakLines,
       cells: cells,
       characters: charCount,
       warnings: warnings,

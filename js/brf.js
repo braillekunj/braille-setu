@@ -25,8 +25,10 @@
   function charFor(dots) { return dots === "0" ? " " : (MAP[dots] || "?"); }
   function lineText(cells) { var s = ""; for (var i = 0; i < cells.length; i++) s += charFor(cells[i]); return s; }
 
-  /* greedy word wrap: a word is a run of cells between blank cells */
-  function wrapLine(cells, cols) {
+  /* Greedy word wrap: a word is a run of cells between blank cells. A cell marked in
+     `breaks` may start a line even with no blank cell before it, which is how a braille dash
+     opens a line and keeps the word after it whole (Bharati Braille rule 11). */
+  function wrapLine(cells, cols, breaks) {
     var lines = [], cur = [], word = [], gap = 0;
     function flushWord() {
       if (!word.length) return;
@@ -47,8 +49,9 @@
       gap = 0;
     }
     for (var i = 0; i < cells.length; i++) {
-      if (cells[i] === "0") { flushWord(); gap++; }
-      else word.push(cells[i]);
+      if (cells[i] === "0") { flushWord(); gap++; continue; }
+      if (breaks && breaks[i] && word.length) { flushWord(); gap = 0; }
+      word.push(cells[i]);
     }
     flushWord();
     if (cur.length) lines.push(cur);
@@ -63,14 +66,14 @@
   }
 
   /* blocks: array of cell arrays, one per source line. */
-  function build(blocks, opts) {
+  function build(blocks, opts, breaks) {
     opts = opts || {};
     var cols = Math.max(10, Math.min(100, opts.cols || 40));
     var rows = Math.max(4, Math.min(60, opts.rows || 25));
     var numbered = opts.pageNumbers !== false;
     var lines = [], i, k;
     for (i = 0; i < blocks.length; i++) {
-      var wrapped = wrapLine(blocks[i] || [], cols);
+      var wrapped = wrapLine(blocks[i] || [], cols, breaks && breaks[i]);
       for (k = 0; k < wrapped.length; k++) lines.push(wrapped[k]);
     }
     if (!lines.length) lines.push([]);
