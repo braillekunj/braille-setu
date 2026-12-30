@@ -98,6 +98,11 @@ No build step. Serve the folder as static files.
   (about 483 KB) once, in 100–150 ms; after that it is cached.
 - Cell count checked against the `.brf` for an English paragraph: Grade 1 claimed 136, the
   file held 136; Grade 2 claimed 79, the file held 79.
+- The `.brf` characters are North American Braille ASCII, compared character for character
+  against liblouis 3.40.0 writing the same text through `en-us-brf.dis`: English with digits,
+  a percent sign and punctuation 176/176 identical; Hindi with digits and the long-u vowel
+  sign 58/58 identical, at 20 cells and at 40 x 25. All 63 six-dot patterns are in the table
+  and each maps to its own printable ASCII character.
 - Character count equals the length of the text in the box, newlines and trailing spaces
   included: single word 7/7, line ending in a newline 8/8, trailing space 8/8, two lines
   25/25, mixed paragraph 67/67, the sample 69/69.
