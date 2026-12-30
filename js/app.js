@@ -198,9 +198,7 @@
      numbers are on. */
   function updateSettingsNotes() {
     var disp = displayPreset(pageSize);
-    if ($('pagesize-help')) $('pagesize-help').hidden = !disp;
     var on = !!($('pagenums') && $('pagenums').checked);
-    if ($('page-num-note')) $('page-num-note').hidden = !on;
   }
 
   function applyPageSize(id, relayout) {
@@ -1169,8 +1167,6 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
     var aria = document.querySelectorAll('[data-t-aria]');
     for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
-    var langStatus = $('input-lang-status');
-    if (langStatus) langStatus.textContent = '';
     var grid = $('cellgrid');
     if (grid) grid.setAttribute('aria-label', S('cellGridLabel'));
 
@@ -1212,12 +1208,8 @@
     if ($('text')) $('text').setAttribute('lang', l);
   }
 
-  function setTranslationLang(l, announce) {
+  function setTranslationLang(l) {
     inputLang = l === 'hi' ? 'hi' : 'en';
-    if (announce) {
-      var el = $('input-lang-status');
-      if (el) el.textContent = S(inputLang === 'hi' ? 'inputLangSayHi' : 'inputLangSayEn');
-    }
   }
 
   /* A file arrives with no language on it, so the page settles the question instead of
@@ -1239,11 +1231,8 @@
     inputMode = found;
     if ($('input-lang')) $('input-lang').value = inputMode;
     setBoxLang(found);
-    setTranslationLang(found, false);
+    setTranslationLang(found);
     updateGradeVisibility();
-    var msg = S(found === 'hi' ? 'langPickedHi' : 'langPickedEn');
-    if ($('input-lang-status')) $('input-lang-status').textContent = msg;
-    fileStatus(msg);
   }
 
   /* Called when text arrives: typing, paste, a file, the sample. */
@@ -1251,7 +1240,7 @@
     var found = detectLang($('text') ? $('text').value : '');
     if (found && found !== contentLang) setBoxLang(found);
     var want = inputMode === 'auto' ? (found || inputLang) : inputMode;
-    if (want !== inputLang) setTranslationLang(want, !!announce && inputMode === 'auto');
+    if (want !== inputLang) setTranslationLang(want);
     updateGradeVisibility();
   }
 
@@ -1277,17 +1266,15 @@
      itself is kept as it was, so switching back restores it. */
   function updateGradeVisibility() {
     var row = $('grade-row');
-    var note = $('grade-note');
     if (!row) return;
     /* The language that will actually be translated: a pinned one, or what the text is in
-       when the choice is Automatic. Hindi has no contracted form, so Grade 2 is not offered
-       there at all, and the place where it would be says so. */
+       when the choice is Automatic. The grade is for English only, so for Hindi the row is
+       simply not there. */
     var effective = inputMode;
     if (effective === 'auto') effective = detectLang($('text') ? $('text').value : '') || inputLang;
     var hindi = effective === 'hi';
     if (!hindi && row.contains(document.activeElement)) return;
     row.hidden = hindi;
-    if (note) note.hidden = !hindi;
   }
 
   function setGrade(next, announce) {
@@ -1474,9 +1461,7 @@
     if ($('input-lang')) $('input-lang').addEventListener('change', function () {
       inputMode = this.value === 'hi' || this.value === 'en' ? this.value : 'auto';
       try { sessionStorage.setItem('bp.inputmode', inputMode); } catch (e) {}
-      var said = $('input-lang-status');
-      if (said) said.textContent = '';
-      if (inputMode !== 'auto') setTranslationLang(inputMode, false);
+      if (inputMode !== 'auto') setTranslationLang(inputMode);
       else applyDetection(false);
       updateGradeVisibility();
       if (last) translate({ quiet: true });

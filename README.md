@@ -42,9 +42,9 @@ both languages) and used only in the wordmark and the page title.
   position and either its dot numbers ("डॉट 2 3 4") or its letter; the cells are also drawn
   with their dot numbers underneath for sighted checking.
 - The language and the grade are settled before Translate, in that order: language first
-  (Automatic, Hindi, English), then English grade. Hindi has no contracted form, so the
-  grade is not offered there at all and the place where it would be says so; under
-  Automatic the row follows the script of the text, so it is never present and ignored.
+  (Automatic, Hindi, English), then English grade. For Hindi the grade row is not there
+  at all; under Automatic it follows the script of the text, so it is never present and
+  ignored.
 - Print asks how many copies. The tool prints that many of the same file and says which
   copy it is on. The copies field is not shown when an embosser address is saved, because
   the embosser's own page asks for copies on that route.
