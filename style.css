@@ -109,6 +109,9 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .setup-panel[hidden]{display:none}
 .setup-panel .setting{min-width:0}
 .setup-panel .setting select,.setup-panel .setting input[type="text"]{max-width:100%}
+.print-step{display:flex; flex-direction:column; gap:8px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+.print-step[hidden]{display:none}
+.print-info{margin:0; font-weight:700}
 .more-note{margin:2px 4px 2px; color:var(--ink-soft); font-size:.9rem; line-height:1.45}
 .views{border:0; padding:0; margin:0 0 6px}
 .views legend{font-weight:700; padding:0; margin-bottom:6px}

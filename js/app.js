@@ -162,7 +162,14 @@
       if (!(cols >= 10 && cols <= 100)) cols = CFG.defaults.cols;
       if (!(rows >= 4 && rows <= 60)) rows = CFG.defaults.rows;
     }
-    return { cols: cols, rows: rows, pageNumbers: !!($('pagenums') && $('pagenums').checked) };
+    var topMargin = parseInt(($('topmargin') || {}).value, 10);
+    var leftMargin = parseInt(($('leftmargin') || {}).value, 10);
+    if (!(topMargin >= 0 && topMargin <= 20)) topMargin = 0;
+    if (!(leftMargin >= 0 && leftMargin <= 20)) leftMargin = 0;
+    if (leftMargin > cols - 5) leftMargin = Math.max(0, cols - 5);
+    if (topMargin > rows - 2) topMargin = Math.max(0, rows - 2);
+    return { cols: cols, rows: rows, pageNumbers: !!($('pagenums') && $('pagenums').checked),
+             topMargin: topMargin, leftMargin: leftMargin };
   }
 
   /* The page-size list: display widths first, labelled by cells only, then the confirmed
@@ -1376,11 +1383,36 @@
     for (var i = 0; i < items.length; i++) if (!items[i].disabled) return items[i];
     return items[0] || null;
   }
+  /* While the menu is open the rest of the page is inert: out of the reading order and out of
+     the Tab order, so a screen reader hears the menu's own items and nothing else. Closing it
+     puts the page back exactly as it was. */
+  var INERT_IDS = ['main', 'brand', 'lang-nav', 'skip', 'foot'];
+  function setPageInert(on) {
+    INERT_IDS.forEach(function (id) {
+      var el = $(id) || document.querySelector('.' + id);
+      if (!el) return;
+      if (on) el.setAttribute('inert', '');
+      else el.removeAttribute('inert');
+    });
+  }
+  function menuFocusables() {
+    var m = moreParts();
+    if (!m.menu) return [];
+    var list = m.menu.querySelectorAll('button,input,select,textarea,a[href]');
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.disabled || el.closest('[hidden]')) continue;
+      out.push(el);
+    }
+    return out;
+  }
   function openMore() {
     var m = moreParts();
     if (!m.btn || !m.menu) return;
     m.menu.hidden = false;
     m.btn.setAttribute('aria-expanded', 'true');
+    setPageInert(true);
     var first = moreFirst();
     if (first) first.focus();
   }
@@ -1389,12 +1421,34 @@
     if (!m.btn || !m.menu || m.menu.hidden) return;
     m.menu.hidden = true;
     m.btn.setAttribute('aria-expanded', 'false');
+    setPageInert(false);
     /* the menu always opens compact: the setup panel starts collapsed again */
     collapseSetup();
+    closePrintStep();
     if (returnFocus) m.btn.focus();
   }
   /* Embosser setup is one item in the menu that opens a second, collapsed panel, so the
      menu never grows long. Its controls keep their own ids, so nothing else moves. */
+  /* Print asks before it sends: the page count first, then the copies, then the Print that
+     actually sends. The stage line says sending, then sent or failed. */
+  function openPrintStep() {
+    if (!last) return;
+    var step = $('print-step');
+    if (!step) return;
+    var pages = last.brf.pageCount;
+    if ($('print-info')) $('print-info').textContent = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
+    step.hidden = false;
+    updateCopiesVisibility();
+    if ($('copies')) $('copies').focus();
+  }
+  function closePrintStep() {
+    var step = $('print-step');
+    if (step) step.hidden = true;
+  }
+  function printStepOpen() {
+    var step = $('print-step');
+    return !!(step && !step.hidden);
+  }
   function collapseSetup() {
     var p = $('setup-panel'), b = $('btn-setup');
     if (p) p.hidden = true;
@@ -1409,7 +1463,7 @@
   /* Nothing to download or print until there is a result, so the items stay disabled until
      there is one rather than sitting there doing nothing. */
   function setActionsEnabled(on) {
-    ['btn-brf', 'btn-print'].forEach(function (id) {
+    ['btn-brf', 'btn-print', 'btn-send'].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = !on;
     });
@@ -1427,7 +1481,6 @@
     /* close first, put focus back on More, then do the work: the item that was used is off
        the screen by the time the download takes over */
     if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { closeMore(true); download(); });
-    if ($('btn-print')) $('btn-print').addEventListener('click', function () { closeMore(true); printResult(); });
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
@@ -1462,11 +1515,28 @@
         });
       }
       if ($('btn-setup')) $('btn-setup').addEventListener('click', toggleSetup);
+      if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
+      if ($('btn-send')) $('btn-send').addEventListener('click', function () { closeMore(true); printResult(); });
       document.addEventListener('keydown', function (ev) {
-        if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
         if (!moreOpen()) return;
+        if (ev.key === 'Tab') {
+          /* focus stays inside the menu while it is open */
+          var list = menuFocusables();
+          if (!list.length) return;
+          var first = list[0], lastEl = list[list.length - 1];
+          if (!moreWrap.contains(document.activeElement)) { ev.preventDefault(); first.focus(); return; }
+          if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); lastEl.focus(); }
+          else if (!ev.shiftKey && document.activeElement === lastEl) { ev.preventDefault(); first.focus(); }
+          return;
+        }
+        if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
         ev.preventDefault();
-        /* Escape closes one level at a time: the panel first, then the menu */
+        /* Escape closes one level at a time: the print step, then the panel, then the menu */
+        if (printStepOpen() && $('print-step').contains(document.activeElement)) {
+          closePrintStep();
+          if ($('btn-print')) $('btn-print').focus();
+          return;
+        }
         var panel = $('setup-panel');
         if (panel && !panel.hidden && panel.contains(document.activeElement)) {
           collapseSetup();
@@ -1513,7 +1583,7 @@
     });
     if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
 
-    ['cols', 'rows', 'pagenums'].forEach(function (id) {
+    ['cols', 'rows', 'pagenums', 'topmargin', 'leftmargin'].forEach(function (id) {
       $(id).addEventListener('change', function () {
         if (id === 'pagenums') updateSettingsNotes();
         status('');

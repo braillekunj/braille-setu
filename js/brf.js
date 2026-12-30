@@ -71,14 +71,23 @@
     var cols = Math.max(10, Math.min(100, opts.cols || 40));
     var rows = Math.max(4, Math.min(60, opts.rows || 25));
     var numbered = opts.pageNumbers !== false;
+    /* Margins are carried in the file itself: a top margin is blank lines at the top of
+       every page, a left margin is blank cells before every line. The cells per line stay the
+       usable width, so a 40-cell page with a 4-cell left margin wraps at 36 and the text never
+       runs past the right edge. */
+    var topMargin = Math.max(0, Math.min(rows - 2, parseInt(opts.topMargin, 10) || 0));
+    var leftMargin = Math.max(0, Math.min(cols - 5, parseInt(opts.leftMargin, 10) || 0));
+    var usable = cols - leftMargin;
+    var indent = new Array(leftMargin + 1).join(" ");
     var lines = [], i, k;
     for (i = 0; i < blocks.length; i++) {
-      var wrapped = wrapLine(blocks[i] || [], cols, breaks && breaks[i]);
+      var wrapped = wrapLine(blocks[i] || [], usable, breaks && breaks[i]);
       for (k = 0; k < wrapped.length; k++) lines.push(wrapped[k]);
     }
     if (!lines.length) lines.push([]);
 
-    var textRows = rows - (numbered ? 1 : 0);
+    var textRows = rows - (numbered ? 1 : 0) - topMargin;
+    if (textRows < 1) textRows = 1;
     var pages = [], cur = [];
     for (i = 0; i < lines.length; i++) {
       cur.push(lines[i]);
@@ -92,14 +101,15 @@
          is usually numbered. A short page is filled with genuinely empty lines (no spaces,
          which would emboss blank cells) so the number lands on the last line of the page
          and never directly under the text. */
-      for (k = 0; k < pages[i].length; k++) out += lineText(pages[i][k]) + "\r\n";
+      for (k = 0; k < topMargin; k++) out += "\r\n";
+      for (k = 0; k < pages[i].length; k++) out += indent + lineText(pages[i][k]) + "\r\n";
       if (numbered) {
         for (k = pages[i].length; k < textRows; k++) out += "\r\n";
         out += pageNumberLine(i + 1, cols) + "\r\n";
       }
       out += "\f";
     }
-    return { text: out, pages: pages, pageCount: pages.length, lines: lines.length, cols: cols, rows: rows, numbered: numbered };
+    return { text: out, pages: pages, pageCount: pages.length, lines: lines.length, cols: cols, rows: rows, numbered: numbered, topMargin: topMargin, leftMargin: leftMargin, usableCols: usable };
   }
 
   return { build: build, wrapLine: wrapLine, lineText: lineText, charFor: charFor, MAP: MAP };

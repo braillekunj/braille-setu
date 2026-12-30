@@ -40,6 +40,8 @@ window.STRINGS = {
     gradeLabel: "English grade",
     gradeG1: "Grade 1 — uncontracted",
     gradeG2: "Grade 2 — contracted",
+    topMarginLabel: "Top margin (lines)",
+    leftMarginLabel: "Left margin (cells)",
     pageNumsLabel: "Page numbers",
     cellGridLabel: "Braille result, cell by cell",
 
@@ -196,6 +198,8 @@ window.STRINGS = {
     gradeLabel: "अंग्रेज़ी का ग्रेड",
     gradeG1: "ग्रेड 1 — बिना संक्षेप",
     gradeG2: "ग्रेड 2 — संक्षिप्त",
+    topMarginLabel: "ऊपरी हाशिया (पंक्तियाँ)",
+    leftMarginLabel: "बायाँ हाशिया (सेल)",
     pageNumsLabel: "पृष्ठ संख्या",
     cellGridLabel: "ब्रेल नतीजा, सेल दर सेल",
 
