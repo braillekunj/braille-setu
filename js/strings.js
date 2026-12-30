@@ -25,6 +25,7 @@ window.STRINGS = {
     fileLabel: "Or choose a file",
     fileOne: "Choose a file",
     fileBadType: "That file is not a .txt or a .docx.",
+    fileLangPicked: "File read as {lang}.",
     pdfHelp: "PDF does not work. A scanned PDF is a picture and has no letters in it, so it needs OCR first; this page does not do that. If your PDF has text in it, copy the text and paste it into the box above.",
 
     /* settings */
@@ -126,8 +127,8 @@ window.STRINGS = {
     readyWith: "Translated. {chars} characters, {cells} cells, {pages}, {tables}.",
     working: "Translating.",
     buildNote: "Building the cells: page {done} of {total}.",
-    resultWarn: "{n} characters had no braille and were skipped: {list}.",
-    resultWarnOne: "1 character had no braille and was skipped: {list}.",
+    resultWarn: "{n} characters had no braille and were skipped: {list}. Delete them and translate again.",
+    resultWarnOne: "1 character had no braille and was skipped: {list}. Delete it and translate again.",
     page: "Page",
     signNumber: "number sign",
     signCapital: "capital sign",
@@ -178,6 +179,7 @@ window.STRINGS = {
     fileLabel: "या फ़ाइल चुनिए",
     fileOne: "फ़ाइल चुनिए",
     fileBadType: "यह फ़ाइल .txt या .docx नहीं है।",
+    fileLangPicked: "फ़ाइल {lang} में पढ़ी गई।",
     pdfHelp: "PDF नहीं चलता। स्कैन किया हुआ PDF तस्वीर होता है, उसमें अक्षर होते ही नहीं, इसलिए उसे पहले OCR से पाठ में बदलना पड़ता है — वह काम यह पन्ना नहीं करता। पाठ वाला PDF हो तो उसमें से पाठ कॉपी करके ऊपर बॉक्स में चिपका दीजिए।",
 
     settingsTitle: "सेटिंग",
@@ -271,8 +273,8 @@ window.STRINGS = {
     readyWith: "अनुवाद हो गया। {chars} अक्षर, {cells} सेल, {pages}, {tables}।",
     working: "अनुवाद हो रहा है।",
     buildNote: "सेल बन रहे हैं: {total} में से {done} पृष्ठ।",
-    resultWarn: "{n} अक्षरों का ब्रेल नहीं बना और वे छूट गए: {list}।",
-    resultWarnOne: "1 अक्षर का ब्रेल नहीं बना और वह छूट गया: {list}।",
+    resultWarn: "{n} अक्षरों का ब्रेल नहीं बना और वे छूट गए: {list}। उन्हें हटाकर फिर अनुवाद कीजिए।",
+    resultWarnOne: "1 अक्षर का ब्रेल नहीं बना और वह छूट गया: {list}। उसे हटाकर फिर अनुवाद कीजिए।",
     page: "पृष्ठ",
     signNumber: "संख्या चिह्न",
     signCapital: "कैपिटल चिह्न",

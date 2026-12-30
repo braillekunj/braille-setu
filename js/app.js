@@ -1234,6 +1234,9 @@
     setBoxLang(found);
     setTranslationLang(found);
     updateGradeVisibility();
+    /* said where the file is named, on screen and out loud, so the reader hears the pick
+       without leaving the file row: the status under the buttons carries the translation. */
+    fileStatus(S('fileLangPicked', { lang: S(found === 'hi' ? 'inputLangHi' : 'inputLangEn') }));
   }
 
   /* Called when text arrives: typing, paste, a file, the sample. */
@@ -1465,7 +1468,13 @@
       var name = String(file.name || '');
       if (/\.docx$/i.test(name)) loadDocx(file);
       else if (/\.txt$/i.test(name)) loadTxt(file);
-      else { setFileName(''); fileFail('file-one', S('fileBadType')); }
+      else {
+        setFileName('');
+        /* the rejected file leaves the control: otherwise the input still carries its name
+           and a screen reader says "Choose a file, demo-bad.csv" beside the error */
+        if ($('file-one')) $('file-one').value = '';
+        fileFail('file-one', S('fileBadType'));
+      }
     });
 
     if ($('input-lang')) $('input-lang').addEventListener('change', function () {

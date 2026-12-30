@@ -81,7 +81,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .setting.input-lang{margin-top:14px; min-width:min(100%,20rem)}
 .custom-size{display:flex; flex-wrap:wrap; gap:14px 22px}
 .custom-size[hidden]{display:none}
-.setting.input-lang label{font-weight:700}
+.setting.input-lang label,#grade-row label{font-weight:700}
 .setting.check input{width:1.5rem; height:1.5rem}
 .actions{display:flex; flex-wrap:wrap; gap:12px; margin:14px 0 4px}
 .status{margin:8px 0 0; min-height:1.4em; color:var(--ink-soft)}
