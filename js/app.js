@@ -810,67 +810,6 @@
     }
   }
 
-  /* ---------- print ---------- */
-  /* What goes to the printer is the .brf itself: ASCII braille, one character per cell, the
-     same bytes the download carries, because the embosser translates ASCII to braille and
-     knows nothing about the Unicode cells drawn on screen. Each page is laid out at the
-     chosen paper size, one printed line per braille line, and the page number stays on the
-     last line of the page where the .brf puts it. */
-  var MARGIN_IN = 0.25;          /* the smallest margin a desktop printer will usually take */
-
-  function paper() {
-    var fixed = pageSize === 'custom' ? null : preset(pageSize);
-    if (fixed && fixed.w && fixed.h) return { w: fixed.w, h: fixed.h };
-    var first = (CFG.pageSizes || [])[0];
-    return first && first.w ? { w: first.w, h: first.h } : { w: 11.5, h: 11 };
-  }
-
-  function buildPrintArea() {
-    var area = $('print-area');
-    if (!area || !last) return;
-    var opts = settings();
-    var p = paper();
-    area.innerHTML = '';
-
-    var pageW = (p.w - 2 * MARGIN_IN) * 72;                 /* printable width, points */
-    var pageH = (p.h - 2 * MARGIN_IN) * 72;
-    var cell = pageW / opts.cols;                           /* one braille cell, points */
-    /* a hair under the exact division: an exact fit rounds up by a fraction of a point and
-       pushes the last line of every page onto a page of its own */
-    var line = (pageH / opts.rows) * 0.985;                 /* one braille line, points */
-    /* a monospaced character is 0.6 em wide, so this makes `cols` of them fill the page */
-    var size = cell / 0.6;
-    if (size > line * 0.92) size = line * 0.92;             /* never taller than its line */
-
-    area.style.setProperty('--print-size', size.toFixed(2) + 'pt');
-    area.style.setProperty('--print-line', line.toFixed(2) + 'pt');
-    area.style.setProperty('--print-width', pageW.toFixed(2) + 'pt');
-    var sheet = document.getElementById('print-sheet-rule');
-    if (sheet) sheet.textContent = '@page{size:' + p.w + 'in ' + p.h + 'in;margin:' + MARGIN_IN + 'in}';
-
-    var pages = String(last.brf.text).split('\f');
-    pages.forEach(function (chunk, n) {
-      if (!chunk.length) return;
-      var page = document.createElement('div');
-      page.className = 'print-page';
-      var rows = chunk.split('\r\n');
-      while (rows.length && rows[rows.length - 1] === '') rows.pop();
-      rows.forEach(function (text) {
-        var l = document.createElement('div');
-        l.className = 'print-line';
-        l.textContent = text;
-        page.appendChild(l);
-      });
-      area.appendChild(page);
-    });
-  }
-
-  function printResult() {
-    if (!last) return;
-    buildPrintArea();
-    window.print();
-  }
-
   /* ---------- the name the .brf arrives with ---------- */
   /* <base>-<cells>x<lines>-<YYYY-MM-DD-HHMM>.brf, so a folder of them still says what each one
      is and when it was made. The base is the uploaded file's own name, or the first line of the
@@ -1010,6 +949,57 @@
       name: name,
       pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
     }), 'good');
+  }
+
+  /* ---------- printing: the Braille Setu Emboss tool on this computer ---------- */
+  /* A browser cannot put braille bytes on a printer: a print-dialog job is a drawn page, and
+     the .brf's own structure is lost before the driver sees it. So the page hands the .brf to
+     the small tool running on the same computer, which sends the bytes to the embosser
+     unchanged. The tool answers only this site's origin, and the browser asks once, the first
+     time, whether the page may reach the local network. */
+  function printViaTool() {
+    if (!last) return;
+    var tool = CFG.embossTool || {};
+    if (!tool.url || typeof fetch !== 'function') { status(S('printNoTool'), 'bad'); return; }
+    var name = brfName(last.brf.cols, last.brf.rows);
+    var bytes;
+    try {
+      bytes = new TextEncoder().encode(String(last.brf.text));
+    } catch (e) {
+      status(S('printToolFailed'), 'bad');
+      return;
+    }
+    status(S('printing'), 'good');
+    var ctl = null;
+    var timer = null;
+    try {
+      if (typeof AbortController === 'function') {
+        ctl = new AbortController();
+        timer = setTimeout(function () { ctl.abort(); }, tool.timeoutMs || 20000);
+      }
+    } catch (e) {
+      ctl = null;
+    }
+    fetch(tool.url + '?name=' + encodeURIComponent(name), {
+      method: 'POST',
+      mode: 'cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: bytes,
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      return r.json();
+    }).then(function (j) {
+      if (timer) clearTimeout(timer);
+      if (j && j.ok) {
+        var pages = j.pages === 1 ? S('onePage') : S('manyPages', { n: j.pages });
+        status(S('printed', { pages: pages }), 'good');
+      } else {
+        status(S('printToolFailed'), 'bad');
+      }
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      status(S('printNoTool'), 'bad');
+    });
   }
 
   function clearAll() {
@@ -1287,9 +1277,9 @@
 
   /* ---------- More: the download and the print, out of the middle of the page ---------- */
   /* A disclosure, not a menu widget: one button that says whether it is open, and two plain
-     buttons under it. Enter or Space opens it and puts focus on the first item, Tab moves
-     between the items, Escape closes it and puts focus back on More, and tabbing past the
-     last item closes it and carries on into the page instead of trapping focus. */
+     buttons and one line of text under it. Enter or Space opens it and puts focus on the
+     first item, Escape closes it and puts focus back on More, and tabbing past the last
+     item closes it and carries on into the page instead of trapping focus. */
   function moreParts() { return { wrap: $('more-wrap'), btn: $('btn-more'), menu: $('more-menu') }; }
   function moreOpen() { var m = moreParts(); return !!(m.menu && !m.menu.hidden); }
   function moreFirst() {
@@ -1332,9 +1322,9 @@
     });
     $('btn-clear').addEventListener('click', clearAll);
     /* close first, put focus back on More, then do the work: the item that was used is off
-       the screen by the time the download or the print dialog takes over */
+       the screen by the time the download takes over */
     if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { closeMore(true); download(); });
-    if ($('btn-print')) $('btn-print').addEventListener('click', function () { closeMore(true); printResult(); });
+    if ($('btn-print')) $('btn-print').addEventListener('click', function () { closeMore(true); printViaTool(); });
     if ($('btn-more')) {
       var moreWrap = $('more-wrap');
       $('btn-more').addEventListener('click', function () { if (moreOpen()) closeMore(true); else openMore(); });
@@ -1445,18 +1435,6 @@
     try { savedGrade = sessionStorage.getItem('bp.grade'); } catch (e) {}
     if (savedGrade === 'g2' && window.English2 && window.English2.status() === 'ready') setGrade('g2', false);
   }
-
-  function ensurePrintArea() {
-    if ($('print-area')) return;
-    var area = document.createElement('div');
-    area.id = 'print-area';
-    area.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(area);
-    var style = document.createElement('style');
-    style.id = 'print-sheet-rule';
-    document.head.appendChild(style);
-  }
-  ensurePrintArea();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();

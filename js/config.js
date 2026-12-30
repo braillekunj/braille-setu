@@ -25,6 +25,9 @@ window.PORTAL = {
     { id: "d32", cols: 32 },
     { id: "d40", cols: 40 }
   ],
+  /* The page cannot print by itself: it hands the .brf to the Braille Setu Emboss tool on
+     the same computer, which sends the bytes to the embosser. Loopback only. */
+  embossTool: { url: 'http://127.0.0.1:8741/emboss', timeoutMs: 20000 },
   pageSizes: [
     { id: "p40x25", cols: 40, rows: 25, w: 11.5, h: 11, en: "11.5 × 11 inch — 40 × 25", hi: "11.5 × 11 इंच — 40 × 25" },
     { id: "p41x29", cols: 41, rows: 29, w: 11, h: 12, en: "11 × 12 inch — 41 × 29", hi: "11 × 12 इंच — 41 × 29" },
