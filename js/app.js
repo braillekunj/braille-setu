@@ -1080,6 +1080,7 @@
   function clearAll() {
     var had = !!($('text') && $('text').value.trim()) || !!last;
     $('text').value = '';
+    applyDetection(false);
     setOutputShown(false);
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
     lastAttempt = null; lastOutcome = null;
@@ -1180,6 +1181,7 @@
     buildPageSizes();
     try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
     applyLang();
+    updateGradeVisibility();
     renderSummary();
     setWarnings(lastAttempt);
     renderGrid();
