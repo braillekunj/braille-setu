@@ -53,13 +53,6 @@
 
     <textarea id="text" rows="10" spellcheck="false" aria-label="Your text" data-t-aria="textFieldLabel" lang="en"></textarea>
 
-    <div class="file-row">
-      <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
-      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
-      <p class="file-name" id="file-name"></p>
-    </div>
-    <p class="status" id="file-status" role="status" aria-live="polite"></p>
-
     <p class="setting input-lang">
       <label for="input-lang" data-t="inputLangLabel">Input language</label>
       <select id="input-lang">
@@ -83,6 +76,14 @@
       <button type="button" class="btn primary" id="btn-translate" data-t="btnTranslate">Translate</button>
       <button type="button" class="btn" id="btn-clear" data-t="btnClear">Clear</button>
     </div>
+
+    <h2 class="file-heading" id="file-heading" data-t="fileHeading">File</h2>
+    <div class="file-row">
+      <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
+      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
+      <p class="file-name" id="file-name"></p>
+    </div>
+    <p class="status" id="file-status" role="status" aria-live="polite"></p>
 
     <p class="status big sr-only" id="status" role="status" aria-live="polite"></p>
     <p class="result-warn" id="text-warn" hidden></p>
