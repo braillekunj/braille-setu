@@ -998,15 +998,9 @@
     }
   }
 
-  function askForAddress() {
-    status(S('printNoAddress'), 'bad');
-    var box = $('embosser-addr');
-    if (box) box.focus();
-  }
-
   function sendToTool() {
     var tool = CFG.embossTool || {};
-    if (!tool.url || typeof fetch !== 'function') { askForAddress(); return; }
+    if (!tool.url || typeof fetch !== 'function') { status(S('printNoTool'), 'bad'); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
     var bytes;
     try {
@@ -1044,7 +1038,9 @@
       }
     }).catch(function () {
       if (timer) clearTimeout(timer);
-      askForAddress();
+      /* the tool is not there. That is a tool problem, not an address problem: say what is
+         wrong and leave the address field alone. */
+      status(S('printNoTool'), 'bad');
     });
   }
 
@@ -1053,7 +1049,7 @@
     var address = embosserAddress();
     if (address) {
       if (openEmbosserPage(address)) status(S('printOpensPage'), 'good');
-      else askForAddress();
+      else status(S('printBlocked'), 'bad');
       return;
     }
     sendToTool();
