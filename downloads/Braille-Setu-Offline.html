@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231100139">
+<link rel="stylesheet" href="style.css?v=20261231104142">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -274,7 +274,7 @@
                    computer, the way to get it. Hidden the moment the tool is there. -->
               <p class="print-tool" id="print-tool" hidden>
                 <a class="link-strong" id="tool-download" href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
-                <span class="print-tool-what" data-t="toolWhat">Unzip the folder, then open "1 Set up Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</span>
+                <span class="print-tool-what" data-t="toolWhat">Open the one file inside. It finds the embosser by itself and starts itself; there is nothing to set up.</span>
               </p>
             </div>
 
@@ -650,14 +650,15 @@ window.STRINGS = {
     textSaved: "Downloaded {name}.",
     printBtn: "Print",
     printBtnAria: "Print, Alt+P",
+    printSendAria: "Print the sheet on the embosser",
     printBtnAria: "Print, Alt+P",
     printing: "Sending to the embosser...",
     printed: "Sent to {name} ({pages}).",
     printedCopies: "Sent {copies} copies to {name}, {pages} each.",
     copiesLabel: "Copies",
     printNoTool: "The Braille Setu Emboss tool is not running. Start it, then press Print again.",
-    toolDownload: "Download the Windows tool",
-    toolWhat: "Unzip the folder, then open \"1 Set up Braille Setu Emboss.cmd\" once. It prints from the computer it runs on.",
+    toolDownload: "Download the braille printer program",
+    toolWhat: "Open the one file inside. It finds the embosser by itself and starts itself; there is nothing to set up.",
     printOpensPage: "The embosser's page is open. Choose the file there.",
     printBlocked: "The browser blocked the embosser's page. Allow pop-ups for this site.",
     printEdgePage: "This browser will not send the sheet straight to the embosser, so the sheet is opened on the embosser's page. Choose the file there.",
@@ -698,7 +699,7 @@ window.STRINGS = {
     lastPrintUnseen: "Last sent {time} to {to}: {paper}. The browser cannot see the embosser's reply, so check the sheet came out.",
     lastPrintComputer: "this computer",
 
-    printToolFailed: "The tool could not print it. Open Braille Setu Emboss Settings and check the printer.",
+    printToolFailed: "The printer program could not print it. Check that the embosser is switched on and connected, then print again.",
     findLabel: "Find in the result",
     findBtn: "Find",
     findMatch: "Match {n} of {total}. Page {page}, line {line}, cell {cell}.",
@@ -852,8 +853,8 @@ window.STRINGS = {
     printedCopies: "{name} को {copies} प्रतियाँ भेज दीं, हर एक {pages}।",
     copiesLabel: "प्रतियाँ",
     printNoTool: "Braille Setu Emboss टूल चालू नहीं है। उसे चालू कीजिए, फिर Print दबाइए।",
-    toolDownload: "Windows टूल डाउनलोड कीजिए",
-    toolWhat: "फ़ोल्डर unzip कीजिए, फिर एक बार \"1 Set up Braille Setu Emboss.cmd\" खोलिए। यह उसी कंप्यूटर से छापता है जिस पर चलता है।",
+    toolDownload: "ब्रेल प्रिंटर प्रोग्राम डाउनलोड कीजिए",
+    toolWhat: "अंदर की एक फ़ाइल खोलिए। वह खुद एम्बॉसर ढूँढ लेता है और खुद चालू हो जाता है; कुछ सेट नहीं करना है।",
     printOpensPage: "एम्बॉसर का पेज खुल गया। वहाँ फ़ाइल चुनिए।",
     printBlocked: "ब्राउज़र ने एम्बॉसर का पेज नहीं खोला। इस साइट के लिए पॉप-अप की अनुमति दीजिए।",
     printDirectNote: "Print शीट सीधे वाई-फ़ाई से एम्बॉसर को भेजता है, उसका पेज खोले बिना। Safari चेतावनी देगा कि यह असुरक्षित फ़ॉर्म है। Continue दबाइए।",
@@ -893,7 +894,7 @@ window.STRINGS = {
     lastPrintUnseen: "पिछली बार {time} पर {to} को भेजा: {paper}। ब्राउज़र एम्बॉसर का जवाब नहीं देख सकता, इसलिए देख लें कि शीट निकली या नहीं।",
     lastPrintComputer: "यह कंप्यूटर",
 
-    printToolFailed: "टूल छाप नहीं पाया। ब्रेल सेतु एम्बॉस सेटिंग्स खोलकर प्रिंटर जाँचिए।",
+    printToolFailed: "प्रिंटर प्रोग्राम छाप नहीं पाया। देख लें कि एम्बॉसर चालू और जुड़ा है, फिर दोबारा छापिए।",
     findLabel: "नतीजे में खोजिए",
     findBtn: "खोजिए",
     findMatch: "{total} में से {n} मिला। पृष्ठ {page}, पंक्ति {line}, सेल {cell}।",
@@ -4251,26 +4252,23 @@ window.STRINGS = {
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
-    if ($('btn-send')) $('btn-send').hidden = !(local || wifi);
-    if ($('btn-send-alt')) $('btn-send-alt').hidden = !both;
+    /* One print button, and it is the one that works on this computer: the tool when it
+       answers, the saved address when it does not. The second route and the embosser's own
+       page are machinery, not choices: they are never on screen. */
+    var canPrint = local || wifi;
+    if ($('btn-send')) $('btn-send').hidden = !canPrint;
+    if ($('btn-send-alt')) $('btn-send-alt').hidden = true;
+    if ($('btn-open-page')) $('btn-open-page').hidden = true;
+    if ($('btn-to-settings')) $('btn-to-settings').hidden = true;
+    /* nothing can print here: the step says what is missing and offers the one thing that
+       fixes it, in the same place the button would have been */
+    if ($('print-tool')) $('print-tool').hidden = canPrint;
     if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
     /* The way to get the tool, offered only where the tool is not answering: on the
        computer it runs on it is already there, so the offer would be noise. */
     if ($('print-tool')) $('print-tool').hidden = local;
     applyPrintLabels();
     updateAddrLine();
-    /* Last, after the lines above have shown what exists: on Edge the direct send is not
-       offered at all. The embosser's page is the main button, and the line above it says what
-       is about to happen, in the same place the direct note sits on the other browsers. */
-    var pageOnly = edgeNeedsPageRoute() && !local;
-    if ($('btn-send')) $('btn-send').hidden = pageOnly ? true : $('btn-send').hidden;
-    if ($('print-direct-note')) {
-      if (pageOnly) {
-        $('print-direct-note').hidden = false;
-        $('print-direct-note').textContent = S('printEdgePage');
-      }
-    }
-    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
   }
   /* A reader who only hears the button must hear which way it prints: the label names the
      route, and on the local route the button says so in its own words. */
@@ -4282,16 +4280,15 @@ window.STRINGS = {
     if (btn) {
       /* the step's own button says what it does, so it never shares a word with the Print that
          opened the step */
-      btn.textContent = primaryLocal ? S('printOnThisComputerBtn') : S('printOverWifiBtn');
-      btn.setAttribute('aria-label', primaryLocal ? S('printViaToolAria')
-        : S('printOverWifiAria', { name: embosserLabel() }));
+      btn.textContent = S('printBtn');
+      btn.setAttribute('aria-label', S('printSendAria'));
     }
     /* the second route, when both work: its own words, so the two buttons are told apart */
     if (alt) {
       alt.textContent = primaryLocal ? S('printViaWifiBtn') : S('printViaToolBtn');
       alt.setAttribute('aria-label', primaryLocal ? S('printOverWifiAria', { name: embosserLabel() })
         : S('printViaToolAria'));
-      alt.hidden = !both;
+      alt.hidden = true;
     }
   }
 
@@ -5177,9 +5174,8 @@ window.STRINGS = {
     var text = paperText(pages);
     /* the step says which embosser the sheet is going to, by name: it is the one thing the
        press depends on and the one thing a reader cannot see */
-    if (!localAvailable() && !wifiAvailable()) text += '. ' + S('printNoRoute');
-    else if (primaryIsLocal()) text += '. ' + S('printGoingTool');
-    else text += '. ' + S('printGoingTo', { name: embosserLabel() });
+    /* the count of sheets is the fact to hear before pressing; which route carries it is
+       machinery, and the reader is never asked to know it */
     $('print-info').textContent = text;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that

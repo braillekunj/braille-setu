@@ -1343,26 +1343,23 @@
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
-    if ($('btn-send')) $('btn-send').hidden = !(local || wifi);
-    if ($('btn-send-alt')) $('btn-send-alt').hidden = !both;
+    /* One print button, and it is the one that works on this computer: the tool when it
+       answers, the saved address when it does not. The second route and the embosser's own
+       page are machinery, not choices: they are never on screen. */
+    var canPrint = local || wifi;
+    if ($('btn-send')) $('btn-send').hidden = !canPrint;
+    if ($('btn-send-alt')) $('btn-send-alt').hidden = true;
+    if ($('btn-open-page')) $('btn-open-page').hidden = true;
+    if ($('btn-to-settings')) $('btn-to-settings').hidden = true;
+    /* nothing can print here: the step says what is missing and offers the one thing that
+       fixes it, in the same place the button would have been */
+    if ($('print-tool')) $('print-tool').hidden = canPrint;
     if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
     /* The way to get the tool, offered only where the tool is not answering: on the
        computer it runs on it is already there, so the offer would be noise. */
     if ($('print-tool')) $('print-tool').hidden = local;
     applyPrintLabels();
     updateAddrLine();
-    /* Last, after the lines above have shown what exists: on Edge the direct send is not
-       offered at all. The embosser's page is the main button, and the line above it says what
-       is about to happen, in the same place the direct note sits on the other browsers. */
-    var pageOnly = edgeNeedsPageRoute() && !local;
-    if ($('btn-send')) $('btn-send').hidden = pageOnly ? true : $('btn-send').hidden;
-    if ($('print-direct-note')) {
-      if (pageOnly) {
-        $('print-direct-note').hidden = false;
-        $('print-direct-note').textContent = S('printEdgePage');
-      }
-    }
-    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
   }
   /* A reader who only hears the button must hear which way it prints: the label names the
      route, and on the local route the button says so in its own words. */
@@ -1374,16 +1371,15 @@
     if (btn) {
       /* the step's own button says what it does, so it never shares a word with the Print that
          opened the step */
-      btn.textContent = primaryLocal ? S('printOnThisComputerBtn') : S('printOverWifiBtn');
-      btn.setAttribute('aria-label', primaryLocal ? S('printViaToolAria')
-        : S('printOverWifiAria', { name: embosserLabel() }));
+      btn.textContent = S('printBtn');
+      btn.setAttribute('aria-label', S('printSendAria'));
     }
     /* the second route, when both work: its own words, so the two buttons are told apart */
     if (alt) {
       alt.textContent = primaryLocal ? S('printViaWifiBtn') : S('printViaToolBtn');
       alt.setAttribute('aria-label', primaryLocal ? S('printOverWifiAria', { name: embosserLabel() })
         : S('printViaToolAria'));
-      alt.hidden = !both;
+      alt.hidden = true;
     }
   }
 
@@ -2269,9 +2265,8 @@
     var text = paperText(pages);
     /* the step says which embosser the sheet is going to, by name: it is the one thing the
        press depends on and the one thing a reader cannot see */
-    if (!localAvailable() && !wifiAvailable()) text += '. ' + S('printNoRoute');
-    else if (primaryIsLocal()) text += '. ' + S('printGoingTool');
-    else text += '. ' + S('printGoingTo', { name: embosserLabel() });
+    /* the count of sheets is the fact to hear before pressing; which route carries it is
+       machinery, and the reader is never asked to know it */
     $('print-info').textContent = text;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that

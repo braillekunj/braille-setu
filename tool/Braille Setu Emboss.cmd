@@ -1,0 +1,253 @@
+@echo off
+rem Braille Setu Emboss. One file. Run it once: it finds the embosser, starts itself, and
+rem stays out of the way. Everything it needs it writes to %LOCALAPPDATA%\BrailleSetu.
+setlocal
+set "SELF=%~f0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$n=([char]35)+([char]58)+([char]58)+([char]80)+([char]83)+([char]49); $p=[IO.File]::ReadAllText($env:SELF); $i=$p.IndexOf($n); if($i -lt 0){exit 1}; Invoke-Expression $p.Substring($i+6)"
+exit /b
+
+#::PS1
+$ErrorActionPreference = 'Stop'
+$Self = $env:SELF
+$Home2 = Join-Path $env:LOCALAPPDATA 'BrailleSetu'
+New-Item -ItemType Directory -Force -Path $Home2 | Out-Null
+$LogPath = Join-Path $Home2 'log.txt'
+$Script = Join-Path $Home2 'bridge.ps1'
+$PrinterFile = Join-Path $Home2 'printer.txt'
+$Port = 8741
+$Path = '/emboss'
+$AllowedOrigin = 'https://braillekunj.github.io'
+$MaxPayload = 4MB
+
+function Write-Log([string]$m) {
+	try { [IO.File]::AppendAllText($LogPath, ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '  ' + $m + [Environment]::NewLine)) } catch { }
+}
+function Say([string]$text) {
+	Write-Log ('said: ' + $text)
+	try {
+		Add-Type -AssemblyName System.Speech
+		$v = New-Object System.Speech.Synthesis.SpeechSynthesizer
+		$v.Speak($text)
+	} catch { }
+}
+
+# ---------------------------------------------------------------- the printer, found by itself
+function Get-PrinterNames {
+	if (-not ('System.Drawing.Printing.PrinterSettings' -as [type])) { Add-Type -AssemblyName System.Drawing }
+	@([System.Drawing.Printing.PrinterSettings]::InstalledPrinters)
+}
+function Find-Printer {
+	$printers = @(Get-PrinterNames)
+	$saved = ''
+	try { if (Test-Path -LiteralPath $PrinterFile) { $saved = (Get-Content -LiteralPath $PrinterFile -Raw).Trim() } } catch { }
+	if ($saved -and ($printers -contains $saved)) { return $saved }
+	foreach ($p in $printers) { if ($p -match 'Index|Everest|Braille|Embo') { return $p } }
+	if ($printers.Count -eq 1) { return $printers[0] }
+	return ''
+}
+
+# ---------------------------------------------------------------- bytes to the embosser
+function Initialize-RawPrinter {
+	if ($script:RawType) { return }
+	$code = @'
+using System;
+using System.Runtime.InteropServices;
+public class BrailleSetuRaw {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public class DOCINFO {
+        [MarshalAs(UnmanagedType.LPWStr)] public string pDocName;
+        [MarshalAs(UnmanagedType.LPWStr)] public string pOutputFile;
+        [MarshalAs(UnmanagedType.LPWStr)] public string pDatatype;
+    }
+    [DllImport("winspool.drv", EntryPoint = "OpenPrinterW", SetLastError = true, CharSet = CharSet.Unicode)]
+    public static extern bool OpenPrinter(string name, out IntPtr handle, IntPtr defaults);
+    [DllImport("winspool.drv", EntryPoint = "ClosePrinter", SetLastError = true)]
+    public static extern bool ClosePrinter(IntPtr handle);
+    [DllImport("winspool.drv", EntryPoint = "StartDocPrinterW", SetLastError = true, CharSet = CharSet.Unicode)]
+    public static extern bool StartDocPrinter(IntPtr handle, int level, [In, MarshalAs(UnmanagedType.LPStruct)] DOCINFO info);
+    [DllImport("winspool.drv", EntryPoint = "EndDocPrinter", SetLastError = true)]
+    public static extern bool EndDocPrinter(IntPtr handle);
+    [DllImport("winspool.drv", EntryPoint = "StartPagePrinter", SetLastError = true)]
+    public static extern bool StartPagePrinter(IntPtr handle);
+    [DllImport("winspool.drv", EntryPoint = "EndPagePrinter", SetLastError = true)]
+    public static extern bool EndPagePrinter(IntPtr handle);
+    [DllImport("winspool.drv", EntryPoint = "WritePrinter", SetLastError = true)]
+    public static extern bool WritePrinter(IntPtr handle, IntPtr bytes, int count, out int written);
+    private static string Why(int code) { return new System.ComponentModel.Win32Exception(code).Message; }
+    public static string Send(byte[] bytes, string printer, string docName) {
+        IntPtr h = IntPtr.Zero;
+        if (!OpenPrinter(printer, out h, IntPtr.Zero))
+            return "Could not open the printer " + printer + ": " + Why(Marshal.GetLastWin32Error());
+        IntPtr buf = IntPtr.Zero;
+        try {
+            DOCINFO di = new DOCINFO();
+            di.pDocName = docName; di.pDatatype = "RAW"; di.pOutputFile = null;
+            if (!StartDocPrinter(h, 1, di))
+                return "Could not start a print job on " + printer + ": " + Why(Marshal.GetLastWin32Error());
+            try {
+                if (!StartPagePrinter(h))
+                    return "Could not start a page on " + printer + ": " + Why(Marshal.GetLastWin32Error());
+                buf = Marshal.AllocCoTaskMem(bytes.Length);
+                Marshal.Copy(bytes, 0, buf, bytes.Length);
+                int written = 0;
+                if (!WritePrinter(h, buf, bytes.Length, out written))
+                    return "Writing to " + printer + " failed: " + Why(Marshal.GetLastWin32Error());
+                if (written != bytes.Length)
+                    return "Only " + written + " of " + bytes.Length + " bytes reached " + printer + ".";
+                return "";
+            } finally { EndPagePrinter(h); if (buf != IntPtr.Zero) Marshal.FreeCoTaskMem(buf); }
+        } finally { EndDocPrinter(h); ClosePrinter(h); }
+    }
+}
+'@
+	Add-Type -TypeDefinition $code -Language CSharp | Out-Null
+	$script:RawType = [BrailleSetuRaw]
+}
+
+function Send-Bytes([byte[]]$bytes, [string]$printer, [string]$docName) {
+	if ($bytes.Length -eq 0) { return 'The sheet was empty.' }
+	$capture = $env:BRAILLE_SETU_TEST_CAPTURE
+	if ($capture) {
+		[IO.File]::WriteAllBytes($capture, $bytes)
+		return ''
+	}
+	if (-not $printer) { return 'No printer is chosen.' }
+	try { Initialize-RawPrinter } catch { return "Windows printing is not available: $($_.Exception.Message)" }
+	return [BrailleSetuRaw]::Send($bytes, $printer, $docName)
+}
+
+# ---------------------------------------------------------------- the bridge the page talks to
+function Write-Reply($stream, [int]$code, [string]$reason, [string]$body) {
+	$bytes = [Text.Encoding]::UTF8.GetBytes($body)
+	$head = "HTTP/1.1 $code $reason`r`n" +
+		"Content-Type: application/json; charset=utf-8`r`n" +
+		"Content-Length: $($bytes.Length)`r`n" +
+		"Access-Control-Allow-Origin: $AllowedOrigin`r`n" +
+		"Vary: Origin`r`n" +
+		"Access-Control-Allow-Methods: POST, OPTIONS`r`n" +
+		"Access-Control-Allow-Headers: content-type`r`n" +
+		"Access-Control-Allow-Private-Network: true`r`n" +
+		"Access-Control-Max-Age: 600`r`n" +
+		"Connection: close`r`n`r`n"
+	$hb = [Text.Encoding]::ASCII.GetBytes($head)
+	try { $stream.Write($hb, 0, $hb.Length); if ($bytes.Length -gt 0) { $stream.Write($bytes, 0, $bytes.Length) }; $stream.Flush() } catch { }
+}
+
+function Read-Request($client) {
+	$stream = $client.GetStream()
+	$client.ReceiveTimeout = 10000
+	$buf = New-Object byte[] 8192
+	$acc = New-Object System.Collections.Generic.List[byte]
+	$end = -1
+	while ($end -lt 0) {
+		$n = $stream.Read($buf, 0, $buf.Length)
+		if ($n -le 0) { return $null }
+		for ($i = 0; $i -lt $n; $i++) { $acc.Add($buf[$i]) }
+		if ($acc.Count -gt 32768) { return $null }
+		$end = [Text.Encoding]::ASCII.GetString($acc.ToArray()).IndexOf("`r`n`r`n")
+	}
+	$all = $acc.ToArray()
+	$head = [Text.Encoding]::ASCII.GetString($all, 0, $end)
+	$lines = $head -split "`r`n"
+	$parts = $lines[0] -split ' '
+	if ($parts.Length -lt 2) { return $null }
+	$headers = @{}
+	for ($i = 1; $i -lt $lines.Length; $i++) {
+		$c = $lines[$i].IndexOf(':')
+		if ($c -gt 0) { $headers[$lines[$i].Substring(0, $c).Trim().ToLower()] = $lines[$i].Substring($c + 1).Trim() }
+	}
+	$len = 0
+	if ($headers.ContainsKey('content-length')) { [void][int]::TryParse($headers['content-length'], [ref]$len) }
+	$body = New-Object System.Collections.Generic.List[byte]
+	for ($i = $end + 4; $i -lt $all.Length; $i++) { $body.Add($all[$i]) }
+	while ($body.Count -lt $len) {
+		$want = [Math]::Min($buf.Length, $len - $body.Count)
+		$n = $stream.Read($buf, 0, $want)
+		if ($n -le 0) { break }
+		for ($i = 0; $i -lt $n; $i++) { $body.Add($buf[$i]) }
+	}
+	return @{ Stream = $stream; Method = $parts[0]; Target = $parts[1]; Headers = $headers; Body = $body.ToArray(); Length = $len }
+}
+
+function Serve-One($listener, [string]$printer) {
+	$client = $listener.AcceptTcpClient()
+	try {
+		$req = Read-Request $client
+		if (-not $req) { return }
+		if ($req.Method -eq 'OPTIONS') { Write-Reply $req.Stream 204 'No Content' ''; return }
+		$origin = ''
+		if ($req.Headers.ContainsKey('origin')) { $origin = $req.Headers['origin'] }
+		if ($origin -ne $AllowedOrigin) { Write-Reply $req.Stream 403 'Forbidden' '{"ok":false,"error":"origin"}'; return }
+		if ($req.Method -ne 'POST') { Write-Reply $req.Stream 405 'Method Not Allowed' '{"ok":false,"error":"method"}'; return }
+		$target = $req.Target
+		$query = ''
+		$q = $target.IndexOf('?')
+		if ($q -ge 0) { $query = $target.Substring($q + 1); $target = $target.Substring(0, $q) }
+		if ($target -ne $Path) { Write-Reply $req.Stream 404 'Not Found' '{"ok":false,"error":"path"}'; return }
+		if ($req.Length -gt $MaxPayload) { Write-Reply $req.Stream 413 'Too Large' '{"ok":false,"error":"too large"}'; return }
+		if ($req.Length -ne $req.Body.Length) { Write-Reply $req.Stream 400 'Bad Request' '{"ok":false,"error":"short body"}'; return }
+		$name = 'sheet'
+		if ($query -match 'name=([^&]+)') { $name = [Uri]::UnescapeDataString($matches[1]) }
+		$copies = 1
+		if ($query -match 'copies=(\d+)') { $copies = [int]$matches[1] }
+		if ($copies -lt 1) { $copies = 1 }
+		# the bytes exactly as they arrived, kept so a print can be looked at afterwards
+		$last = Join-Path $Home2 'last.brf'
+		try { [IO.File]::WriteAllBytes($last, $req.Body) } catch { }
+		Write-Log ("print: " + $req.Body.Length + " bytes, " + $copies + " copies, printer '" + $printer + "', name " + $name)
+		$err = ''
+		for ($c = 1; $c -le $copies; $c++) {
+			$one = Send-Bytes $req.Body $printer $name
+			if ($one) { $err = $one; break }
+		}
+		if ($err) {
+			Write-Log ('failed: ' + $err)
+			Write-Reply $req.Stream 409 'Conflict' (@{ ok = $false; error = $err } | ConvertTo-Json -Compress)
+		} else {
+			$pages = 1
+			try { $pages = [Math]::Max(1, [int]([Math]::Ceiling($req.Body.Length / 1100))) } catch { }
+			Write-Reply $req.Stream 200 'OK' (@{ ok = $true; pages = $pages; copies = $copies; name = $name } | ConvertTo-Json -Compress)
+		}
+	} catch {
+		Write-Log ('request failed: ' + $_.Exception.Message)
+	} finally {
+		try { $client.Close() } catch { }
+	}
+}
+
+# ---------------------------------------------------------------- set up once, then keep running
+$here = [IO.Path]::GetFullPath($Self)
+$mine = [IO.Path]::GetFullPath((Join-Path $Home2 'Braille Setu Emboss.cmd'))
+$text = [IO.File]::ReadAllText($here)
+$mark = $text.IndexOf('#::PS1')
+if ($mark -ge 0) { [IO.File]::WriteAllText($Script, $text.Substring($mark + 6)) }
+if ($here -ne $mine) {
+	try { Copy-Item -LiteralPath $here -Destination $mine -Force } catch { }
+}
+# start with Windows, with nothing for him to tick: the same file, run again, which finds the
+# bridge already up and says so instead of opening a second one
+try {
+	$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+	if (-not (Test-Path $run)) { New-Item -Path $run -Force | Out-Null }
+	$cmdline = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Script + '"'
+	Set-ItemProperty -Path $run -Name 'BrailleSetuEmboss' -Value $cmdline
+	Write-Log ('start with Windows: ' + $cmdline)
+} catch { Write-Log ('could not set start with Windows: ' + $_.Exception.Message) }
+
+$printer = Find-Printer
+if (-not $printer) {
+	Say 'Braille Setu Emboss could not find a braille printer on this computer. Install the Index Everest printer in Windows, then run this file again.'
+	exit 1
+}
+try { [IO.File]::WriteAllText($PrinterFile, $printer) } catch { }
+
+try {
+	$listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), $Port
+	$listener.Start()
+} catch {
+	Say 'Braille Setu Emboss is already running.'
+	exit 0
+}
+Write-Log ('started: printer ' + $printer + ', listening on 127.0.0.1:' + $Port + $Path)
+Say ('Braille Setu Emboss is running. It will print to ' + $printer + '.')
+while ($true) { Serve-One $listener $printer }
