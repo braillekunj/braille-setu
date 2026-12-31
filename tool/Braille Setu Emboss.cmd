@@ -272,13 +272,18 @@ function Serve-One($listener, [string]$printer) {
 }
 
 # ---------------------------------------------------------------- set up once, then keep running
-$here = [IO.Path]::GetFullPath($Self)
+# opened as the .cmd: write the program out beside its settings and keep a copy of itself, so
+# the copy Windows starts at login is the same file. Started at login there is no $Self at all,
+# and nothing here needs doing.
 $mine = [IO.Path]::GetFullPath((Join-Path $Home2 'Braille Setu Emboss.cmd'))
-$text = [IO.File]::ReadAllText($here)
-$mark = $text.IndexOf('#::PS1')
-if ($mark -ge 0) { [IO.File]::WriteAllText($Script, $text.Substring($mark + 6)) }
-if ($here -ne $mine) {
-	try { Copy-Item -LiteralPath $here -Destination $mine -Force } catch { }
+if ($Self) {
+	try {
+		$here = [IO.Path]::GetFullPath($Self)
+		$text = [IO.File]::ReadAllText($here)
+		$mark = $text.IndexOf('#::PS1')
+		if ($mark -ge 0) { [IO.File]::WriteAllText($Script, $text.Substring($mark + 6)) }
+		if ($here -ne $mine) { Copy-Item -LiteralPath $here -Destination $mine -Force }
+	} catch { Write-Log ('first run setup: ' + $_.Exception.Message) }
 }
 # start with Windows, with nothing for him to tick: the same file, run again, which finds the
 # bridge already up and says so instead of opening a second one
