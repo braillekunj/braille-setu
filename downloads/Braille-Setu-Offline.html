@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231131427">
+<link rel="stylesheet" href="style.css?v=20261231131558">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -56,12 +56,6 @@
       </p>
     </div>
     <div class="top-actions">
-      <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
-        <ul role="list">
-          <li><button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button></li>
-          <li><button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button></li>
-        </ul>
-      </nav>
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Settings</button>
         <!-- Settings is one panel. The address, the name and the page it prints on are all
@@ -70,6 +64,15 @@
         <div class="more-menu" id="more-menu" hidden>
           <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="menuBtn">Settings</h2>
           <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
+
+          <!-- The page speaks one language at a time, and the choice lives here: picked once,
+               it holds for the whole page and for every page after it. -->
+      <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
+        <ul role="list">
+          <li><button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button></li>
+          <li><button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button></li>
+        </ul>
+      </nav>
 
           <!-- The one file lives here, for whoever needs it, and never sits on the page. -->
           <p class="print-tool" id="print-tool">
