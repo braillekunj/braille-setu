@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231134046">
+<link rel="stylesheet" href="style.css?v=20261231134246">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -5045,7 +5045,10 @@ window.STRINGS = {
      screen at all, and nothing moves while someone types. */
   function updateOptionsVisibility() {
     var ta = $('text');
-    var live = !!ta && (document.activeElement === ta || String(ta.value || '').trim() !== '');
+    var typed = !!ta && String(ta.value || '').trim() !== '';
+    var live = !!ta && (document.activeElement === ta || typed);
+    /* Clear belongs to text that is there, so it appears with the text and goes with it */
+    if ($('btn-clear')) $('btn-clear').hidden = !typed;
     var langRow = $('input-lang') ? $('input-lang').closest('.setting') : null;
     if (langRow) langRow.hidden = !live;
     if (!live && $('grade-row')) $('grade-row').hidden = true;

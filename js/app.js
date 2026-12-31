@@ -2112,7 +2112,10 @@
      screen at all, and nothing moves while someone types. */
   function updateOptionsVisibility() {
     var ta = $('text');
-    var live = !!ta && (document.activeElement === ta || String(ta.value || '').trim() !== '');
+    var typed = !!ta && String(ta.value || '').trim() !== '';
+    var live = !!ta && (document.activeElement === ta || typed);
+    /* Clear belongs to text that is there, so it appears with the text and goes with it */
+    if ($('btn-clear')) $('btn-clear').hidden = !typed;
     var langRow = $('input-lang') ? $('input-lang').closest('.setting') : null;
     if (langRow) langRow.hidden = !live;
     if (!live && $('grade-row')) $('grade-row').hidden = true;
