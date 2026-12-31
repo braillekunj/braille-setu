@@ -86,11 +86,13 @@ both languages) and used only in the wordmark and the page title.
   computer" sends the same file through the Braille Setu Emboss tool, and "Open the
   embosser's page" is for a firmware that ignores the endpoint. With no address saved the
   step keeps only Print (the tool's) and the copies field.
-- The embosser address is set once and then out of sight: with one saved the menu shows
-  "Embosser: ready" and "Change the address", never the address itself; the labelled field
-  appears only while it is being changed, prefilled and selected, and Save (or Enter, or
-  tabbing away) puts it away again. With none saved the field is the first-time setup, as
-  before.
+- The embosser address and the embosser's name are settings, so they live in Embosser setup
+  with the page size and the margins, never on the home page. The menu carries one short line
+  instead: "Embosser ready: <name>" when an address is saved (never the address), or a line
+  saying no address is set yet and where to set it. The name is typed once, prefilled with
+  "Index Everest-D V5", because a browser cannot read a printer's name; an empty name falls
+  back to the plain word. The panel says in one sentence how to check an address: press
+  "Open the embosser's page", and if that page opens the address is right.
 - A file settles its own language. On upload the page reads the script, sets Input language
   to Hindi or English to match, and says which one it picked, on screen and out loud, so it
   can be changed if the guess is wrong. It never waits on an answer.

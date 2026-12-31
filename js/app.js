@@ -1304,6 +1304,7 @@
     if ($('btn-send-tool')) $('btn-send-tool').hidden = !direct;
     if ($('btn-open-page')) $('btn-open-page').hidden = !direct;
     applyPrintLabels();
+    updateAddrLine();
   }
   /* With an address saved there are two ways to print on the same step, and a reader who only
      hears the labels must be able to tell them apart: the first button says it goes over
@@ -1311,7 +1312,7 @@
      one button is the tool's, and it is called what it always was. */
   function applyPrintLabels() {
     var direct = !!embosserAddress();
-    if ($('btn-send')) $('btn-send').setAttribute('aria-label', direct ? S('printOverWifiAria') : S('printBtn'));
+    if ($('btn-send')) $('btn-send').setAttribute('aria-label', direct ? S('printOverWifiAria', { name: embosserLabel() }) : S('printBtn'));
   }
 
   function setEmbosserAddress(value) {
@@ -1375,7 +1376,7 @@
       if (j && j.ok) {
         var pages = j.pages === 1 ? S('onePage') : S('manyPages', { n: j.pages });
         var made = (j.copies && j.copies > 1) ? j.copies : copies;
-        status(made > 1 ? S('printedCopies', { copies: made, pages: pages }) : S('printed', { pages: pages }), 'good');
+        status(made > 1 ? S('printedCopies', { copies: made, pages: pages, name: embosserLabel() }) : S('printed', { pages: pages, name: embosserLabel() }), 'good');
       } else {
         status(S('printToolFailed'), 'bad');
       }
@@ -1428,7 +1429,7 @@
     }
     /* said after the press, and honest about what is known: the sheet left this page, and the
        printer's own reply is what the new tab shows */
-    status(S('printSent'), 'good');
+    status(S('printSent', { name: embosserLabel() }), 'good');
   }
 
   function openPrinterPage() {
@@ -1631,6 +1632,7 @@
     for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
     /* the Print button's name depends on which route it takes, not only on the language */
     applyPrintLabels();
+    updateAddrLine();
     var grid = $('cellgrid');
     if (grid) grid.setAttribute('aria-label', S('cellGridLabel'));
 
@@ -1920,7 +1922,11 @@
   function updatePrintInfo() {
     if (!last || !$('print-info')) return;
     var pages = last.brf.pageCount;
-    $('print-info').textContent = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
+    var text = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
+    /* the step says which embosser the sheet is going to, by name: it is the one thing the
+       press depends on and the one thing a reader cannot see */
+    if (embosserAddress()) text += '. ' + S('printGoingTo', { name: embosserLabel() });
+    $('print-info').textContent = text;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
      actually sends. The stage line says sending, then sent or failed. */
@@ -1973,42 +1979,39 @@
     if ($('copies')) $('copies').disabled = !on;
   }
 
-  /* The address is set once and then out of sight. With one saved the menu shows a short line
-     and a button to change it, so the address is neither on screen nor read out every time the
-     menu opens; the field appears only while it is being changed. With none saved the field is
-     the first-time setup and nothing else shows. */
-  function addrEditing(on) {
-    var saved = !!embosserAddress();
-    if (on && !saved) on = false;
-    if ($('addr-ready')) $('addr-ready').hidden = !saved || on;
-    if ($('addr-row')) $('addr-row').hidden = saved && !on;
-    if ($('btn-addr-change')) $('btn-addr-change').hidden = !saved || on;
-    if ($('btn-addr-save')) $('btn-addr-save').hidden = !on;
+  /* The address and the name are embosser settings, so they live in Embosser setup with the
+     rest; the menu carries one short line that says which embosser the sheet will go to, by
+     name, and never the address. The browser cannot read the printer's name, so the name is
+     typed once. An empty name falls back to the plain word. */
+  var NAME_KEY = 'bp.embosserName';
+  var DEFAULT_NAME = 'Index Everest-D V5';
+
+  function storedName() {
+    try { return localStorage.getItem(NAME_KEY); } catch (e) { return null; }
   }
-  /* Saving takes the field away again, so whatever had focus inside it moves to the button
-     that brings it back: nothing is ever hidden with the focus still in it. That only happens
-     when the press itself is what closes the field; a reader who tabs away is already on the
-     next control, and pulling focus back would cost them a Tab. */
-  function saveAddrField(moveFocus) {
-    var addr = $('embosser-addr');
-    var had = !!embosserAddress();
-    var value = addr ? setEmbosserAddress(addr.value) : '';
-    if (addr) addr.value = value;
-    if (moveFocus) {
-      /* focus moves before the field goes away: landing on an element that is about to be
-         hidden drops focus to the page, and the menu closes behind it */
-      if (value && $('btn-addr-change')) {
-        $('btn-addr-change').hidden = false;
-        $('btn-addr-change').focus();
-      } else if (addr) {
-        addr.focus();
-      }
-    }
-    addrEditing(false);
-    updatePrintRoute();
-    if (value) status(S('addrSaved'), 'good');
-    else if (had) status(S('addrRemoved'), 'good');
-    return value;
+  /* what the field holds: the saved name, or the default while nothing has been saved yet */
+  function nameFieldValue() {
+    var v = storedName();
+    return v === null ? DEFAULT_NAME : v;
+  }
+  function embosserName() {
+    return String(storedName() === null ? DEFAULT_NAME : storedName()).trim();
+  }
+  /* the name as it is spoken: the plain word when nothing is set, so a sentence still reads */
+  function embosserLabel() {
+    return embosserName() || S('embosserWord');
+  }
+  function setEmbosserName(value) {
+    var v = String(value == null ? '' : value).trim();
+    try { localStorage.setItem(NAME_KEY, v); } catch (e) {}
+    return v;
+  }
+  function updateAddrLine() {
+    var line = $('addr-line');
+    if (!line) return;
+    if (!embosserAddress()) line.textContent = S('addrNotSetLine');
+    else if (embosserName()) line.textContent = S('addrReadyLine', { name: embosserName() });
+    else line.textContent = S('addrReadyPlain');
   }
 
   function wire() {
@@ -2030,31 +2033,24 @@
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
-      addr.addEventListener('change', function () {
+      var saveAddr = function () {
         addr.value = setEmbosserAddress(addr.value);
         updatePrintRoute();
-      });
-      addr.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter') { ev.preventDefault(); saveAddrField(true); }
-      });
+      };
+      addr.addEventListener('change', saveAddr);
+      addr.addEventListener('blur', saveAddr);
     }
-    if ($('btn-addr-change')) $('btn-addr-change').addEventListener('click', function () {
-      var input = $('embosser-addr');
-      if (!input) return;
-      input.value = embosserAddress();
-      addrEditing(true);
-      input.focus();
-      try { input.select(); } catch (e) {}
-    });
-    if ($('btn-addr-save')) $('btn-addr-save').addEventListener('click', function () { saveAddrField(true); });
-    if ($('addr-block')) $('addr-block').addEventListener('focusout', function (ev) {
-      /* only while the field is open: moving focus within the block is not leaving it, and a
-         collapse that happens as the user tabs away must not pull focus back */
-      if (!($('addr-row') && !$('addr-row').hidden)) return;
-      if (ev.relatedTarget && $('addr-block').contains(ev.relatedTarget)) return;
-      saveAddrField(false);
-    });
-    addrEditing(false);
+    if ($('embosser-name')) {
+      var nameField = $('embosser-name');
+      nameField.value = nameFieldValue();
+      var saveName = function () {
+        setEmbosserName(nameField.value);
+        nameField.value = nameFieldValue();
+        updatePrintRoute();
+      };
+      nameField.addEventListener('change', saveName);
+      nameField.addEventListener('blur', saveName);
+    }
     if ($('copies')) {
       var savedCopies = 1;
       try { savedCopies = parseInt(sessionStorage.getItem(COPIES_KEY) || '1', 10) || 1; } catch (e) {}

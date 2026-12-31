@@ -69,23 +69,23 @@
               <input type="checkbox" id="blankbetween">
               <label for="blankbetween" data-t="blankBetweenLabel">Blank line between paragraphs</label>
             </p>
-          </div>
-          <!-- The address is the link between this computer and the emboss tool, not a part
-               of how the embosser is set up, and the setup panel is used on a phone too. So it
-               is its own item in the menu, under the same label it always had. It is set once
-               and then out of sight: with an address saved the menu shows one short line and
-               a button to change it, and the field itself appears only while it is changed. -->
-          <div class="addr-block" id="addr-block">
-            <p class="menu-addr-note" id="addr-ready" data-t="addrReady" hidden>Embosser: ready</p>
-            <p class="setting menu-addr" id="addr-row">
+            <!-- The printer on the Wi-Fi, and the name the page calls it by. The browser cannot
+                 read the name from the printer, so it is typed once here. -->
+            <p class="help setup-addr-help" id="addr-help" data-t="addrHelp">The printer on your Wi-Fi. Print sends the sheet straight to this address.</p>
+            <p class="setting">
               <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
-              <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
+              <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="addr-help">
             </p>
-            <p class="addr-actions" id="addr-actions">
-              <button type="button" class="btn" id="btn-addr-change" data-t="addrChangeBtn" hidden>Change the address</button>
-              <button type="button" class="btn" id="btn-addr-save" data-t="addrSaveBtn" hidden>Save</button>
+            <p class="setting">
+              <label for="embosser-name" data-t="nameLabel">Embosser name</label>
+              <input type="text" id="embosser-name" autocomplete="off" spellcheck="false" aria-describedby="addr-check-help">
             </p>
+            <p class="help" id="addr-check-help" data-t="addrCheckHelp">To check the address, press Open the embosser's page in the Print step: if that page opens, the address is right; if the browser says it cannot be reached, it is wrong.</p>
           </div>
+          <!-- One short line, never the address itself: the address and the embosser's name
+               are embosser settings, so they live in the setup panel above with the rest. The
+               line says which embosser the sheet will go to, by name. -->
+          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Embosser setup.</p>
           <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria" disabled hidden>Download the .brf file</button>
           <button type="button" class="btn" id="btn-share" data-t="shareBtn" data-t-aria="shareBtnAria" disabled hidden>Share the .brf file</button>
           <button type="button" class="btn" id="btn-txt" data-t="txtBtn" disabled hidden>Download the text as .txt</button>
