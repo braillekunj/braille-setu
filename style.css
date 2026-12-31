@@ -149,6 +149,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .menu-addr-line{margin:0; padding:10px 2px; border-bottom:1px solid var(--line); font-weight:700}
 .print-step{display:flex; flex-direction:column; gap:8px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
 .print-step[hidden]{display:none}
+/* the step's own buttons are the width of their words on a wide screen, and the full width of
+   a phone, so the card never looks like a stack of bars */
+.print-step .btn{width:auto; align-self:flex-start; min-width:14rem}
+@media (max-width:600px){ .print-step .btn{width:100%; align-self:stretch} }
 
 /* The three things a result is for, beside the result itself, in the order they are read:
    Print, download the .brf, share the .brf. Not on the page at all before there is a result. */
