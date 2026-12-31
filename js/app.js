@@ -1795,6 +1795,10 @@
     var grid = $('cellgrid');
     if (grid) grid.setAttribute('aria-label', S('cellGridLabel'));
 
+    /* the navigation strip and the footer are built by js/site.js, which does not know the
+       app's language: hand it the one that is now on screen, so a Hindi reader does not get
+       an English nav */
+    if (window.SiteShell && window.SiteShell.apply) window.SiteShell.apply(lang);
     var hi = $('lang-hi'), en = $('lang-en');
     if (hi) hi.setAttribute('aria-pressed', lang === 'hi' ? 'true' : 'false');
     if (en) en.setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
