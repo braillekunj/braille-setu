@@ -837,6 +837,10 @@
     var title = $('result-title');
     if (!title) return;
     try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
+    /* the next thing is printing: the Print button takes the focus and is announced */
+    if ($('btn-print') && !$('btn-print').disabled) {
+      try { $('btn-print').focus({ preventScroll: true }); } catch (e2) { try { $('btn-print').focus(); } catch (e3) {} }
+    }
   }
 
   function translate(opts) {
@@ -1320,7 +1324,8 @@
   function updateCopiesVisibility() {
     var row = $('copies-row');
     if (!row) return;
-    row.hidden = !!embosserAddress() && !primaryIsLocal();
+    /* how many copies is asked every time: it is what printing needs, not a route detail */
+    row.hidden = false;
   }
   /* The step carries the route Settings configures, and only that one. On Wi-Fi the sheet
      goes straight to the embosser, so the Safari warning and the way back to the printer's
@@ -2371,7 +2376,9 @@
     var pages = selectedPages().length;
     var copies = copiesValue();
     var sheets = pages * copies;
-    var text = sheets === 1 ? S('paperOne') : S('paperLine', { pages: pages, sheets: sheets });
+    var pagesPart = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
+    var sheetsPart = sheets === 1 ? S('oneSheet') : S('manySheets', { n: sheets });
+    var text = pagesPart + ', ' + sheetsPart;
     $('print-info').textContent = text;
     /* the page choice is only a question when there is more than one page */
     if ($('pages-row')) $('pages-row').hidden = !(last.brf.pageCount > 1);
