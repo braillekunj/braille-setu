@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231131719">
+<link rel="stylesheet" href="style.css?v=20261231131852">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -200,16 +200,16 @@
     <!-- The ordinary inputs: text, .docx and .ePub. A .brf is not one of them; it has its own
          section below, with its own heading and its own button, so the two are never confused. -->
     <div class="file-row">
-      <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
-      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
+      <label class="btn file" for="file-one"><span data-t="fileOne">Choose a file</span></label>
+      <input type="file" id="file-one" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
       <p class="file-name" id="file-name"></p>
     </div>
     <p class="status" id="file-status" role="status" aria-live="polite"></p>
 
     <h2 class="file-heading" id="brf-heading" data-t="brfHeading">BRF to text</h2>
     <div class="file-row">
-      <label class="btn file" for="file-brf"><span aria-hidden="true" data-t="brfUpload">Upload a .brf file</span></label>
-      <input type="file" id="file-brf" aria-label="Upload a .brf file" data-t-aria="brfUpload" accept=".brf" class="visually-hidden">
+      <label class="btn file" for="file-brf"><span data-t="brfUpload">Upload a .brf file</span></label>
+      <input type="file" id="file-brf" accept=".brf" class="visually-hidden">
       <p class="file-name" id="brf-name"></p>
     </div>
     <p class="status" id="brf-status" role="status" aria-live="polite"></p>
@@ -234,12 +234,6 @@
       <button type="button" class="btn primary" id="btn-print" data-t="printBtn" data-t-aria="printBtnAria">Print</button>
       <button type="button" class="btn" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download the .brf file</button>
       <button type="button" class="btn" id="btn-share" data-t="shareBtn" data-t-aria="shareBtnAria" hidden>Share the .brf file</button>
-      <!-- The text taken out of a .brf: the same place as the other actions on a result, and
-           labelled as the text so it is never taken for the braille. -->
-      <button type="button" class="btn" id="btn-txt" data-t="txtBtn" disabled hidden>Download the text as .txt</button>
-      <button type="button" class="btn" id="btn-docx" data-t="docxBtn" disabled hidden>Download the text as .docx</button>
-      <button type="button" class="btn" id="btn-share-txt" data-t="shareTxtBtn" data-t-aria="shareTxtAria" disabled hidden>Share the text as .txt</button>
-      <button type="button" class="btn" id="btn-share-docx" data-t="shareDocxBtn" data-t-aria="shareDocxAria" disabled hidden>Share the text as .docx</button>
     </div>
             <div class="print-step" id="print-step" hidden>
               <!-- Said before the press, not after: what the button is about to do, and the one
