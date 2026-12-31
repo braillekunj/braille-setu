@@ -83,6 +83,8 @@
   function buildSide(l) {
     var side = document.getElementById('side');
     if (!side) return;
+    /* the home page writes its own list; only the shell pages build theirs from headings */
+    if (!document.getElementById('page-en') && !document.getElementById('page-hi')) return;
     var block = document.getElementById(l === 'hi' ? 'page-hi' : 'page-en');
     var heads = block ? block.querySelectorAll('h2[id]') : [];
     var items = '';
