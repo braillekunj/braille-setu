@@ -1465,11 +1465,18 @@
 
   function printResult() {
     if (!last) return;
-    if (primaryIsLocal()) { sendToTool(); return; }
     var address = embosserAddress();
-    /* the Wi-Fi route without an address is said plainly, not quietly sent another way */
-    if (!address) { status(S('printNoAddress'), 'bad'); return; }
-    sendDirect(address);
+    /* An address is the route: the sheet goes to it over Wi-Fi. The tool makes that request
+       when it is running, because it can do it from any browser and needs no printer driver;
+       without the tool the page makes the same request itself. With no address, the Windows
+       printer on this computer is the route. He presses Print once and never chooses. */
+    if (address) {
+      if (localAvailable()) sendToTool();
+      else sendDirect(address);
+      return;
+    }
+    if (localAvailable()) { sendToTool(); return; }
+    status(S('printNoAddress'), 'bad');
   }
   /* the second button on the step: whichever route the main one is not */
   function printResultAlt() {
@@ -2269,8 +2276,10 @@
     var text = paperText(pages);
     /* the step says which embosser the sheet is going to, by name: it is the one thing the
        press depends on and the one thing a reader cannot see */
-    /* the count of sheets is the fact to hear before pressing; which route carries it is
-       machinery, and the reader is never asked to know it */
+    /* the count of sheets, and one plain line saying which way the sheet is about to go: the
+       route is chosen here, not by him */
+    if (wifiAvailable()) text += '. ' + S('printGoingTo', { name: embosserLabel() });
+    else if (localAvailable()) text += '. ' + S('printGoingTool');
     $('print-info').textContent = text;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
@@ -2333,9 +2342,9 @@
      the tool is the second button when it answers as well. With no address the tool is the
      only route there is. No setting decides this. */
   function primaryIsLocal() {
-    /* the tool answers means the tool prints: it can reach the embosser over the network from
-       any browser, with no driver, so it is the one route the page takes when it is there */
-    return localAvailable();
+    /* no address means the Windows printer on this computer is the route; an address means the
+       sheet goes over Wi-Fi, whichever of the two ways carries it */
+    return localAvailable() && !wifiAvailable();
   }
   function probeTool() {
     var tool = CFG.embossTool || {};
