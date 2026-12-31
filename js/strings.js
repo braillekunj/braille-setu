@@ -17,12 +17,10 @@ window.STRINGS = {
 
     /* input */
     textLabel: "Text",
-    textHelp: "Paste or type your text, then press Translate.",
     textFieldLabel: "Source text",
     fileOne: "Choose a file",
     fileHelp: "Text, .docx or .ePub.",
     brfHeading: "BRF to text",
-    brfHelp: "A .brf file comes back as text.",
     brfUpload: "Upload a .brf file",
     fileHeading: "File",
     pageTitle: "Hindi and English text to braille",
@@ -224,12 +222,10 @@ window.STRINGS = {
     inputLangEn: "अंग्रेज़ी",
 
     textLabel: "टेक्स्ट",
-    textHelp: "अपना टेक्स्ट यहाँ डालिए, फिर Translate दबाइए।",
     textFieldLabel: "मूल टेक्स्ट",
     fileOne: "फ़ाइल चुनिए",
     fileHelp: "टेक्स्ट, .docx या .ePub।",
     brfHeading: "BRF से टेक्स्ट",
-    brfHelp: "BRF फ़ाइल वापस टेक्स्ट बन जाती है।",
     brfUpload: "BRF फ़ाइल अपलोड कीजिए",
     fileHeading: "फ़ाइल",
     pageTitle: "हिंदी और अंग्रेज़ी टेक्स्ट को ब्रेल में बदलिए",
