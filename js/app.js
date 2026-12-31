@@ -1350,7 +1350,6 @@
     var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
     /* one button, one outcome: the note that explained which way it would go is gone */
-    if ($('print-direct-note')) $('print-direct-note').hidden = true;
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
@@ -1984,8 +1983,6 @@
     if (wm && CFG.name) wm.textContent = CFG.name[lang] || CFG.name.en;
     /* a string that a stale file does not have yet must not blank what the page already
        says: the field's example is in the HTML for exactly that case */
-    var help = $('addr-help');
-    if (help) { var helpText = S('addrHelp'); if (helpText) help.textContent = helpText; }
     var nodes = document.querySelectorAll('[data-t]');
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
     var aria = document.querySelectorAll('[data-t-aria]');

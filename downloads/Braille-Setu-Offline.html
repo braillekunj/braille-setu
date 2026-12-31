@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231131306">
+<link rel="stylesheet" href="style.css?v=20261231131427">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -82,8 +82,7 @@
             <div id="wifi-fields">
               <p class="setting">
                 <label for="embosser-addr" data-t="addrLabel">Embosser address (IP)</label>
-                <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="addr-help">
-                <span class="help" id="addr-help">Like 192.168.1.50</span>
+                <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
               </p>
               <!-- Beside the address: one press asks the address itself whether it is there at
                    all, and the answer appears in the line under it. Nothing opens, nothing
@@ -197,10 +196,9 @@
     <h2 class="file-heading" id="file-heading" data-t="fileHeading">File</h2>
     <!-- The ordinary inputs: text, .docx and .ePub. A .brf is not one of them; it has its own
          section below, with its own heading and its own button, so the two are never confused. -->
-    <p class="help file-help" id="file-help" data-t="fileHelp">Text, .docx or .ePub.</p>
     <div class="file-row">
       <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
-      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" aria-describedby="file-help" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
+      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
       <p class="file-name" id="file-name"></p>
     </div>
     <p class="status" id="file-status" role="status" aria-live="polite"></p>
@@ -243,16 +241,15 @@
             <div class="print-step" id="print-step" hidden>
               <!-- Said before the press, not after: what the button is about to do, and the one
                    question Safari may ask on the way. -->
-              <p class="help print-note" id="print-direct-note" data-t="printDirectNote" hidden></p>
               <p class="setting copies-row" id="copies-row">
                 <label for="copies" data-t="copiesLabel">Copies</label>
-                <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric" aria-describedby="print-info">
+                <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric">
               </p>
               <!-- Which pages, asked only when there is more than one: all of them, or a range
                    he types. The count under it changes as either answer changes. -->
               <p class="setting pages-row" id="pages-row" hidden>
                 <label for="pages-choice" data-t="pagesLabel">Pages</label>
-                <select id="pages-choice" aria-describedby="print-info">
+                <select id="pages-choice">
                   <option value="all" data-t="pagesAll">All pages</option>
                   <option value="range" data-t="pagesRange">A range</option>
                 </select>
@@ -4270,7 +4267,6 @@ window.STRINGS = {
     var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
     /* one button, one outcome: the note that explained which way it would go is gone */
-    if ($('print-direct-note')) $('print-direct-note').hidden = true;
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
@@ -4904,8 +4900,6 @@ window.STRINGS = {
     if (wm && CFG.name) wm.textContent = CFG.name[lang] || CFG.name.en;
     /* a string that a stale file does not have yet must not blank what the page already
        says: the field's example is in the HTML for exactly that case */
-    var help = $('addr-help');
-    if (help) { var helpText = S('addrHelp'); if (helpText) help.textContent = helpText; }
     var nodes = document.querySelectorAll('[data-t]');
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
     var aria = document.querySelectorAll('[data-t-aria]');
