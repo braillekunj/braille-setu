@@ -1341,6 +1341,14 @@
         return;
       }
       brfSource = { name: file.name, base: (file.name || '').replace(/\.[^.]+$/, ''), parsed: parsed };
+      /* A .brf carries no language of its own, so the file settles it the way every other
+         file does: the page reads the cells, sets Input language to match, and says which one
+         it picked. The choice above still overrides it, and re-reads the file. */
+      var found = window.BrfRead.guess(parsed);
+      inputMode = found;
+      if ($('input-lang')) $('input-lang').value = found;
+      setTranslationLang(found);
+      setBoxLang(found);
       last = null;
       recovered = '';
       clearGrid();
