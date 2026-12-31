@@ -18,7 +18,7 @@ window.STRINGS = {
     /* input */
     textLabel: "Text",
     textFieldLabel: "Source text",
-    fileOne: "Choose a file",
+    fileOne: "Choose a Word, ePub or text file",
     fileHelp: "Text, .docx or .ePub.",
     brfHeading: "Braille back to text",
     brfUpload: "Upload a .brf file",
@@ -229,7 +229,7 @@ window.STRINGS = {
 
     textLabel: "टेक्स्ट",
     textFieldLabel: "मूल टेक्स्ट",
-    fileOne: "फ़ाइल चुनिए",
+    fileOne: "Word, ePub या टेक्स्ट फ़ाइल चुनिए",
     fileHelp: "टेक्स्ट, .docx या .ePub।",
     brfHeading: "ब्रेल से वापस टेक्स्ट",
     brfUpload: "BRF फ़ाइल अपलोड कीजिए",
