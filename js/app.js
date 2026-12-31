@@ -1907,8 +1907,8 @@
     closePrintStep();
     if (returnFocus) m.btn.focus();
   }
-  /* Embosser setup is one item in the menu that opens a second, collapsed panel, so the
-     menu never grows long. Its controls keep their own ids, so nothing else moves. */
+  /* Settings is one item in the menu that opens a second, collapsed panel, so the menu never
+     grows long. Every setting lives inside it, and its controls keep their own ids. */
   /* The print step opens with focus on the first thing it has to say: the copies field when
      the tool on this computer asks for copies, and the page count itself when an embosser
      address is saved, because that route chooses copies on the embosser's own page and the
@@ -1982,23 +1982,22 @@
     if ($('copies')) $('copies').disabled = !on;
   }
 
-  /* The address and the name are embosser settings, so they live in Embosser setup with the
+  /* The address and the name are embosser settings, so they live in Settings with the
      rest; the menu carries one short line that says which embosser the sheet will go to, by
      name, and never the address. The browser cannot read the printer's name, so the name is
      typed once. An empty name falls back to the plain word. */
   var NAME_KEY = 'bp.embosserName';
-  var DEFAULT_NAME = 'Index Everest-D V5';
 
   function storedName() {
     try { return localStorage.getItem(NAME_KEY); } catch (e) { return null; }
   }
-  /* what the field holds: the saved name, or the default while nothing has been saved yet */
+  /* what the field holds: the saved name, and nothing at all for a reader who has not set one */
   function nameFieldValue() {
     var v = storedName();
-    return v === null ? DEFAULT_NAME : v;
+    return v === null ? '' : v;
   }
   function embosserName() {
-    return String(storedName() === null ? DEFAULT_NAME : storedName()).trim();
+    return String(storedName() === null ? '' : storedName()).trim();
   }
   /* the name as it is spoken: the plain word when nothing is set, so a sentence still reads */
   function embosserLabel() {

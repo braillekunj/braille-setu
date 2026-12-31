@@ -86,11 +86,10 @@ both languages) and used only in the wordmark and the page title.
   computer" sends the same file through the Braille Setu Emboss tool, and "Open the
   embosser's page" is for a firmware that ignores the endpoint. With no address saved the
   step keeps only Print (the tool's) and the copies field.
-- The embosser address and the embosser's name are settings, so they live in Embosser setup
+- The embosser address and the embosser's name are settings, so they live in Settings
   with the page size and the margins, never on the home page. The menu carries one short line
   instead: "Embosser ready: <name>" when an address is saved (never the address), or a line
-  saying no address is set yet and where to set it. The name is typed once, prefilled with
-  "Index Everest-D V5", because a browser cannot read a printer's name; an empty name falls
+  saying no address is set yet and where to set it. The name is typed once, empty for a new reader, because a browser cannot read a printer's name; an empty name falls
   back to the plain word. The panel holds the two labelled fields and nothing else.
 - A file settles its own language. On upload the page reads the script, sets Input language
   to Hindi or English to match, and says which one it picked, on screen and out loud, so it
@@ -110,7 +109,7 @@ both languages) and used only in the wordmark and the page title.
   a full stop inside a long run — and the indent is carried as blank cells by the writer, so
   a word that will not fit after them carries on to the next line without them. This changes
   the .brf of a document with paragraphs, and it is meant to: it is the braille rule, not a
-  switch. A blank line between paragraphs is an option in Embosser setup, off by default.
+  switch. A blank line between paragraphs is an option in Settings, off by default.
 - The grid holds one page: the page the reader is on. A page is built when it is reached, and
   the pages before it are never made, so a five-hundred-page document is as responsive as a
   one-page one — the browser holds about a thousand cells, not half a million. Arrow keys walk
