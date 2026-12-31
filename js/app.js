@@ -1571,13 +1571,15 @@
   /* A .brf is read back into the box, where it can be listened to, edited and translated
      again. The result card is cleared: the braille on it belongs to the text that was there
      before, and a stale .brf must never be offered for download. */
-  async function loadBrf(file) {
+  async function loadBrf(file, ctl, nameId) {
+    var field = ctl || 'file-one';
+    var nameOut = nameId || 'file-name';
     fileStatus(S('brfOpening', { name: file.name }));
     try {
       var raw = await file.text();
       var parsed = window.BrfRead.parse(raw);
       if (!parsed.lines.length || !parsed.cells) {
-        fileFail('file-one', S('brfEmpty'));
+        fileFail(field, S('brfEmpty'));
         return;
       }
       brfSource = { name: file.name, base: (file.name || '').replace(/\.[^.]+$/, ''), parsed: parsed };
@@ -1591,13 +1593,14 @@
       setBoxLang(found);
       last = null;
       recovered = '';
+      if ($(nameOut)) $(nameOut).textContent = file.name;
       clearGrid();
       setOutputShown(false);
       setActionsEnabled(false);
       if ($('summary')) $('summary').textContent = '';
       await showBrfText();
     } catch (e) {
-      fileFail('file-one', S('brfBad'));
+      fileFail(field, S('brfBad'));
     }
   }
 
@@ -2279,7 +2282,6 @@
       var name = String(file.name || '');
       if (/\.docx$/i.test(name)) loadDocx(file);
       else if (/\.epub$/i.test(name)) loadEpub(file);
-      else if (/\.brf$/i.test(name)) loadBrf(file);
       else if (/\.txt$/i.test(name)) loadTxt(file);
       else {
         setFileName('');
@@ -2288,6 +2290,22 @@
         if ($('file-one')) $('file-one').value = '';
         fileFail('file-one', S('fileBadType'));
       }
+    });
+
+    /* the .brf picker is its own: it takes a .brf and nothing else, and it says so on the
+       control it belongs to */
+    if ($('file-brf')) $('file-brf').addEventListener('change', function () {
+      clearFileError();
+      var file = this.files && this.files[0];
+      if (!file) return;
+      if (!/\.brf$/i.test(String(file.name || ''))) {
+        if ($('brf-name')) $('brf-name').textContent = '';
+        this.value = '';
+        fileFail('file-brf', S('fileBadType'));
+        return;
+      }
+      if ($('brf-name')) $('brf-name').textContent = file.name;
+      loadBrf(file, 'file-brf', 'brf-name');
     });
 
     if ($('input-lang')) $('input-lang').addEventListener('change', function () {

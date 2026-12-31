@@ -156,15 +156,24 @@
     </div>
 
     <h2 class="file-heading" id="file-heading" data-t="fileHeading">File</h2>
-    <!-- What this section takes, said once and tied to the control: a .brf is read back as text,
-         and nothing on the page said so before. -->
-    <p class="help file-help" id="file-help" data-t="fileHelp">Text, .docx, .ePub or .brf. A .brf comes back as text.</p>
+    <!-- The ordinary inputs: text, .docx and .ePub. A .brf is not one of them; it has its own
+         section below, with its own heading and its own button, so the two are never confused. -->
+    <p class="help file-help" id="file-help" data-t="fileHelp">Text, .docx or .ePub.</p>
     <div class="file-row">
       <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
-      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" aria-describedby="file-help" accept=".txt,.docx,.epub,.brf,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
+      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" aria-describedby="file-help" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
       <p class="file-name" id="file-name"></p>
     </div>
     <p class="status" id="file-status" role="status" aria-live="polite"></p>
+
+    <h2 class="file-heading" id="brf-heading" data-t="brfHeading">BRF to text</h2>
+    <p class="help file-help" id="brf-help" data-t="brfHelp">A .brf file comes back as text.</p>
+    <div class="file-row">
+      <label class="btn file" for="file-brf"><span aria-hidden="true" data-t="brfUpload">Upload a .brf file</span></label>
+      <input type="file" id="file-brf" aria-label="Upload a .brf file" data-t-aria="brfUpload" aria-describedby="brf-help" accept=".brf" class="visually-hidden">
+      <p class="file-name" id="brf-name"></p>
+    </div>
+    <p class="status" id="brf-status" role="status" aria-live="polite"></p>
 
     <p class="status big sr-only" id="status" role="status" aria-live="polite"></p>
     <p class="result-warn" id="text-warn" role="status" hidden></p>
