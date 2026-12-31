@@ -466,3 +466,7 @@ h3{font-size:var(--step-2);}
 .top-row{max-width:var(--shell); margin:0 auto; display:flex; align-items:center; gap:var(--space-4); flex-wrap:wrap;}
 .top-actions{margin-left:auto;}
 @media (max-width:480px){ .card{padding:var(--space-3);} .top-row{gap:var(--space-2);} }
+/* the work fills its column: no narrow island on a wide screen */
+.layout > main{width:100%; max-width:none; margin:0; padding:0;}
+.layout > main > .card{width:100%; max-width:none; margin:0;}
+.layout > main > .result{width:100%; max-width:none;}
