@@ -1292,7 +1292,7 @@
   function updateCopiesVisibility() {
     var row = $('copies-row');
     if (!row) return;
-    row.hidden = routeIsWifi() && !!embosserAddress();
+    row.hidden = !!embosserAddress() && !primaryIsLocal();
   }
   /* The step carries the route Settings configures, and only that one. On Wi-Fi the sheet
      goes straight to the embosser, so the Safari warning and the way back to the printer's
@@ -2045,15 +2045,6 @@
      typed once. An empty name falls back to the plain word. */
   var NAME_KEY = 'bp.embosserName';
 
-  /* How this reader prints, chosen once in Settings: through the tool on this computer, or
-     straight to the embosser over Wi-Fi. Wi-Fi is the default, because that is the route this
-     page was built for; a reader who only prints from a computer sets the other one and never
-     sees an address at all. */
-  var ROUTE_KEY = 'bp.route';
-  function storedRoute() {
-    try { return localStorage.getItem(ROUTE_KEY) === 'local' ? 'local' : 'wifi'; } catch (e) { return 'wifi'; }
-  }
-  function routeIsWifi() { return storedRoute() !== 'local'; }
   /* Which routes this device can actually use. The local one exists only where the Emboss
      tool is running, so the page asks it directly: the same loopback address it prints to, a
      GET that carries no sheet. A refused connection means the tool is not there, which is
@@ -2062,12 +2053,11 @@
   var toolReady = null;   /* null = not asked yet, true = answered, false = refused */
   function localAvailable() { return toolReady === true; }
   function wifiAvailable() { return !!embosserAddress(); }
-  /* the route the step acts on first: the one chosen in Settings when it is available,
-     otherwise the only one that is */
+  /* the route the step acts on first: the sheet goes over Wi-Fi when an address is saved, and
+     the tool is the second button when it answers as well. With no address the tool is the
+     only route there is. No setting decides this. */
   function primaryIsLocal() {
-    if (!localAvailable()) return false;
-    if (!wifiAvailable()) return true;
-    return !routeIsWifi();
+    return localAvailable() && !wifiAvailable();
   }
   function probeTool() {
     var tool = CFG.embossTool || {};
@@ -2088,18 +2078,11 @@
   function applyRoutes() {
     updatePrintRoute();
   }
-  function setRoute(value) {
-    var r = value === 'local' ? 'local' : 'wifi';
-    try { localStorage.setItem(ROUTE_KEY, r); } catch (e) {}
-    return r;
-  }
-  /* The panel shows the fields the chosen route needs and nothing else: a hidden field is out
-     of the Tab order, and the Wi-Fi fields are not merely greyed out but gone. */
+  /* the panel is the Wi-Fi route's own: with no address saved there is nothing to remove */
   function applyRoute() {
-    var local = !routeIsWifi();
-    if ($('route-local')) $('route-local').checked = local;
-    if ($('route-wifi')) $('route-wifi').checked = !local;
-    if ($('wifi-fields')) $('wifi-fields').hidden = local;
+    var saved = !!embosserAddress();
+    if ($('wifi-fields')) $('wifi-fields').hidden = !saved;
+    if ($('wifi-remove')) $('wifi-remove').hidden = !saved;
     updatePrintRoute();
   }
 
@@ -2159,31 +2142,20 @@
       addr.addEventListener('change', saveAddr);
       addr.addEventListener('blur', saveAddr);
     }
-    /* the route choice: one radio group, arrow keys move within it, and the panel shows only
-       the fields that choice needs */
-    ['route-local', 'route-wifi'].forEach(function (id) {
-      var el = $(id);
-      if (!el) return;
-      el.addEventListener('change', function () {
-        if (!el.checked) return;
-        setRoute(el.value);
-        applyRoute();
-    /* the first question is whether the Emboss tool is running here: until it answers, the
-       local route is treated as absent, and the Wi-Fi route alone is offered */
-    probeTool();
-      });
-    });
-    /* removal is its own control: the field edits, this deletes. It puts the route back to
-       this computer, which is the one that needs no address, and focus goes to the choice
-       that is now set, because the control that was pressed is gone with the field. */
+    /* removal is its own control: the field edits, this deletes. The control goes with the
+       field it clears, so focus lands on the field, where an address would be typed again. */
     if ($('btn-remove-addr')) $('btn-remove-addr').addEventListener('click', function () {
       setEmbosserAddress('');
       if ($('embosser-addr')) $('embosser-addr').value = '';
-      setRoute('local');
       applyRoute();
-      if ($('route-local')) $('route-local').focus();
+      /* the address field goes with the address, so focus goes to the panel's own heading:
+         still inside the panel, and it says what this panel is */
+      if ($('settings-heading')) $('settings-heading').focus();
     });
     applyRoute();
+    /* whether the Emboss tool answers here decides the tool button, so ask once the page is
+       wired; the panels and the print step ask again when they open */
+    probeTool();
     if ($('embosser-name')) {
       var nameField = $('embosser-name');
       nameField.value = nameFieldValue();

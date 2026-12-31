@@ -37,7 +37,7 @@
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
         <div class="more-menu" id="more-menu" hidden>
-          <button type="button" class="btn" id="btn-settings" aria-expanded="false" aria-controls="settings-panel" data-t="settingsBtn">Settings</button>
+          <button type="button" class="btn" id="btn-settings" aria-expanded="false" aria-controls="settings-panel" data-t="wifiBtn">Wi-Fi printing</button>
           <button type="button" class="btn" id="btn-setup" aria-expanded="false" aria-controls="setup-panel" data-t="setupBtn">Embosser setup</button>
           <!-- The menu holds the two panels and this one line, and nothing else. The actions
                on a result live beside the result, not here. The line says which way the sheet
@@ -50,48 +50,38 @@
           <button type="button" class="btn" id="btn-share-docx" data-t="shareDocxBtn" data-t-aria="shareDocxAria" disabled hidden>Share the text as .docx</button>
         </div>
 
-        <!-- Settings is its own panel and the only one: the menu item opens it, Back or
-             Escape returns to the menu, and everything a person sets up lives here in one
-             flat list. Nothing inside it opens anything else. -->
+        <!-- Wi-Fi printing is its own panel: the address the sheet goes to, the name the page
+             calls the embosser, and the control that removes the address. Back or Escape
+             returns to the menu, and nothing inside it opens anything else. -->
         <div class="setup-panel" id="settings-panel" hidden>
-          <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="settingsHead">Settings</h2>
+          <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="wifiHead">Wi-Fi printing</h2>
           <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
           <div class="menu-settings" role="group" aria-labelledby="settings-heading">
-            <fieldset class="route-group" id="route-group">
-              <legend data-t="routeLegend">Where to print from</legend>
-              <p class="setting check">
-                <input type="radio" name="print-route" id="route-local" value="local">
-                <label for="route-local" data-t="routeLocal">Print from the computer running the Emboss tool</label>
-              </p>
-              <p class="setting check">
-                <input type="radio" name="print-route" id="route-wifi" value="wifi">
-                <label for="route-wifi" data-t="routeWifi">Print over Wi-Fi to the embosser, from a phone, tablet or another computer</label>
-              </p>
-            </fieldset>
             <div id="wifi-fields" hidden>
               <p class="setting">
                 <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
                 <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
               </p>
+            </div>
+            <p class="setting">
+              <label for="embosser-name" data-t="nameLabel">Embosser name</label>
+              <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
+            </p>
+            <div id="wifi-remove" hidden>
               <p class="setting">
                 <button type="button" class="btn" id="btn-remove-addr" data-t="removeAddrBtn">Remove the address</button>
               </p>
             </div>
-
           </div>
         </div>
 
-        <!-- Embosser setup is its own panel: the embosser's own things, and nothing about
-             routes or addresses. Back or Escape returns to the menu, and nothing inside it
+        <!-- Embosser setup is its own panel: the page and margin settings, and nothing about
+             addresses or routes. Back or Escape returns to the menu, and nothing inside it
              opens anything else. -->
         <div class="setup-panel" id="setup-panel" hidden>
           <h2 class="menu-head" id="setup-heading" tabindex="-1" data-t="setupHead">Embosser setup</h2>
           <button type="button" class="btn" id="btn-setup-back" data-t="backBtn">Back</button>
           <div class="menu-settings" role="group" aria-labelledby="setup-heading">
-            <p class="setting">
-              <label for="embosser-name" data-t="nameLabel">Embosser name</label>
-              <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
-            </p>
             <p class="setting">
               <label for="pagesize" data-t="pageSizeLabel">Page size</label>
               <select id="pagesize"></select>
@@ -223,7 +213,7 @@
               <!-- On a phone or tablet the local route cannot work at all: the tool is not
                  there. The step says so and offers the way to Settings instead of a button
                  that would fail. -->
-            <button type="button" class="btn" id="btn-to-settings" data-t="settingsBtn" hidden>Settings</button>
+            <button type="button" class="btn" id="btn-to-settings" data-t="wifiBtn" hidden>Wi-Fi printing</button>
             <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
             </div>
 
