@@ -39,7 +39,10 @@
       var here = n.key === current ? ' aria-current="page"' : '';
       return '<li><a href="' + n.href + '"' + here + ' data-nav="' + n.key + '">' + n.en + '</a></li>';
     }).join('');
-    return '<ul>' + items + '</ul>';
+    /* role="list" keeps the list and its items in the accessibility tree even though the
+       strip is laid out with flex: without it some browsers drop the list, and a reader
+       moving by line gets all seven links as one line. */
+    return '<ul role="list">' + items + '</ul>';
   }
 
   function headerHTML() {
@@ -54,8 +57,10 @@
         '</div>' +
         '<div class="top-actions">' +
           '<nav class="langs" aria-label="Language">' +
-            '<button type="button" class="chip" id="lang-en" aria-pressed="true" lang="en">English</button>' +
-            '<button type="button" class="chip" id="lang-hi" aria-pressed="false" lang="hi">हिंदी</button>' +
+            '<ul role="list">' +
+              '<li><button type="button" class="chip" id="lang-en" aria-pressed="true" lang="en">English</button></li>' +
+              '<li><button type="button" class="chip" id="lang-hi" aria-pressed="false" lang="hi">हिंदी</button></li>' +
+            '</ul>' +
           '</nav>' +
         '</div>' +
       '</div>';
@@ -74,13 +79,13 @@
       foot.innerHTML =
         '<p id="credit">' + CREDIT + '</p>' +
         '<p id="copyright">&copy; 2026 Accessible Tantra</p>' +
-        '<ul class="foot-links">' +
+        '<nav class="foot-nav" aria-label="Footer"><ul class="foot-links" role="list">' +
           '<li><a href="mailto:accesstantra@gmail.com" data-nav="contact">Contact</a></li>' +
           '<li><a href="privacy.html" data-nav="privacy">Privacy</a></li>' +
           '<li><a href="terms.html" data-nav="terms">Terms</a></li>' +
           '<li><a href="https://www.youtube.com/@accessibletantra" data-nav="youtube">YouTube</a></li>' +
           '<li><a href="https://www.instagram.com/accessibletantra/" data-nav="instagram">Instagram</a></li>' +
-        '</ul>';
+        '</ul></nav>';
     }
   }
 
