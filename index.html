@@ -163,9 +163,12 @@
     </div>
 
     <h2 class="file-heading" id="file-heading" data-t="fileHeading">File</h2>
+    <!-- What this section takes, said once and tied to the control: a .brf is read back as text,
+         and nothing on the page said so before. -->
+    <p class="help file-help" id="file-help" data-t="fileHelp">Text, .docx, .ePub or .brf. A .brf comes back as text.</p>
     <div class="file-row">
       <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
-      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" accept=".txt,.docx,.epub,.brf,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
+      <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" aria-describedby="file-help" accept=".txt,.docx,.epub,.brf,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
       <p class="file-name" id="file-name"></p>
     </div>
     <p class="status" id="file-status" role="status" aria-live="polite"></p>
