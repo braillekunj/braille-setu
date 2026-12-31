@@ -1492,6 +1492,7 @@
     if (checkState.kind === 'none') text = S('checkAddrNoAddress');
     else if (checkState.kind === 'checking') text = S('checkAddrChecking', { to: checkState.to });
     else if (checkState.kind === 'yes') text = S('checkAddrYes', { to: checkState.to, t: secondsText(checkState.ms) });
+    else if (checkState.ms < 300) text = S('checkAddrNoFast', { to: checkState.to });
     else text = S('checkAddrNo', { to: checkState.to, n: secondsText(checkState.ms) });
     line.textContent = text;
     line.hidden = false;
