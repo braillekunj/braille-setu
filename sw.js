@@ -1,0 +1,107 @@
+/* Braille Setu service worker: the whole app in one cache, so the page runs with no network.
+
+   The cache name carries the version. Bump VERSION on every deploy that changes any file
+   below: the browser re-installs this worker when this file's bytes change, the new cache
+   fills with the new files, and the old cache is thrown away in one go in activate. Nothing
+   is served half old and half new.
+
+   Everything the page needs is listed, the Grade 2 engine included: its glue, its wasm and
+   every table it includes. That is the heavy part, and it is exactly the part that must not
+   need the network. */
+
+var VERSION = 'v1-2026-12-31';
+var CACHE = 'braille-setu-' + VERSION;
+
+var ASSETS = [
+  './',
+  './style.css',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-512-maskable.png',
+  './js/config.js',
+  './js/strings.js',
+  './js/hindi.js',
+  './js/english.js',
+  './js/english2.js',
+  './js/mixed.js',
+  './js/brf.js',
+  './js/docx.js',
+  './js/app.js',
+  './js/liblouis/liblouis.js',
+  './js/liblouis/liblouis-3.40.wasm',
+  './js/liblouis/tables/braille-patterns.cti',
+  './js/liblouis/tables/en-ueb-chardefs.uti',
+  './js/liblouis/tables/en-ueb-g1.ctb',
+  './js/liblouis/tables/en-ueb-g2.ctb',
+  './js/liblouis/tables/en-ueb-math.ctb',
+  './js/liblouis/tables/en-us-brf.dis',
+  './js/liblouis/tables/latinLetterDef6Dots.uti',
+  './js/liblouis/tables/latinUppercaseComp6.uti',
+  './js/liblouis/tables/spaces.uti',
+  './js/liblouis/tables/text_nabcc.dis',
+  './js/liblouis/tables/unicode.dis'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      return cache.addAll(ASSETS);
+    }).then(function () {
+      return self.skipWaiting();
+    })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (names) {
+      return Promise.all(names.map(function (name) {
+        if (name !== CACHE && name.indexOf('braille-setu-') === 0) return caches.delete(name);
+        return null;
+      }));
+    }).then(function () {
+      return self.clients.claim();
+    })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
+  if (request.method !== 'GET') return;
+  var url;
+  try { url = new URL(request.url); } catch (e) { return; }
+  /* only this app's own files: the embosser tool on 127.0.0.1 and anything else stays out */
+  if (url.origin !== self.location.origin) return;
+
+  /* The page itself is asked for from the network first, so a new deploy is picked up on the
+     next visit; with no network the cached copy answers, which is the whole point. */
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        return response;
+      }).catch(function () {
+        return caches.match('./').then(function (hit) {
+          return hit || caches.match(request);
+        });
+      })
+    );
+    return;
+  }
+
+  /* Everything else is versioned by the cache name, so the cached copy is the right copy. */
+  event.respondWith(
+    caches.match(request).then(function (hit) {
+      if (hit) return hit;
+      return fetch(request).then(function (response) {
+        if (response && response.ok && response.type === 'basic') {
+          var copy = response.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        }
+        return response;
+      });
+    })
+  );
+});

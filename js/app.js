@@ -34,6 +34,26 @@
   var flat = [];                /* [{ page, line, index, cells, word }] one entry per cell */
   var focusIndex = 0;
 
+  /* ---------- the settings that stay ---------- */
+  /* An embosser is set up once, so the page writes each setting down the moment it changes
+     and reads it back when it opens: page size, the four numbers, page numbers, the embosser
+     address, the way a cell speaks, and the language the page is in. Reading back is silent
+     by design — a restored value is simply the value, and nothing is said about it. */
+  var KEEP = {
+    lang: 'bp.lang', mode: 'bp.mode', pagesize: 'bp.pagesize',
+    cols: 'bp.cols', rows: 'bp.rows', topmargin: 'bp.topmargin',
+    leftmargin: 'bp.leftmargin', pagenums: 'bp.pagenums'
+  };
+  /* Set once the page has finished reading the settings back: before that, a value written
+     down would be the page's own default, not the reader's choice. */
+  var settingsReady = false;
+  function keep(name, value) {
+    try { localStorage.setItem(KEEP[name], String(value)); } catch (e) {}
+  }
+  function kept(name) {
+    try { return localStorage.getItem(KEEP[name]); } catch (e) { return null; }
+  }
+
   /* The count a teacher will check against the .brf is the cells the writer actually put
      on the page, so it is read back from the pages, not from the translator (which also
      makes cells for the spaces trimmed at a line end). */
@@ -223,9 +243,46 @@
       if ($('pagenums')) $('pagenums').checked = false;
     }
     if ($('pagesize') && $('pagesize').value !== id) $('pagesize').value = id;
-    try { sessionStorage.setItem('bp.pagesize', pageSize); } catch (e) {}
+    keep('pagesize', pageSize);
+    saveLayoutSettings();
     updateSettingsNotes();
     if (relayout) relayoutResult();
+  }
+
+  /* The numbers and the page-number switch, written down together whenever one of them
+     changes or a page size moves them. */
+  function saveLayoutSettings() {
+    if (!settingsReady) return;
+    ['cols', 'rows', 'topmargin', 'leftmargin'].forEach(function (id) {
+      if ($(id)) keep(id, $(id).value);
+    });
+    if ($('pagenums')) keep('pagenums', $('pagenums').checked ? 'true' : 'false');
+  }
+
+  /* Read once, before the page size is applied, because applying a size writes its own
+     numbers down and would otherwise overwrite what the reader left behind. */
+  function readLayoutSettings() {
+    return { cols: kept('cols'), rows: kept('rows'), topmargin: kept('topmargin'),
+             leftmargin: kept('leftmargin'), pagenums: kept('pagenums') };
+  }
+
+  /* Put them back after the page size, because a size carries its own numbers and the
+     reader's own last choice is the one that wins. A value outside the control's range is
+     dropped rather than clamped: it was never set here. */
+  function applyLayoutSettings(saved) {
+    if (!saved) return;
+    var n;
+    n = parseInt(saved.cols, 10);
+    if ($('cols') && n >= 10 && n <= 100) $('cols').value = String(n);
+    n = parseInt(saved.rows, 10);
+    if ($('rows') && n >= 4 && n <= 60) $('rows').value = String(n);
+    n = parseInt(saved.topmargin, 10);
+    if ($('topmargin') && n >= 0 && n <= 20) $('topmargin').value = String(n);
+    n = parseInt(saved.leftmargin, 10);
+    if ($('leftmargin') && n >= 0 && n <= 20) $('leftmargin').value = String(n);
+    if ($('pagenums') && (saved.pagenums === 'true' || saved.pagenums === 'false')) {
+      $('pagenums').checked = saved.pagenums === 'true';
+    }
   }
 
   /* Rebuild the pages and the .brf from the current settings, without moving focus. */
@@ -1185,7 +1242,7 @@
   function setLang(next, announce) {
     lang = next === 'hi' ? 'hi' : 'en';
     buildPageSizes();
-    try { sessionStorage.setItem('bp.lang', lang); } catch (e) {}
+    keep('lang', lang);
     applyLang();
     updateGradeVisibility();
     renderSummary();
@@ -1265,7 +1322,7 @@
 
   function setMode(next) {
     mode = next === 'letters' ? 'letters' : 'dots';
-    try { sessionStorage.setItem('bp.mode', mode); } catch (e) {}
+    keep('mode', mode);
     var sel = $('mode');
     if (sel && sel.value !== mode) sel.value = mode;
     /* the cells change their text; focus stays on the control and nothing else speaks */
@@ -1589,6 +1646,7 @@
     ['cols', 'rows', 'pagenums', 'topmargin', 'leftmargin'].forEach(function (id) {
       $(id).addEventListener('change', function () {
         if (id === 'pagenums') updateSettingsNotes();
+        saveLayoutSettings();
         status('');
         relayoutResult();
       });
@@ -1616,22 +1674,34 @@
     });
     $('cellgrid').addEventListener('focus', function () { setCursor(focusIndex, true); });
 
-    $('text').addEventListener('keydown', function (ev) {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); translate(); }
+    /* Alt+T translates from anywhere on the page — in the text box, on a cell, on a button —
+       the way a shortcut is expected to work. The Menu owns the keyboard while it is open, so
+       the shortcut stays out of its way: it does nothing while the menu is open or while the
+       focus is anywhere inside it. */
+    document.addEventListener('keydown', function (ev) {
+      if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      var key = ev.key || '';
+      if (!(key === 't' || key === 'T' || ev.code === 'KeyT')) return;
+      var menu = $('more-menu');
+      if (moreOpen()) return;
+      if (menu && menu.contains(document.activeElement)) return;
+      ev.preventDefault();
+      translate();
     });
 
-    var savedLang = null, savedMode = null;
-    try { savedLang = sessionStorage.getItem('bp.lang'); savedMode = sessionStorage.getItem('bp.mode'); } catch (e) {}
+    var savedLang = kept('lang'), savedMode = kept('mode');
     setLang(savedLang === 'hi' ? 'hi' : 'en', false);
     setMode(savedMode === 'letters' ? 'letters' : 'dots');
 
     /* Nothing of the Grade 2 engine is fetched here: it loads the first time a reader
        chooses Grade 2 or translates with it. Hindi and Grade 1 never wait for it. */
-    var savedSize = null;
-    try { savedSize = sessionStorage.getItem('bp.pagesize'); } catch (e) {}
+    var savedSize = kept('pagesize');
+    var savedLayout = readLayoutSettings();
     pageSize = (savedSize === 'custom' || preset(savedSize) || displayPreset(savedSize)) ? savedSize : (CFG.pageSizes[0] || {}).id || 'custom';
     buildPageSizes();
     applyPageSize(pageSize, false);
+    applyLayoutSettings(savedLayout);
+    settingsReady = true;
 
     var savedInput = null;
     try { savedInput = sessionStorage.getItem('bp.inputmode'); } catch (e) {}
@@ -1648,3 +1718,12 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
 })();
+
+/* The page keeps working with no network. One service worker holds the whole app — the page,
+   the styles, every script, the Grade 2 engine and all of its tables — so a translation and a
+   .brf still happen on a phone with no signal. Registering it says nothing and shows nothing. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+  });
+}

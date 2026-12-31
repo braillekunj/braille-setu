@@ -116,6 +116,9 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .setup-panel[hidden]{display:none}
 .setup-panel .setting{min-width:0}
 .setup-panel .setting select,.setup-panel .setting input[type="text"]{max-width:100%}
+/* The embosser address is its own item in the menu, below the setup panel. */
+.menu-addr{padding:10px 2px; border-bottom:1px solid var(--line); min-width:0}
+.menu-addr input[type="text"]{max-width:100%}
 .print-step{display:flex; flex-direction:column; gap:8px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
 .print-step[hidden]{display:none}
 .print-info{margin:0; font-weight:700}

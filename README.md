@@ -8,8 +8,8 @@ Developed by Sumit Mahto, accesstantra.com.
 ## The front of the page
 
 The page is English-first: it opens in English, and the switch in the header moves the
-whole page to Hindi for the session. One language at a time, never a bilingual pair; every
-string lives in `js/strings.js`. The page title, the meta description, the document `lang`
+whole page to Hindi, and remembers that choice for next time. One language at a time, never
+a bilingual pair; every string lives in `js/strings.js`. The page title, the meta description, the document `lang`
 attribute and the wordmark follow the chosen language.
 
 A landing section above the tool: one line on what this is and who it is for, and one
@@ -60,12 +60,24 @@ both languages) and used only in the wordmark and the page title.
 - A long document is built a few rows at a time, with a line saying which page the cells have
   reached, so the page never freezes while the grid fills. The `.brf` is still the whole
   document from the first moment it is offered.
+- Settings stay. Page size, cells per line, lines per page, top margin, left margin, page
+  numbers, the embosser address, the "each cell speaks" choice and the page's own language
+  are written down the moment they are set and read back when the page opens, so an embosser
+  is set up once and never again. Reading back is silent: a restored value is simply the
+  value, and nothing is said about it.
+- Works with no network. After the first visit a service worker holds the whole app — the
+  page, the styles, every script, the Grade 2 engine and all of its tables — so Hindi, Grade
+  1 and Grade 2 still translate and the `.brf` still downloads with the network off. The
+  manifest makes it installable to a phone home screen or a desktop, and it opens as its own
+  app from there. The page itself is still asked for from the network first, so a new deploy
+  arrives on the next visit; `VERSION` in `sw.js` is bumped on every deploy so the cache is
+  replaced whole rather than half updated.
 
 ## The front of the page
 
 The page is English-first: it opens in English, and the switch in the header moves the
-whole page to Hindi for the session. One language at a time, never a bilingual pair; every
-string lives in `js/strings.js`. The page title, the meta description, the document `lang`
+whole page to Hindi, and remembers that choice for next time. One language at a time, never
+a bilingual pair; every string lives in `js/strings.js`. The page title, the meta description, the document `lang`
 attribute and the wordmark follow the chosen language.
 
 A landing section above the tool: one line on what this is and who it is for, and one
@@ -100,7 +112,10 @@ js/liblouis/    our liblouis 3.40.0 build: glue, .wasm, and the English Grade 2 
 js/mixed.js     script-run splitter: one table per run
 js/brf.js       BRF writer: wrap, paginate, page numbers, form feed
 js/docx.js      .docx text extraction in the page
-js/app.js       the interface
+js/app.js       the interface, and the settings that stay
+sw.js           the offline cache: the whole app, versioned by VERSION
+manifest.webmanifest  name, colours and icons for installing it as an app
+icons/          the app icons (192, 512, and a maskable 512)
 ```
 
 No build step. Serve the folder as static files.

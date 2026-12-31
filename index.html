@@ -6,6 +6,9 @@
 <title>Braille Setu — Hindi and English text to braille, with a .brf for your embosser</title>
 <meta name="description" content="Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%233a2bbd%22/%3E%3Cg fill=%22%23fff%22%3E%3Ccircle cx=%2211%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2223%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2223%22 r=%222.6%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2bbd">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -62,11 +65,14 @@
               <input type="checkbox" id="pagenums" checked>
               <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
             </p>
-            <p class="setting">
-              <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
-              <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
-            </p>
           </div>
+          <!-- The address is the link between this computer and the emboss tool, not a part
+               of how the embosser is set up, and the setup panel is used on a phone too. So it
+               is its own item in the menu, under the same label it always had. -->
+          <p class="setting menu-addr" id="addr-row">
+            <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
+            <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
+          </p>
           <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria" disabled hidden>Download the .brf file</button>
           <button type="button" class="btn" id="btn-print" data-t="printBtn" data-t-aria="printBtn" disabled hidden>Print</button>
           <div class="print-step" id="print-step" hidden>
