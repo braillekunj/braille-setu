@@ -499,7 +499,7 @@ a{color:var(--accent)}
               <p class="setting">
                 <label for="embosser-addr" data-t="addrLabel">Embosser address (IP)</label>
                 <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="addr-help">
-                <span class="help" id="addr-help" data-t="addrHelp">Like 192.168.1.50</span>
+                <span class="help" id="addr-help">Like 192.168.1.50</span>
               </p>
             </div>
             <p class="setting">
@@ -762,6 +762,28 @@ a{color:var(--accent)}
   };
 })();
 
+/* The hosted site has no service worker any more, so every visit fetches the live build.
+   A browser that still has the old worker is cleaned here, on the first visit: the worker is
+   unregistered and its caches are deleted, so it cannot answer with a build from last week.
+   The offline route is the separate single-file page, which needs none of this. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    navigator.serviceWorker.getRegistrations().then(function (list) {
+      for (var i = 0; i < list.length; i++) list[i].unregister();
+    })['catch'](function () {});
+  } catch (e) {}
+  try {
+    if (window.caches && caches.keys) {
+      caches.keys().then(function (keys) {
+        for (var i = 0; i < keys.length; i++) caches.delete(keys[i]);
+      })['catch'](function () {});
+    }
+  } catch (e) {}
+})();
+
+</script>
+<script>
 /* One place for the name, the credit and the defaults. */
 window.PORTAL = {
   /* The address the site is served from, with the slash at the end. Used for the canonical
@@ -5054,6 +5076,10 @@ window.STRINGS = {
     if (meta) meta.setAttribute('content', S('description'));
     var wm = $('wordmark');
     if (wm && CFG.name) wm.textContent = CFG.name[lang] || CFG.name.en;
+    /* a string that a stale file does not have yet must not blank what the page already
+       says: the field's example is in the HTML for exactly that case */
+    var help = $('addr-help');
+    if (help) { var helpText = S('addrHelp'); if (helpText) help.textContent = helpText; }
     var nodes = document.querySelectorAll('[data-t]');
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
     var aria = document.querySelectorAll('[data-t-aria]');
@@ -5821,11 +5847,6 @@ window.STRINGS = {
 /* The page keeps working with no network. One service worker holds the whole app — the page,
    the styles, every script, the Grade 2 engine and all of its tables — so a translation and a
    .brf still happen on a phone with no signal. Registering it says nothing and shows nothing. */
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
-  });
-}
 
 </script>
 </body>

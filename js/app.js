@@ -1785,6 +1785,10 @@
     if (meta) meta.setAttribute('content', S('description'));
     var wm = $('wordmark');
     if (wm && CFG.name) wm.textContent = CFG.name[lang] || CFG.name.en;
+    /* a string that a stale file does not have yet must not blank what the page already
+       says: the field's example is in the HTML for exactly that case */
+    var help = $('addr-help');
+    if (help) { var helpText = S('addrHelp'); if (helpText) help.textContent = helpText; }
     var nodes = document.querySelectorAll('[data-t]');
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
     var aria = document.querySelectorAll('[data-t-aria]');
@@ -2552,8 +2556,3 @@
 /* The page keeps working with no network. One service worker holds the whole app — the page,
    the styles, every script, the Grade 2 engine and all of its tables — so a translation and a
    .brf still happen on a phone with no signal. Registering it says nothing and shows nothing. */
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
-  });
-}

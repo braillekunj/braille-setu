@@ -124,11 +124,13 @@ both languages) and used only in the wordmark and the page title.
   value is simply the value, and nothing is said about it.
 - Works with no network. After the first visit a service worker holds the whole app — the
   page, the styles, every script, the Grade 2 engine and all of its tables — so Hindi, Grade
-  1 and Grade 2 still translate and the `.brf` still downloads with the network off. The
-  manifest makes it installable to a phone home screen or a desktop, and it opens as its own
-  app from there. The page itself is still asked for from the network first, so a new deploy
-  arrives on the next visit; `VERSION` in `sw.js` is bumped on every deploy so the cache is
-  replaced whole rather than half updated.
+  1 and Grade 2 still translate and the `.brf` still downloads with the network off. That file
+  is the offline route.
+
+  The hosted site has no service worker: every visit fetches the live build, so a deploy is
+  there on the next ordinary reload. `js/fresh.js` unregisters any worker an older visit left
+  behind and deletes its caches, so a browser that still has one is cleaned the first time it
+  comes back.
 
 ## The front of the page
 
@@ -174,7 +176,7 @@ js/mixed.js     script-run splitter: one table per run
 js/brf.js       BRF writer: wrap, paginate, page numbers, form feed
 js/docx.js      .docx text extraction in the page
 js/app.js       the interface, and the settings that stay
-sw.js           the offline cache: the whole app, versioned by VERSION
+js/fresh.js     unregisters any old service worker and clears its caches
 manifest.webmanifest  name, colours and icons for installing it as an app
 icons/          the app icons (192, 512, and a maskable 512)
 ```
