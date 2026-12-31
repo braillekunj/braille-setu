@@ -386,3 +386,10 @@ a{color:var(--accent)}
 .print-tool a:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:4px}
 .print-tool-what{display:block; margin-top:2px; font-size:.92rem}
 .file-note{margin-top:6px; font-size:.9rem}
+
+/* The last two focus rings that were still the browser's thin default: a link inside the prose
+   pages, the skip link, and the credit line. Everything a keyboard reaches now shows the same
+   3px accent ring. */
+.page a:focus-visible, .foot a:focus-visible, .skip:focus-visible{
+  outline:3px solid var(--accent); outline-offset:3px; border-radius:4px;
+}
