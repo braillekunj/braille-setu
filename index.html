@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231131852">
+<link rel="stylesheet" href="style.css?v=20261231131931">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -47,7 +47,7 @@
     <!-- PRODUCT NAME: the wordmark is the only place the name appears on this page, and it is
          written by js/app.js from js/config.js (PORTAL.name), both languages there. -->
     <div class="brand-block">
-      <p class="brand" id="brand">
+      <h1 class="brand" id="brand">
         <svg class="mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">
           <rect width="40" height="40" rx="10" fill="currentColor"></rect>
           <g fill="#fff">
@@ -57,8 +57,9 @@
           </g>
         </svg>
         <span class="wordmark-text" id="wordmark" data-site-name>Braille Setu</span>
-      </p>
+      </h1>
     </div>
+    <p class="what" id="what" data-t="pageTitle">Hindi and English text to braille</p>
     <div class="top-actions">
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Settings</button>
@@ -168,10 +169,23 @@
   </form>
 </header>
 
-<main id="main" tabindex="-1">
+<div class="layout">
+  <!-- The sidebar is the short list of what a returning user reaches for. It is a landmark
+       of its own, named, and it carries links only. -->
+  <aside class="side" id="side" aria-labelledby="side-title">
+    <h2 class="side-title" id="side-title" data-t="sideTitle">On this page</h2>
+    <ul class="side-list" role="list">
+      <li><a href="#main" data-t="sideText">Text</a></li>
+      <li><a href="#file-heading" data-t="sideFile">File</a></li>
+      <li><a href="#brf-heading" data-t="sideBrf">BRF to text</a></li>
+      <li><a href="#result" data-t="sideResult">Result</a></li>
+      <li><a href="#btn-more" data-t="sideSettings">Settings</a></li>
+    </ul>
+  </aside>
+
+<main id="main" tabindex="-1" aria-label="Braille Setu">
 
   <section class="card" aria-labelledby="page-title">
-    <h1 class="page-title" id="page-title" data-t="pageTitle">Hindi and English text to braille</h1>
 
     <label class="label" for="text" data-t="textLabel">Text</label>
     <textarea id="text" rows="10" spellcheck="false" lang="en"></textarea>
@@ -310,6 +324,7 @@
   <p class="backlink" id="backlink" hidden><a href="#text" id="btn-back-text" data-t="backToText">Back to the text</a></p>
 
 </main>
+</div>
 
 <footer class="foot">
   <p id="credit">Developed by Sumit Mahto, accesstantra.com</p>
@@ -326,20 +341,20 @@
   </nav>
 </footer>
 
-<script src="js/fresh.js?v=20261231131852"></script>
-<script src="js/config.js?v=20261231131852"></script>
-<script src="js/site.js?v=20261231131852"></script>
-<script src="js/strings.js?v=20261231131852"></script>
-<script src="js/hindi.js?v=20261231131852"></script>
-<script src="js/english.js?v=20261231131852"></script>
-<script src="js/english2.js?v=20261231131852"></script>
-<script src="js/mixed.js?v=20261231131852"></script>
-<script src="js/brf.js?v=20261231131852"></script>
-<script src="js/docx.js?v=20261231131852"></script>
-<script src="js/zip.js?v=20261231131852"></script>
-<script src="js/epub.js?v=20261231131852"></script>
-<script src="js/docxout.js?v=20261231131852"></script>
-<script src="js/brfread.js?v=20261231131852"></script>
-<script src="js/app.js?v=20261231131852"></script>
+<script src="js/fresh.js?v=20261231131931"></script>
+<script src="js/config.js?v=20261231131931"></script>
+<script src="js/site.js?v=20261231131931"></script>
+<script src="js/strings.js?v=20261231131931"></script>
+<script src="js/hindi.js?v=20261231131931"></script>
+<script src="js/english.js?v=20261231131931"></script>
+<script src="js/english2.js?v=20261231131931"></script>
+<script src="js/mixed.js?v=20261231131931"></script>
+<script src="js/brf.js?v=20261231131931"></script>
+<script src="js/docx.js?v=20261231131931"></script>
+<script src="js/zip.js?v=20261231131931"></script>
+<script src="js/epub.js?v=20261231131931"></script>
+<script src="js/docxout.js?v=20261231131931"></script>
+<script src="js/brfread.js?v=20261231131931"></script>
+<script src="js/app.js?v=20261231131931"></script>
 </body>
 </html>
