@@ -2819,6 +2819,10 @@
     /* the page opens with what belongs on an empty box: the two choices wait until there is
        text or the box has the focus, and Clear waits for text */
     updateOptionsVisibility();
+
+    /* About, Privacy and Terms link here with #btn-more, so a Settings button on those pages
+       does what it says: it lands on this page with Settings open and the focus inside it. */
+    if (location.hash === '#btn-more') openMore();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
