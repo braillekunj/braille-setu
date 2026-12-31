@@ -1301,7 +1301,17 @@
     updateCopiesVisibility();
     var direct = !!embosserAddress();
     if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
+    if ($('btn-send-tool')) $('btn-send-tool').hidden = !direct;
     if ($('btn-open-page')) $('btn-open-page').hidden = !direct;
+    applyPrintLabels();
+  }
+  /* With an address saved there are two ways to print on the same step, and a reader who only
+     hears the labels must be able to tell them apart: the first button says it goes over
+     Wi-Fi, the second says it goes through the tool on this computer. Without an address the
+     one button is the tool's, and it is called what it always was. */
+  function applyPrintLabels() {
+    var direct = !!embosserAddress();
+    if ($('btn-send')) $('btn-send').setAttribute('aria-label', direct ? S('printOverWifiAria') : S('printBtn'));
   }
 
   function setEmbosserAddress(value) {
@@ -1619,6 +1629,8 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
     var aria = document.querySelectorAll('[data-t-aria]');
     for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
+    /* the Print button's name depends on which route it takes, not only on the language */
+    applyPrintLabels();
     var grid = $('cellgrid');
     if (grid) grid.setAttribute('aria-label', S('cellGridLabel'));
 
@@ -1956,6 +1968,7 @@
       $('btn-share').disabled = !share;
     }
     if ($('btn-send')) $('btn-send').disabled = !on;
+    if ($('btn-send-tool')) $('btn-send-tool').disabled = !on;
     if ($('btn-open-page')) $('btn-open-page').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
   }
@@ -2027,6 +2040,7 @@
       });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { closeMore(true); printResult(); });
+      if ($('btn-send-tool')) $('btn-send-tool').addEventListener('click', function () { closeMore(true); sendToTool(); });
       if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { closeMore(true); openPrinterPage(); });
       document.addEventListener('keydown', function (ev) {
         if (!moreOpen()) return;

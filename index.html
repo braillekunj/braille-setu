@@ -97,6 +97,11 @@
               <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric" aria-describedby="print-info">
             </p>
             <button type="button" class="btn primary" id="btn-send" data-t="printBtn" data-t-aria="printBtn" disabled>Print</button>
+            <!-- The same sheet through the tool on this computer, for a phone that can do both:
+                 one button over Wi-Fi, one through the tool, and the labels say which is which
+                 before it is pressed. Shown only when an address is saved, because without one
+                 Print is already the tool's. -->
+            <button type="button" class="btn" id="btn-send-tool" data-t="printViaToolBtn" data-t-aria="printViaToolAria" hidden disabled>Print on this computer</button>
             <!-- The old route, kept one Tab away: if the direct send does nothing on this
                  firmware, the printer's own page still prints the same sheet. Shown only
                  when an address is saved, because that page is the address. -->

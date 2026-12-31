@@ -82,8 +82,10 @@ both languages) and used only in the wordmark and the page title.
   multipart, fields `file0` and `additionalParameters0`), so the paper comes out without the
   printer's page in the way. A form submission is a navigation, not a subresource, so the
   https page may still send it and the printer needs no CORS; Safari asks once whether to
-  continue to an insecure form. The old route stays on the same step as "Open the
-  embosser's page", for a firmware that ignores the endpoint.
+  continue to an insecure form. Two more items sit on the same step: "Print on this
+  computer" sends the same file through the Braille Setu Emboss tool, and "Open the
+  embosser's page" is for a firmware that ignores the endpoint. With no address saved the
+  step keeps only Print (the tool's) and the copies field.
 - A file settles its own language. On upload the page reads the script, sets Input language
   to Hindi or English to match, and says which one it picked, on screen and out loud, so it
   can be changed if the guess is wrong. It never waits on an answer.
