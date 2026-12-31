@@ -1223,6 +1223,9 @@
 
   function updateTextActions() {
     var on = !!recovered;
+    /* the text actions sit with the other actions on a result, so the row has to be there
+       whenever one of them is */
+    if (on && $('result-actions')) $('result-actions').hidden = false;
     ['btn-txt', 'btn-docx'].forEach(function (id) {
       var b = $(id);
       if (!b) return;
@@ -2128,10 +2131,10 @@
        the screen by the time the download takes over */
     if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { download(); });
     if ($('btn-share')) $('btn-share').addEventListener('click', function () { shareBrf(); });
-    if ($('btn-txt')) $('btn-txt').addEventListener('click', function () { closeMore(true); downloadText('txt'); });
-    if ($('btn-docx')) $('btn-docx').addEventListener('click', function () { closeMore(true); downloadText('docx'); });
-    if ($('btn-share-txt')) $('btn-share-txt').addEventListener('click', function () { closeMore(true); shareText('txt'); });
-    if ($('btn-share-docx')) $('btn-share-docx').addEventListener('click', function () { closeMore(true); shareText('docx'); });
+    if ($('btn-txt')) $('btn-txt').addEventListener('click', function () { downloadText('txt'); });
+    if ($('btn-docx')) $('btn-docx').addEventListener('click', function () { downloadText('docx'); });
+    if ($('btn-share-txt')) $('btn-share-txt').addEventListener('click', function () { shareText('txt'); });
+    if ($('btn-share-docx')) $('btn-share-docx').addEventListener('click', function () { shareText('docx'); });
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();

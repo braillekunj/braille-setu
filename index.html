@@ -43,10 +43,6 @@
                on a result live beside the result, not here. The line says how the sheet gets
                to the embosser, by name when it goes over Wi-Fi; never the address itself. -->
           <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Wi-Fi printing.</p>
-          <button type="button" class="btn" id="btn-txt" data-t="txtBtn" disabled hidden>Download the text as .txt</button>
-          <button type="button" class="btn" id="btn-share-txt" data-t="shareTxtBtn" data-t-aria="shareTxtAria" disabled hidden>Share the text as .txt</button>
-          <button type="button" class="btn" id="btn-docx" data-t="docxBtn" disabled hidden>Download the text as .docx</button>
-          <button type="button" class="btn" id="btn-share-docx" data-t="shareDocxBtn" data-t-aria="shareDocxAria" disabled hidden>Share the text as .docx</button>
         </div>
 
         <!-- Wi-Fi printing is its own panel: the address the sheet goes to, the name the page
@@ -187,6 +183,12 @@
       <button type="button" class="btn primary" id="btn-print" data-t="printBtn" data-t-aria="printBtnAria">Print</button>
       <button type="button" class="btn" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download the .brf file</button>
       <button type="button" class="btn" id="btn-share" data-t="shareBtn" data-t-aria="shareBtnAria" hidden>Share the .brf file</button>
+      <!-- The text taken out of a .brf: the same place as the other actions on a result, and
+           labelled as the text so it is never taken for the braille. -->
+      <button type="button" class="btn" id="btn-txt" data-t="txtBtn" disabled hidden>Download the text as .txt</button>
+      <button type="button" class="btn" id="btn-docx" data-t="docxBtn" disabled hidden>Download the text as .docx</button>
+      <button type="button" class="btn" id="btn-share-txt" data-t="shareTxtBtn" data-t-aria="shareTxtAria" disabled hidden>Share the text as .txt</button>
+      <button type="button" class="btn" id="btn-share-docx" data-t="shareDocxBtn" data-t-aria="shareDocxAria" disabled hidden>Share the text as .docx</button>
     </div>
             <div class="print-step" id="print-step" hidden>
               <!-- Focusable only by script: when the copies field is not shown the step puts
