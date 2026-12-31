@@ -295,7 +295,7 @@
 
   /* Rebuild the pages and the .brf from the current settings, without moving focus. */
   function relayoutResult() {
-    if (!last) return;
+    if (!last || last.fromFile) return;
     var opts = settings();
     last.brf = buildBrf(last.result, opts);
     last.cells = writtenCells(last.brf);
@@ -723,6 +723,7 @@
 
   /* ---------- the whole result as text (for copying and for BRF checking) ---------- */
   function renderText() {
+    if (last && last.fromFile) return;
     var box = $('outtext-box');
     if (box && !box.open) { $('outtext').textContent = ''; return; }
     var out = $('outtext');
@@ -773,7 +774,7 @@
   }
 
   function renderSummary() {
-    if (!last) return;
+    if (!last || last.fromFile) return;
     var opts = settings();
     var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
     $('summary').textContent = S('summary', {
@@ -825,6 +826,7 @@
   }
 
   function translate(opts) {
+    dropStaleRecovered();
     opts = opts || {};
     applyDetection(!opts.quiet);
     var text = ($('text') || {}).value || '';
@@ -860,6 +862,7 @@
     }
     var opts = settings();
     var brf = buildBrf(result, opts);
+    fileResultView(false);
     last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result, 'srcs'), units: srcQueue(result, 'units') };
     findIndex = null; findHits = []; findAt = -1; findQuery = '';
     findStatus('');
@@ -1215,6 +1218,14 @@
   /* ---------- the text taken out of a .brf ---------- */
   /* The text from a .brf belongs to that file: another file, or Clear, takes it away, so a
      stale text can never be downloaded under a new name. */
+  /* the text taken out of a .brf belongs to that file: once the box holds something else, the
+     text downloads that belonged to it go with it */
+  function dropStaleRecovered() {
+    if (!recovered) return;
+    if ($('text') && $('text').value === recovered) return;
+    clearRecovered();
+  }
+
   function clearRecovered() {
     brfSource = null;
     recovered = '';
@@ -1476,6 +1487,7 @@
     applyDetection(false);
     setOutputShown(false);
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
+    fileResultView(false);
     clearRecovered();
     lastAttempt = null; lastOutcome = null;
     clearGrid();
@@ -1599,9 +1611,49 @@
       setActionsEnabled(false);
       if ($('summary')) $('summary').textContent = '';
       await showBrfText();
+      /* the file itself is the result: its own braille, its own page count, and its own text.
+         Nothing is translated again, and the card appears with the text downloads beside it. */
+      fileResult(file, raw, parsed);
     } catch (e) {
       fileFail(field, S('brfBad'));
     }
+  }
+
+  /* A .brf that was read is a result with nothing to translate: the file already is the
+     braille. The card shows what came back, the text downloads sit beside it, and Print and
+     the .brf download work off the file itself. The braille grid and the per-cell reading
+     belong to a translation, so they stay out of this one. */
+  function fileResult(file, raw, parsed) {
+    var pages = parsed.pages || 1;
+    var opts = settings();
+    last = {
+      fromFile: true,
+      brf: { text: String(raw || ''), pages: [], pageCount: pages, cols: parsed.cols || opts.cols, rows: opts.rows },
+      cells: parsed.cells || 0,
+      result: null
+    };
+    findIndex = null; findHits = []; findAt = -1; findQuery = '';
+    findStatus('');
+    setActionsEnabled(true);
+    if ($('summary')) {
+      $('summary').textContent = S('brfRead', {
+        name: file.name, chars: recovered.length,
+        pages: pages === 1 ? S('onePage') : S('manyPages', { n: pages })
+      });
+    }
+    fileResultView(true);
+    setOutputShown(true);
+  }
+  /* what the card holds for a read file: no grid, no per-cell reading, no find */
+  function fileResultView(on) {
+    ['cellgrid', 'outtext-box', 'find-text', 'btn-find', 'find-status', 'mode'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.hidden = !!on;
+    });
+    document.querySelectorAll('.find-row, .setting.mode').forEach(function (el) {
+      el.hidden = !!on;
+    });
   }
 
   /* The language of a .brf is not written in it: cells are the same in Hindi and in English.
