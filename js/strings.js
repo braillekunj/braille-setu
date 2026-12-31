@@ -43,6 +43,7 @@ window.STRINGS = {
     topMarginLabel: "Top margin (lines)",
     leftMarginLabel: "Left margin (cells)",
     pageNumsLabel: "Page numbers",
+    blankBetweenLabel: "Blank line between paragraphs",
     cellGridLabel: "Braille result, cell by cell",
 
 
@@ -228,6 +229,7 @@ window.STRINGS = {
     topMarginLabel: "ऊपरी हाशिया (पंक्तियाँ)",
     leftMarginLabel: "बायाँ हाशिया (सेल)",
     pageNumsLabel: "पृष्ठ संख्या",
+    blankBetweenLabel: "अनुच्छेदों के बीच खाली पंक्ति",
     cellGridLabel: "ब्रेल नतीजा, सेल दर सेल",
 
 

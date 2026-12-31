@@ -33,9 +33,18 @@
     function flushWord() {
       if (!word.length) return;
       if (!cur.length) {
-        /* a word longer than a line is broken at the column edge */
-        while (word.length > cols) { lines.push(word.slice(0, cols)); word = word.slice(cols); }
-        cur = word.slice();
+        /* blank cells at the head of a line are a paragraph indent, and they stay: a word
+           that does not fit after them carries on to the next line without them */
+        for (var g = 0; g < gap; g++) cur.push("0");
+        if (cur.length + word.length <= cols) {
+          cur = cur.concat(word);
+        } else {
+          var room = Math.max(1, cols - cur.length);
+          lines.push(cur.concat(word.slice(0, room)));
+          word = word.slice(room);
+          while (word.length > cols) { lines.push(word.slice(0, cols)); word = word.slice(cols); }
+          cur = word.slice();
+        }
       } else if (cur.length + gap + word.length <= cols) {
         for (var g = 0; g < gap; g++) cur.push("0");
         cur = cur.concat(word);

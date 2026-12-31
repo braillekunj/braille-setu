@@ -192,7 +192,11 @@
     if (leftMargin > cols - 5) leftMargin = Math.max(0, cols - 5);
     if (topMargin > rows - 2) topMargin = Math.max(0, rows - 2);
     return { cols: cols, rows: rows, pageNumbers: !!($('pagenums') && $('pagenums').checked),
-             topMargin: topMargin, leftMargin: leftMargin };
+             topMargin: topMargin, leftMargin: leftMargin,
+             /* the two-cell paragraph indent is the rule; the blank line between paragraphs
+                is a choice, and it is off unless the reader turns it on */
+             indent: 2,
+             blankBetween: !!($('blankbetween') && $('blankbetween').checked) };
   }
 
   /* The page-size list: display widths first, labelled by cells only, then the confirmed
@@ -293,7 +297,7 @@
   function relayoutResult() {
     if (!last) return;
     var opts = settings();
-    last.brf = window.BRF.build(last.result.lines, opts, last.result.breaks);
+    last.brf = buildBrf(last.result, opts);
     last.cells = writtenCells(last.brf);
     if (printStepOpen()) updatePrintInfo();
     renderSummary();
@@ -392,6 +396,58 @@
       });
     });
     return q;
+  }
+
+  /* ---------- what a book needs ---------- */
+  /* In braille a new paragraph starts two blank cells in. That is the rule, not an option, so
+     the two cells are in the .brf itself and therefore on the embossed page. A paragraph
+     starts where the text starts one: a new line, a blank line, or a new sentence after a
+     full stop inside a long run. Where it is not clear, nothing is indented: a wrong indent
+     in the middle of a sentence is worse than a missing one. */
+  var SENT_MARK = { "256": 1, "236": 1, "235": 1 };
+
+  function paragraphBlocks(result, opts) {
+    var indent = opts.indent || 0;
+    var blankBetween = !!opts.blankBetween;
+    var lines = result.lines || [], brks = result.breaks || [];
+    var blocks = [], breaks = [], paraSeen = false;
+    lines.forEach(function (line, li) {
+      var src = brks[li] || [];
+      /* the pieces of this line: [from, to) cell ranges, one per paragraph */
+      var cuts = [], i;
+      for (i = 0; i < line.length; i++) {
+        if (!SENT_MARK[line[i]]) continue;
+        var j = i + 1, blanks = 0;
+        while (j < line.length && line[j] === "0") { j++; blanks++; }
+        /* a mark, then a space, then more text: that is where a new sentence begins */
+        if (blanks > 0 && j < line.length) { cuts.push(j); i = j - 1; }
+      }
+      var from = 0;
+      cuts.push(line.length);
+      for (var c = 0; c < cuts.length; c++) {
+        var to = cuts[c];
+        var piece = line.slice(from, to);
+        var pbrk = src.slice(from, to);
+        from = to;
+        /* an empty line in the text is a paragraph break of its own */
+        if (!piece.length) { blocks.push([]); breaks.push([]); continue; }
+        if (blankBetween && paraSeen) { blocks.push([]); breaks.push([]); }
+        var head = [];
+        if (indent > 0 && !(piece.length === 1 && piece[0] === "0")) {
+          for (var k = 0; k < indent; k++) { head.push("0"); pbrk.unshift(false); }
+        }
+        blocks.push(head.concat(piece));
+        breaks.push(pbrk);
+        paraSeen = true;
+      }
+    });
+    return { blocks: blocks, breaks: breaks };
+  }
+
+  function buildBrf(result, opts) {
+    if (!(opts.indent > 0) && !opts.blankBetween) return window.BRF.build(result.lines, opts, result.breaks);
+    var laid = paragraphBlocks(result, opts);
+    return window.BRF.build(laid.blocks, opts, laid.breaks);
   }
 
   /* ---------- the cells of one page ---------- */
@@ -803,7 +859,7 @@
       return;
     }
     var opts = settings();
-    var brf = window.BRF.build(result.lines, opts, result.breaks);
+    var brf = buildBrf(result, opts);
     last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result, 'srcs'), units: srcQueue(result, 'units') };
     findIndex = null; findHits = []; findAt = -1; findQuery = '';
     findStatus('');

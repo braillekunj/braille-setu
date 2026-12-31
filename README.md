@@ -89,6 +89,12 @@ both languages) and used only in the wordmark and the page title.
   the count of matches said out loud ("Match 1 of 600. Page 1, line 1, cell 2."). Enter again
   goes to the next one. The index it walks is the source characters, each pointing at the cell
   it became and the page that cell is on, so a match on page 400 is one jump away.
+- A paragraph starts two blank cells in, in the .brf and therefore on the embossed page: a
+  paragraph is where the text starts one — a new line, a blank line, or a new sentence after
+  a full stop inside a long run — and the indent is carried as blank cells by the writer, so
+  a word that will not fit after them carries on to the next line without them. This changes
+  the .brf of a document with paragraphs, and it is meant to: it is the braille rule, not a
+  switch. A blank line between paragraphs is an option in Embosser setup, off by default.
 - The grid holds one page: the page the reader is on. A page is built when it is reached, and
   the pages before it are never made, so a five-hundred-page document is as responsive as a
   one-page one — the browser holds about a thousand cells, not half a million. Arrow keys walk
