@@ -32,6 +32,8 @@
   var inputLang = 'en';         /* the language the text is read as: punctuation, ₹ */
   var contentLang = 'en';       /* the language of what is in the box, for its lang attribute */
   var flat = [];                /* [{ page, line, index, cells, word }] one entry per cell */
+  var brfSource = null;         /* { name, base, parsed } the .brf that was read back */
+  var recovered = "";           /* the text taken out of a .brf */
   var focusIndex = 0;
 
   /* ---------- the settings that stay ---------- */
@@ -999,20 +1001,90 @@
     return brfBase() + '-' + cols + 'x' + rows + '-' + stamp + '.brf';
   }
 
-  function download() {
-    if (!last) return;
-    var blob = new Blob([last.brf.text], { type: 'application/octet-stream' });
+  function saveBlob(blob, name) {
     var a = document.createElement('a');
-    var name = brfName(last.brf.cols, last.brf.rows);
     a.href = URL.createObjectURL(blob);
     a.download = name;
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+
+  function download() {
+    if (!last) return;
+    var name = brfName(last.brf.cols, last.brf.rows);
+    saveBlob(new Blob([last.brf.text], { type: 'application/octet-stream' }), name);
     status(S('downloading', {
       name: name,
       pages: last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount })
     }), 'good');
+  }
+
+  /* ---------- the phone's own share sheet ---------- */
+  /* A .brf on a phone is no use until it can leave the browser: WhatsApp, mail, Files. Where
+     the browser has a share sheet for files, the file goes there; where it has none, the
+     ordinary download is what the button does instead. */
+  function brfFile() {
+    if (!last) return null;
+    try {
+      return new File([last.brf.text], brfName(last.brf.cols, last.brf.rows), { type: 'application/octet-stream' });
+    } catch (e) { return null; }
+  }
+
+  function shareAvailable() {
+    var f = brfFile();
+    if (!f) return false;
+    try {
+      return !!(navigator.canShare && navigator.canShare({ files: [f] }) && navigator.share);
+    } catch (e) { return false; }
+  }
+
+  function shareBrf() {
+    var f = brfFile();
+    if (!f) return;
+    if (!shareAvailable()) { download(); return; }
+    navigator.share({ files: [f], title: f.name }).then(function () {
+      status(S('shared', { name: f.name }), 'good');
+    }, function (err) {
+      /* the reader closed the sheet: nothing happened, and nothing is said */
+      if (err && err.name === 'AbortError') return;
+      download();
+      status(S('shareFailed'), 'bad');
+    });
+  }
+
+  /* ---------- the text taken out of a .brf ---------- */
+  /* The text from a .brf belongs to that file: another file, or Clear, takes it away, so a
+     stale text can never be downloaded under a new name. */
+  function clearRecovered() {
+    brfSource = null;
+    recovered = '';
+    updateTextActions();
+  }
+
+  function updateTextActions() {
+    var on = !!recovered;
+    ['btn-txt', 'btn-docx'].forEach(function (id) {
+      var b = $(id);
+      if (!b) return;
+      b.hidden = !on;
+      b.disabled = !on;
+    });
+  }
+
+  function downloadText(kind) {
+    if (!recovered) return;
+    var base = brfBase() || 'text';
+    if (kind === 'docx') {
+      var bytes = window.DocxOut.build(recovered);
+      var name = base + '.docx';
+      saveBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name);
+      status(S('textSaved', { name: name }), 'good');
+      return;
+    }
+    var txt = base + '.txt';
+    saveBlob(new Blob(['\uFEFF' + recovered], { type: 'text/plain;charset=utf-8' }), txt);
+    status(S('textSaved', { name: txt }), 'good');
   }
 
   /* ---------- printing ---------- */
@@ -1149,6 +1221,7 @@
     applyDetection(false);
     setOutputShown(false);
     last = null; flat = []; lastFileBase = ''; focusIndex = 0;
+    clearRecovered();
     lastAttempt = null; lastOutcome = null;
     clearGrid();
     setActionsEnabled(false);
@@ -1190,6 +1263,7 @@
   }
 
   function loadTxt(file) {
+    clearRecovered();
     var reader = new FileReader();
     reader.onload = function () {
       $('text').value = String(reader.result || '');
@@ -1204,6 +1278,7 @@
   }
 
   async function loadDocx(file) {
+    clearRecovered();
     fileStatus(S('docxOpening', { name: file.name }));
     try {
       var text = await window.Docx.extract(file);
@@ -1218,6 +1293,95 @@
     } catch (e) {
       fileFail('file-one', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'));
     }
+  }
+
+  async function loadEpub(file) {
+    clearRecovered();
+    fileStatus(S('epubOpening', { name: file.name }));
+    try {
+      var text = await window.Epub.extract(file);
+      if (!text.trim()) {
+        fileFail('file-one', S('epubEmpty'));
+        return;
+      }
+      $('text').value = text;
+      lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
+      settleLanguage(text);
+      translate();
+    } catch (e) {
+      fileFail('file-one', S('epubBad'));
+    }
+  }
+
+  /* A .brf is read back into the box, where it can be listened to, edited and translated
+     again. The result card is cleared: the braille on it belongs to the text that was there
+     before, and a stale .brf must never be offered for download. */
+  async function loadBrf(file) {
+    fileStatus(S('brfOpening', { name: file.name }));
+    try {
+      var raw = await file.text();
+      var parsed = window.BrfRead.parse(raw);
+      if (!parsed.lines.length || !parsed.cells) {
+        fileFail('file-one', S('brfEmpty'));
+        return;
+      }
+      brfSource = { name: file.name, base: (file.name || '').replace(/\.[^.]+$/, ''), parsed: parsed };
+      last = null;
+      recovered = '';
+      clearGrid();
+      setOutputShown(false);
+      setActionsEnabled(false);
+      if ($('summary')) $('summary').textContent = '';
+      await showBrfText();
+    } catch (e) {
+      fileFail('file-one', S('brfBad'));
+    }
+  }
+
+  /* The language of a .brf is not written in it: cells are the same in Hindi and in English.
+     The reader's own choice settles it, and under Automatic the page tries the English
+     reading first and takes Hindi when the cells hold what only Hindi can say. Either way it
+     says which one it read, and the choice above re-reads the file. */
+  function brfLang() {
+    if (inputMode === 'hi' || inputMode === 'en') return inputMode;
+    return window.BrfRead.guess(brfSource.parsed);
+  }
+
+  async function showBrfText() {
+    if (!brfSource) return;
+    var parsed = brfSource.parsed;
+    var wanted = brfLang();
+    var contracted = wanted === 'en' && window.BrfRead.looksContracted(parsed);
+    var out = null, engineDown = false;
+
+    if (contracted) {
+      /* contracted cells cannot be read one by one: liblouis translates them back with the
+         same table it translates them forward with */
+      if (window.English2 && window.English2.status() !== 'ready') {
+        fileStatus(S('gradePreparing'));
+        try { await window.English2.load(); } catch (e) {}
+      }
+      if (window.English2 && window.English2.status() === 'ready' && window.English2.back) {
+        out = window.BrfRead.fromEngine(parsed, function (u) { return window.English2.back(u); });
+      } else {
+        engineDown = true;
+      }
+    }
+    if (!out) out = window.BrfRead.read(parsed, wanted);
+
+    recovered = out.text;
+    $('text').value = recovered;
+    lastFileBase = brfSource.base || '';
+    setFileName(brfSource.name);
+    settleLanguage(recovered);
+    updateTextActions();
+
+    var pages = parsed.pages === 1 ? S('onePage') : S('manyPages', { n: parsed.pages });
+    var msg = S('brfRead', { name: brfSource.name, chars: recovered.length, pages: pages });
+    if (contracted) msg += ' ' + S(engineDown ? 'brfEngineDown' : 'brfContracted');
+    if (out.unknown) msg += ' ' + S('brfUnknownCells', { n: out.unknown });
+    status(msg, 'good');
+    if ($('text')) $('text').focus();
   }
 
   /* ---------- language and reading mode ---------- */
@@ -1563,6 +1727,11 @@
       b.hidden = !on;
       b.disabled = !on;
     });
+    if ($('btn-share')) {
+      var share = !!on && shareAvailable();
+      $('btn-share').hidden = !share;
+      $('btn-share').disabled = !share;
+    }
     if ($('btn-send')) $('btn-send').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
   }
@@ -1578,6 +1747,9 @@
     /* close first, put focus back on More, then do the work: the item that was used is off
        the screen by the time the download takes over */
     if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { closeMore(true); download(); });
+    if ($('btn-share')) $('btn-share').addEventListener('click', function () { closeMore(true); shareBrf(); });
+    if ($('btn-txt')) $('btn-txt').addEventListener('click', function () { closeMore(true); downloadText('txt'); });
+    if ($('btn-docx')) $('btn-docx').addEventListener('click', function () { closeMore(true); downloadText('docx'); });
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
@@ -1686,6 +1858,8 @@
       setFileName(file.name);
       var name = String(file.name || '');
       if (/\.docx$/i.test(name)) loadDocx(file);
+      else if (/\.epub$/i.test(name)) loadEpub(file);
+      else if (/\.brf$/i.test(name)) loadBrf(file);
       else if (/\.txt$/i.test(name)) loadTxt(file);
       else {
         setFileName('');
@@ -1702,7 +1876,8 @@
       if (inputMode !== 'auto') setTranslationLang(inputMode);
       else applyDetection(false);
       updateGradeVisibility();
-      if (last) translate({ quiet: true });
+      if (brfSource && recovered) showBrfText();
+      else if (last) translate({ quiet: true });
     });
     if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
 

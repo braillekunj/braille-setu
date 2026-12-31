@@ -9,7 +9,7 @@
    every table it includes. That is the heavy part, and it is exactly the part that must not
    need the network. */
 
-var VERSION = 'v1-2026-12-31b';
+var VERSION = 'v1-2026-12-31c';
 var CACHE = 'braille-setu-' + VERSION;
 
 var ASSETS = [
@@ -27,6 +27,10 @@ var ASSETS = [
   './js/mixed.js',
   './js/brf.js',
   './js/docx.js',
+  './js/zip.js',
+  './js/epub.js',
+  './js/docxout.js',
+  './js/brfread.js',
   './js/app.js',
   './js/liblouis/liblouis.js',
   './js/liblouis/liblouis-3.40.wasm',

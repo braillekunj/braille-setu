@@ -152,6 +152,15 @@
     return { cells: cells, cellPos: cellPos, charCell: charCell, outLen: outLen };
   }
 
+  /* The other direction, with the same table: liblouis reads contracted braille back to
+     text. It is a best guess rather than a certainty — a letter standing before a full stop
+     can be read as a contraction — so the page says so wherever it uses it. */
+  function back(braille) {
+    if (state.status !== "ready") return "";
+    var out = state.module.ccall("lw_back", "string", ["string", "string"], [TABLE_LIST, String(braille)]);
+    return out === null || out === undefined ? "" : String(out);
+  }
+
   function translate(text) {
     if (state.status !== "ready") throw new Error("ग्रेड 2 इंजन तैयार नहीं है।");
     var cells = _raw(String(text));
@@ -162,6 +171,7 @@
   root.English2 = {
     load: load,
     translate: translate,
+    back: back,
     _map: _map,
     _raw: _raw,
     status: function () { return state.status; },

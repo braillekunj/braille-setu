@@ -26,8 +26,33 @@ both languages) and used only in the wordmark and the page title.
 - Mixed Hindi and English in one document: each run of characters goes to the table for its
   script (Devanagari to Bharti, Latin letters, digits and punctuation to UEB), a run is never
   split across two tables, and every space is one blank cell.
-- Input: paste, `.txt`, or `.docx` (read in the page by unzipping the document XML with
-  `DecompressionStream`; no library, no server).
+- Input: paste, `.txt`, `.docx` or `.epub`. Both archives are opened in the page by
+  unzipping them with `DecompressionStream`; no library, no server. An `.epub` is read in its
+  own reading order: the package file's spine says which XHTML documents come in which
+  order, each is stripped of its markup, and the text goes to the translator as it is.
+- Reading a `.brf` back: choose a `.brf` and the page writes its text into the box, where it
+  can be listened to, edited and translated again, and hands it on as `.txt` or `.docx`
+  (the `.docx` is written in the page as well, with no library). The page number line, the
+  filler lines, the form feeds, the top margin and the left margin are all taken out first.
+  - Hindi (Bharti) and English Grade 1 come back character for character, from the same
+    tables the page translates with, read backwards.
+  - Contracted English Grade 2 cannot be read a cell at a time: ⠮ is "the", not three
+    letters. That is left to the liblouis engine, translating the other way with the same
+    table, and the page says plainly that the words are a best guess: a letter standing just
+    before a full stop can come back wrong ("D.C." comes back as "D.Can."). It is close, not
+    certain, and it says so.
+  - A wrapped line is put back with the rule that broke it: a line is joined to the next
+    when the next word would not have fitted on it. So a paragraph comes back as one line,
+    and a real line break comes back as a line break — except where a real break falls
+    exactly where a wrap would have, and a blank line that lands on the last line of a page,
+    which the file cannot tell from the page's own filler.
+  - The language is not in the file: cells are the same in Hindi and in English. The
+    reader's own Input language settles it; under Automatic the page tries the English
+    reading and takes Hindi when the cells hold what only Hindi can say, then says which one
+    it read, and changing the choice reads the file again.
+- Share: when there is a `.brf`, a Share button hands the file to the phone's own share
+  sheet (WhatsApp, mail, Files) where the browser has one, and downloads it where it does
+  not.
 - Output: `.brf` with the chosen cells per line (default 40), lines per page (default 25),
   a form feed between pages, and no trailing spaces. The file is named
   `<base>-<cells>x<lines>-<YYYY-MM-DD-HHMM>.brf`, where the base is the uploaded file's name
@@ -89,6 +114,10 @@ both languages) and used only in the wordmark and the page title.
 ## What it does not do
 
 - No PDF (a scanned PDF is a picture; it needs OCR first).
+- A `.brf` does not give back the layout it was embossed with: indents, centred lines and
+  tabs are not in the text, only the characters. Hindi digits come back as Devanagari
+  digits, a full stop in Hindi as the danda, and a curly quote as the plain one, because the
+  table gives those one cell between them.
 - Grade 2 handles contractions, not layout: no paragraph indents, headings, tables or
   page-layout rules. Whatever text you give it is contracted line by line.
 - Grade 2 needs its engine to load (about 100–150 ms, from this folder). Nothing of it is
@@ -123,6 +152,17 @@ No build step. Serve the folder as static files.
 
 ## Tests run on this build
 
+- A `.brf` read back: Hindi and English Grade 1 round trip character for character through
+  the page's own writer and reader at 40 × 25 and 20 × 25, with page numbers on and off, and
+  with a top and a left margin; 10 of 10 documents identical.
+- Grade 2 read back through the engine: 7 of 9 sentences identical, including a 55-word
+  paragraph, numbers, capitals, quotes and parentheses; the two that differ are "…" for
+  "..." and a letter before a full stop ("D.C." → "D.Can.", "a.m." → "a.more.").
+- An `.epub` (Alice in Wonderland, Project Gutenberg, 24 files) read in 40 ms: 161,700
+  characters in reading order, and back through the braille writer and reader unchanged
+  except where a real line break falls exactly where a wrap would have.
+- The `.docx` written by the page opens in LibreOffice with its Devanagari and its quotes
+  intact.
 - Every gate below was run through this page's own code path with the wasm in place.
 - 600-word Hindi corpus against native liblouis 3.40.0: 600/600 identical.
 - UEB Grade 2 contraction table, 182 entries: 182/182 identical to the published cells.
