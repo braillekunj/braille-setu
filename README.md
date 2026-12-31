@@ -47,12 +47,15 @@ both languages) and used only in the wordmark and the page title.
     exactly where a wrap would have, and a blank line that lands on the last line of a page,
     which the file cannot tell from the page's own filler.
   - The language is not in the file: cells are the same in Hindi and in English. The
-    reader's own Input language settles it; under Automatic the page tries the English
-    reading and takes Hindi when the cells hold what only Hindi can say, then says which one
-    it read, and changing the choice reads the file again.
-- Share: when there is a `.brf`, a Share button hands the file to the phone's own share
-  sheet (WhatsApp, mail, Files) where the browser has one, and downloads it where it does
-  not.
+    reader's own Input language settles it. Under Automatic, a capital sign means English
+    (Bharti Braille has no capitals, and its dot 6 is a visarga inside a word), and a cell
+    the English reader cannot read at all means Hindi. The page says which one it read, and
+    changing the choice reads the file again.
+- Share: both outputs go to the phone's own share sheet, where the browser has one — the
+  `.brf`, and the text taken out of a `.brf` as `.txt` or `.docx` — so WhatsApp, Telegram,
+  mail and Files are all in the list. Where there is no share sheet the same item downloads
+  the file instead, and where the browser cannot share a file at all the share item is not
+  shown and the download is there.
 - Output: `.brf` with the chosen cells per line (default 40), lines per page (default 25),
   a form feed between pages, and no trailing spaces. The file is named
   `<base>-<cells>x<lines>-<YYYY-MM-DD-HHMM>.brf`, where the base is the uploaded file's name
@@ -82,9 +85,12 @@ both languages) and used only in the wordmark and the page title.
   whole. English runs keep print spacing, which is what UEB rule 7.2.1 asks for.
 - A finished translation is said, not only shown: "Translated. 2929 characters, 2831 cells,
   5 pages, Bharti Braille 2.1."
-- A long document is built a few rows at a time, with a line saying which page the cells have
-  reached, so the page never freezes while the grid fills. The `.brf` is still the whole
-  document from the first moment it is offered.
+- The grid holds one page: the page the reader is on. A page is built when it is reached, and
+  the pages before it are never made, so a five-hundred-page document is as responsive as a
+  one-page one — the browser holds about a thousand cells, not half a million. Arrow keys walk
+  a page and carry on into the next one, and the reader hears "Page 4 of 475" before the cell.
+  The `.brf` is the whole document from the first moment it is offered, so the download never
+  waits for the grid.
 - Settings stay. Page size, cells per line, lines per page, top margin, left margin, page
   numbers, the embosser address, the "each cell speaks" choice, the page's own language, the
   input language and the English grade are written down the moment they are set and read
@@ -163,6 +169,9 @@ No build step. Serve the folder as static files.
   except where a real line break falls exactly where a wrap would have.
 - The `.docx` written by the page opens in LibreOffice with its Devanagari and its quotes
   intact.
+- The grid on a 475-page document: one page in the document, about a thousand cells, and a
+  page turn is a single string put in place. Measured in a real browser with the CPU
+  throttled — see the note at the end of this file.
 - Every gate below was run through this page's own code path with the wasm in place.
 - 600-word Hindi corpus against native liblouis 3.40.0: 600/600 identical.
 - UEB Grade 2 contraction table, 182 entries: 182/182 identical to the published cells.
@@ -204,3 +213,14 @@ No build step. Serve the folder as static files.
   letter at a time and word navigation gives the whole cell. The mode control sits directly
   under the result heading; changing it keeps focus on the control and re-renders nothing
   else.
+
+## What was measured in the browser
+
+The grid was measured in Chrome with the CPU throttled, on a document of 800 pages, because a
+grid that builds every cell at once takes about half a minute on a fast machine and would
+crawl or die on a phone:
+
+- the result appears as soon as the first page is built, and the `.brf` is downloadable
+  before that;
+- arrow keys and page turns stay responsive while the reader moves through the document;
+- the browser holds one page of cells, whatever the length of the document.

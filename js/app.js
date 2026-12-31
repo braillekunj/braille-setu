@@ -297,7 +297,9 @@
     last.cells = writtenCells(last.brf);
     if (printStepOpen()) updatePrintInfo();
     renderSummary();
-    renderGrid();
+    var keepPage = pageIndex, keepCell = focusIndex;
+    preparePages();
+    renderPage(keepPage, keepCell, false);
     renderText();
     revealResult();
   }
@@ -391,13 +393,36 @@
     return q;
   }
 
-  function buildFlat(brf, queue, srcq, unitq) {
+  /* ---------- the cells of one page ---------- */
+  /* A document can run to hundreds of pages and every cell is its own element, so the grid
+     holds one page: the page the reader is on. A page is built when it is reached, and the
+     pages before it are never made at all. The .brf is complete from the first moment, so the
+     download and the print never wait for any of this. */
+  var pageIndex = 0;        /* the page in the grid */
+  var pageOffsets = [];     /* where in the source queues each page begins */
+
+  /* Where each page starts in the queues the translator filled: one entry per cell that is
+     not a blank, which is what the per-page builder consumes. Counting them once is a walk
+     over the cells, and it is what lets a page be built on its own. */
+  function preparePages() {
+    pageOffsets = [];
+    var at = 0;
+    last.brf.pages.forEach(function (page) {
+      pageOffsets.push(at);
+      page.forEach(function (lineCells) {
+        for (var i = 0; i < lineCells.length; i++) if (lineCells[i] !== '0') at++;
+      });
+    });
+  }
+
+  function buildPageFlat(pi) {
     var out = [];
-    var scripts = queue ? queue.slice() : [];
-    var srcs = srcq ? srcq.slice() : [];
-    var units = unitq ? unitq.slice() : [];
-    brf.pages.forEach(function (page, pi) {
-      page.forEach(function (lineCells, li) {
+    var page = last.brf.pages[pi] || [];
+    var scripts = last.scripts || [];
+    var srcs = last.srcs || [];
+    var units = last.units || [];
+    var qp = pageOffsets[pi] || 0;
+    page.forEach(function (lineCells, li) {
         var word = '', inWord = false;
         for (var i = 0; i < lineCells.length; i++) {
           var d = lineCells[i];
@@ -414,7 +439,6 @@
         var scriptAt = {}, signAt = {}, digitAt = {}, srcAt = {}, unitAt = {};
         /* one pointer per queue, never shift(): shift reindexes the whole array, and doing it
            once per cell turns a long document into quadratic work */
-        var qp = 0;
         for (var si = 0; si < lineCells.length; si++) {
           if (lineCells[si] === '0') continue;
           scriptAt[si] = qp < scripts.length ? scripts[qp] : null;
@@ -475,7 +499,6 @@
             wordStart: !!startAt[k], word: wordAt[k] || ''
           });
         }
-      });
     });
     return out;
   }
@@ -483,9 +506,10 @@
   /* Emptying the grid also stops a page-by-page build that is still running, so a stale
      build can never put cells back into a result that has been cleared. */
   function clearGrid() {
-    gridRun++;
     cellEls = [];
     flat = [];
+    pageIndex = 0;
+    pageOffsets = [];
     if ($('cellgrid')) $('cellgrid').innerHTML = '';
     var el = $('build-note');
     if (el) { el.hidden = true; el.textContent = ''; }
@@ -496,83 +520,52 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  /* The grid is written as HTML and put in one page at a time, yielding between pages. A long
-     document therefore never freezes the page: the reader can still type, the progress line
-     says how far the cells have got, and a newer translation cancels an older one. Every cell
-     is still its own element, because that is how the result is read. */
-  var gridRun = 0;
   var cellEls = [];
 
-  var ROWS_PER_TURN = 6;
+  function pageWord() {
+    return S('pageOf', { n: pageIndex + 1, total: last.brf.pages.length });
+  }
 
-  function renderGrid() {
+  /* One page, whole, in one go: its title and its rows as a single HTML string, which is far
+     faster to put in place than the same cells made one by one. A page is at most a few
+     thousand cells, so this is a frame's work even on a slow phone. */
+  function renderPage(pi, cursorAt, announce) {
     var grid = $('cellgrid');
     if (!grid || !last) return;
-    var run = ++gridRun;
-    flat = buildFlat(last.brf, last.scripts, last.srcs, last.units);
-    cellEls = new Array(flat.length);
-    grid.innerHTML = '';
-    /* a row is only a place in the flat list until its turn comes, so nothing is built up
-       front: the first cells appear almost at once, and no single turn of the main thread
-       builds more than a few rows */
-    var rows = [];
-    var at = 0;
     var pages = last.brf.pages;
-    pages.forEach(function (page, pi) {
-      page.forEach(function (lineCells) {
-        rows.push({ page: pi, start: at, count: lineCells.length });
-        at += lineCells.length;
-      });
+    if (!pages.length) { grid.innerHTML = ''; flat = []; cellEls = []; return; }
+    pageIndex = Math.max(0, Math.min(pages.length - 1, pi));
+    flat = buildPageFlat(pageIndex);
+    var page = pages[pageIndex];
+    var h = '<div class="cellpage"><p class="cellpage-title">' + esc(t('page') + ' ' + (pageIndex + 1)) + '</p>';
+    var at = 0;
+    page.forEach(function (lineCells) {
+      h += '<div class="cellrow">';
+      for (var k = 0; k < lineCells.length; k++) h += cellHtml(flat[at + k], at + k);
+      h += '</div>';
+      at += lineCells.length;
     });
-    focusIndex = Math.min(focusIndex, Math.max(0, flat.length - 1));
-    var idx = 0, box = null, boxPage = -1;
+    h += '</div>';
+    grid.innerHTML = h;
+    var els = grid.querySelectorAll('.cell');
+    cellEls = new Array(els.length);
+    for (var i = 0; i < els.length; i++) cellEls[i] = els[i];
+    var want = cursorAt === 'last' ? flat.length - 1 : (cursorAt === 'first' || cursorAt == null ? 0 : cursorAt);
+    focusIndex = Math.max(0, Math.min(flat.length - 1, want));
+    setCursor(focusIndex, !!announce, announce ? pageWord() : '');
+  }
 
-    function note(done) {
-      var el = $('build-note');
-      if (!el) return;
-      if (done || !rows.length) { el.hidden = true; el.textContent = ''; return; }
-      el.hidden = false;
-      el.textContent = S('buildNote', { done: Math.max(1, boxPage + 1), total: pages.length });
+  /* The page turns, and the reader hears which page it is before the cell under the cursor. */
+  function turnPage(dir, announce) {
+    if (!last || !last.brf.pages.length) return;
+    var target = pageIndex + dir;
+    if (target < 0 || target >= last.brf.pages.length) return;
+    renderPage(target, dir > 0 ? 'first' : 'last', false);
+    if (announce !== false) {
+      var ks = $('key-status');
+      if (ks) ks.textContent = pageWord() + ' ' + cellLabel(flat[focusIndex]);
     }
-
-    function step() {
-      if (run !== gridRun) return;              /* a newer render has taken over */
-      if (idx >= rows.length) {
-        note(true);
-        setCursor(focusIndex, false);
-        announceReady();                        /* only now is the result whole */
-        return;
-      }
-      var made = 0;
-      while (idx < rows.length && made < ROWS_PER_TURN) {
-        var row = rows[idx];
-        if (!box || row.page !== boxPage) {
-          box = document.createElement('div');
-          box.className = 'cellpage';
-          var title = document.createElement('p');
-          title.className = 'cellpage-title';
-          title.textContent = t('page') + ' ' + (row.page + 1);
-          box.appendChild(title);
-          grid.appendChild(box);
-          boxPage = row.page;
-        }
-        var h = '<div class="cellrow">';
-        for (var k = 0; k < row.count; k++) h += cellHtml(flat[row.start + k], row.start + k);
-        var holder = document.createElement('div');
-        holder.innerHTML = h + '</div>';
-        var rowEl = holder.firstChild;
-        box.appendChild(rowEl);
-        var cs = rowEl.querySelectorAll('.cell');
-        for (var m = 0; m < cs.length; m++) cellEls[row.start + m] = cs[m];
-        idx++;
-        made++;
-      }
-      if (idx < rows.length) { note(false); setTimeout(step, 0); }   /* next rows, next turn */
-      else step();
-    }
-
-    if (!rows.length) { note(true); setCursor(0, false); announceReady(); return; }
-    setTimeout(step, 0);
+    scrollCursorIntoView();
   }
 
   /* Each cell is one plain element whose own text is what a screen reader says. The drawn
@@ -595,7 +588,7 @@
      and the cell under it is announced. The cell elements themselves never change. */
   /* Moving the cursor touches two elements, not the whole grid: on a long document a full
      scan per arrow key is what makes reading feel stuck. */
-  function setCursor(i, announce) {
+  function setCursor(i, announce, prefix) {
     var grid = $('cellgrid');
     if (!grid || !flat.length) return;
     if (!cellEls.length) return;
@@ -607,7 +600,7 @@
     focusIndex = i;
     if (announce) {
       var ks = $('key-status');
-      if (ks) ks.textContent = cellLabel(flat[i]);
+      if (ks) ks.textContent = (prefix ? prefix + ' ' : '') + cellLabel(flat[i]);
     }
     scrollCursorIntoView();
   }
@@ -633,7 +626,10 @@
 
   function moveCursor(delta, announce) {
     if (!flat.length) return;
-    setCursor(focusIndex + delta, announce !== false);
+    var next = focusIndex + delta;
+    if (next >= 0 && next < flat.length) { setCursor(next, announce !== false); return; }
+    if (next < 0) { if (pageIndex > 0) turnPage(-1, announce); return; }
+    if (pageIndex + 1 < last.brf.pages.length) turnPage(1, announce);
   }
 
   function lineStartEnd(end) {
@@ -650,7 +646,11 @@
     if (!flat.length) return;
     var cur = focusIndex;
     var lineLen = flat[cur] ? flat[cur].lineLen : 1;
-    setCursor(cur + dir * lineLen, true);
+    var next = cur + dir * lineLen;
+    if (next >= 0 && next < flat.length) { setCursor(next, true); return; }
+    /* the edge of the page: the line after the last one is the next page's first */
+    if (dir > 0) { if (pageIndex + 1 < last.brf.pages.length) turnPage(1, true); }
+    else if (pageIndex > 0) turnPage(-1, true);
   }
 
   function relabel() {
@@ -809,12 +809,14 @@
     preferHindi = result.tables.indexOf('hi') >= 0;
     renderSummary();
     setWarnings(result);
-    renderGrid();
+    preparePages();
+    renderPage(0, 0, false);
     renderText();
     setOutputShown(true);
 
-    /* the confirmation comes from renderGrid, once the last page of cells is in place, so
-       the counts and the result arrive together */
+    /* the result is whole the moment the first page is in place: the .brf never waited for
+       the grid, and the other pages are made as the reader reaches them */
+    announceReady();
     lastOutcome = { key: 'ready', kind: 'good' };
     if (!opts.quiet) focusResult();
   }
@@ -1021,9 +1023,10 @@
   }
 
   /* ---------- the phone's own share sheet ---------- */
-  /* A .brf on a phone is no use until it can leave the browser: WhatsApp, mail, Files. Where
-     the browser has a share sheet for files, the file goes there; where it has none, the
-     ordinary download is what the button does instead. */
+  /* A file made on a phone is no use until it can leave the browser: WhatsApp, Telegram,
+     mail, Files. Where the browser has a share sheet for files, the file goes there; where it
+     has none, the ordinary download is what the button does instead. Both outputs share:
+     the .brf, and the text taken out of a .brf as .txt or .docx. */
   function brfFile() {
     if (!last) return null;
     try {
@@ -1031,27 +1034,39 @@
     } catch (e) { return null; }
   }
 
-  function shareAvailable() {
-    var f = brfFile();
+  function textFile(kind) {
+    if (!recovered) return null;
+    var base = brfBase() || 'text';
+    try {
+      if (kind === 'docx') {
+        return new File([window.DocxOut.build(recovered)], base + '.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      }
+      return new File(['\uFEFF' + recovered], base + '.txt', { type: 'text/plain' });
+    } catch (e) { return null; }
+  }
+
+  function canShareFile(f) {
     if (!f) return false;
     try {
-      return !!(navigator.canShare && navigator.canShare({ files: [f] }) && navigator.share);
+      return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [f] }));
     } catch (e) { return false; }
   }
 
-  function shareBrf() {
-    var f = brfFile();
+  function shareFile(f, fallback) {
     if (!f) return;
-    if (!shareAvailable()) { download(); return; }
+    if (!canShareFile(f)) { fallback(); return; }
     navigator.share({ files: [f], title: f.name }).then(function () {
       status(S('shared', { name: f.name }), 'good');
     }, function (err) {
       /* the reader closed the sheet: nothing happened, and nothing is said */
       if (err && err.name === 'AbortError') return;
-      download();
+      fallback();
       status(S('shareFailed'), 'bad');
     });
   }
+
+  function shareBrf() { shareFile(brfFile(), download); }
+  function shareText(kind) { shareFile(textFile(kind), function () { downloadText(kind); }); }
 
   /* ---------- the text taken out of a .brf ---------- */
   /* The text from a .brf belongs to that file: another file, or Clear, takes it away, so a
@@ -1070,21 +1085,21 @@
       b.hidden = !on;
       b.disabled = !on;
     });
+    var shares = { 'btn-share-txt': 'txt', 'btn-share-docx': 'docx' };
+    Object.keys(shares).forEach(function (id) {
+      var b = $(id);
+      if (!b) return;
+      var ok = on && canShareFile(textFile(shares[id]));
+      b.hidden = !ok;
+      b.disabled = !ok;
+    });
   }
 
   function downloadText(kind) {
-    if (!recovered) return;
-    var base = brfBase() || 'text';
-    if (kind === 'docx') {
-      var bytes = window.DocxOut.build(recovered);
-      var name = base + '.docx';
-      saveBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name);
-      status(S('textSaved', { name: name }), 'good');
-      return;
-    }
-    var txt = base + '.txt';
-    saveBlob(new Blob(['\uFEFF' + recovered], { type: 'text/plain;charset=utf-8' }), txt);
-    status(S('textSaved', { name: txt }), 'good');
+    var f = textFile(kind);
+    if (!f) return;
+    saveBlob(f, f.name);
+    status(S('textSaved', { name: f.name }), 'good');
   }
 
   /* ---------- printing ---------- */
@@ -1414,7 +1429,9 @@
     updateGradeVisibility();
     renderSummary();
     setWarnings(lastAttempt);
-    renderGrid();
+    /* the cell names are in the page's language, so the page on screen is rebuilt; the
+       reader stays on the cell they were on */
+    if (last) renderPage(pageIndex, focusIndex, false);
     renderText();
     if (lastOutcome && lastOutcome.key === 'ready') announceReady();
     else if (lastOutcome) status(S(lastOutcome.key), lastOutcome.kind);
@@ -1728,7 +1745,7 @@
       b.disabled = !on;
     });
     if ($('btn-share')) {
-      var share = !!on && shareAvailable();
+      var share = !!on && canShareFile(brfFile());
       $('btn-share').hidden = !share;
       $('btn-share').disabled = !share;
     }
@@ -1750,6 +1767,8 @@
     if ($('btn-share')) $('btn-share').addEventListener('click', function () { closeMore(true); shareBrf(); });
     if ($('btn-txt')) $('btn-txt').addEventListener('click', function () { closeMore(true); downloadText('txt'); });
     if ($('btn-docx')) $('btn-docx').addEventListener('click', function () { closeMore(true); downloadText('docx'); });
+    if ($('btn-share-txt')) $('btn-share-txt').addEventListener('click', function () { closeMore(true); shareText('txt'); });
+    if ($('btn-share-docx')) $('btn-share-docx').addEventListener('click', function () { closeMore(true); shareText('docx'); });
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();

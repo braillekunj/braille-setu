@@ -469,34 +469,39 @@
   }
 
   /* ---------- what the file is, when nobody said ---------- */
-  function looksContracted(parsed) {
-    var T = enTables(), odd = 0, total = 0;
+  /* Cells are the same in Hindi and in English, so a .brf does not carry its language. Two
+     things tell them apart, and neither guesses at words: a capital sign is English (Bharti
+     Braille has no capitals, and its dot 6 is a visarga inside a word, never at a word's
+     start), and a cell the English reader cannot read at all means the file is not plain
+     English Grade 1. */
+  function enUnknown(parsed) {
+    var n = 0;
+    parsed.lines.forEach(function (l) { n += enLine(l.cells).unknown; });
+    return n;
+  }
+
+  function capsLike(parsed) {
+    var n = 0;
     parsed.lines.forEach(function (l) {
       for (var i = 0; i < l.cells.length; i++) {
-        if (l.cells[i] === " ") continue;
-        var d = dotsOf(l.cells[i]);
-        total++;
-        if (d === null || !T.repertoire[d]) odd++;
+        if (dotsOf(l.cells[i]) !== "6") continue;
+        var prev = i > 0 ? dotsOf(l.cells[i - 1]) : "0";
+        var next = i + 1 < l.cells.length ? dotsOf(l.cells[i + 1]) : null;
+        if ((prev === "0" || prev === "6") && next !== null && next !== "6") n++;
       }
     });
-    return total > 0 && odd > 0;
+    return n;
+  }
+
+  /* Contracted English is the case where a cell the Grade 1 table cannot read is a whole
+     word or a group of letters: the page sends those to the engine instead. */
+  function looksContracted(parsed) {
+    return enUnknown(parsed) > 0;
   }
 
   function guess(parsed) {
-    var T = enTables(), total = 0, odd = 0, caps = 0;
-    parsed.lines.forEach(function (l) {
-      for (var i = 0; i < l.cells.length; i++) {
-        if (l.cells[i] === " ") continue;
-        var d = dotsOf(l.cells[i]);
-        total++;
-        if (d === "6") caps++;
-        else if (d === null || !T.repertoire[d]) odd++;
-      }
-    });
-    if (!total) return "en";
-    if (odd / total > 0.02) return "hi";
-    if (caps > 0) return "en";
-    return odd > 0 ? "hi" : "en";
+    if (capsLike(parsed) > 0) return "en";
+    return enUnknown(parsed) > 0 ? "hi" : "en";
   }
 
   /* ---------- the three ways in ---------- */
