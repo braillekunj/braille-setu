@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231131558">
+<link rel="stylesheet" href="style.css?v=20261231131719">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -279,7 +279,6 @@
               <!-- What happened last time, kept until the next print: for a reader who is not
                    in the room with the embosser. Sent is only sent; replied only when a reply
                    actually came back. -->
-              <p class="print-needs" id="print-needs" role="status" aria-live="polite" hidden></p>
               <p class="print-last" id="print-last" hidden></p>
               <!-- The answer to the problem in front of him: with no tool answering on this
                    computer, the way to get it. Hidden the moment the tool is there. -->
@@ -686,7 +685,7 @@ window.STRINGS = {
     embosserWord: "the embosser",
     printGoingTo: "Printing over Wi-Fi to {name}.",
     printGoingTool: "Printing from the computer running the Emboss tool.",
-    printNothingLeft: "This browser will not send the sheet to the embosser. The one file that fixes it is in Settings.",
+    notSent: "Not sent",
     printNoRoute: "Printing needs the one file below running on this computer, or the embosser address in Settings.",
     printViaWifiBtn: "Print over Wi-Fi",
     printViaToolBtn: "Print from the computer running the Emboss tool",
@@ -883,7 +882,7 @@ window.STRINGS = {
     embosserWord: "एम्बॉसर",
     printGoingTo: "{name} पर वाई-फ़ाई से छप रही है।",
     printGoingTool: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छप रही है।",
-    printNothingLeft: "यह ब्राउज़र शीट एम्बॉसर को नहीं भेज सकता। जो एक फ़ाइल इसे ठीक करती है, वह सेटिंग्स में है।",
+    notSent: "नहीं भेजा",
     printNoRoute: "छपाई के लिए नीचे दी एक फ़ाइल इस कंप्यूटर पर चलनी चाहिए, या सेटिंग्स में एम्बॉसर का पता होना चाहिए।",
     printViaWifiBtn: "वाई-फ़ाई से छापिए",
     printViaToolBtn: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छापिए",
@@ -4348,7 +4347,7 @@ window.STRINGS = {
     try {
       bytes = new TextEncoder().encode(selectedText());
     } catch (e) {
-      status(S('printToolFailed'), 'bad');
+      status(S('notSent'), 'bad');
       return;
     }
     status(S('printing'), 'good');
@@ -4385,7 +4384,7 @@ window.STRINGS = {
         var made = (j.copies && j.copies > 1) ? j.copies : copies;
         status(made > 1 ? S('printedCopies', { copies: made, pages: pages, name: embosserLabel() }) : S('printed', { pages: pages, name: embosserLabel() }), 'good');
       } else {
-        status(S('printToolFailed'), 'bad');
+        status(S('notSent'), 'bad');
       }
     }).catch(function () {
       if (timer) clearTimeout(timer);
@@ -4397,13 +4396,10 @@ window.STRINGS = {
   }
 
   /* Nothing could leave: this is the only place the one line and the one file are shown. */
+  /* Nothing could leave. Two words, and nothing else: the explanation and the fix are in
+     Settings, and the page carries no sentence about browsers, files or downloads. */
   function offerTheFile() {
-    /* one line, in place: what is missing and where it is. The file itself is in Settings,
-       not on the page. */
-    var line = $('print-needs');
-    if (line) { line.textContent = S('printNothingLeft'); line.hidden = false; }
-    status(S('printNothingLeft'), 'bad');
-    if (line) { try { line.focus(); } catch (e) {} }
+    status(S('notSent'), 'bad');
   }
 
   function printResult() {
@@ -4549,7 +4545,7 @@ window.STRINGS = {
      leaves too. If the browser refuses it, the form post is tried; if that cannot work either,
      the step has already offered the one file. */
   function sendDirect(address) {
-    if (!last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
+    if (!last || !last.brf) { status(S('notSent'), 'bad'); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
     status(S('printing'), 'good');
     /* over Wi-Fi the browser cannot read the embosser's answer: a wrong address and a right
@@ -4603,7 +4599,7 @@ window.STRINGS = {
     try {
       form.submit();
     } catch (e) {
-      status(S('printDirectFailed'), 'bad');
+      status(S('notSent'), 'bad');
       return;
     }
     /* What he hears now depends on what the reply window does. With a window this page holds,

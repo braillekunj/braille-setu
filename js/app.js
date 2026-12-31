@@ -1428,7 +1428,7 @@
     try {
       bytes = new TextEncoder().encode(selectedText());
     } catch (e) {
-      status(S('printToolFailed'), 'bad');
+      status(S('notSent'), 'bad');
       return;
     }
     status(S('printing'), 'good');
@@ -1465,7 +1465,7 @@
         var made = (j.copies && j.copies > 1) ? j.copies : copies;
         status(made > 1 ? S('printedCopies', { copies: made, pages: pages, name: embosserLabel() }) : S('printed', { pages: pages, name: embosserLabel() }), 'good');
       } else {
-        status(S('printToolFailed'), 'bad');
+        status(S('notSent'), 'bad');
       }
     }).catch(function () {
       if (timer) clearTimeout(timer);
@@ -1477,13 +1477,10 @@
   }
 
   /* Nothing could leave: this is the only place the one line and the one file are shown. */
+  /* Nothing could leave. Two words, and nothing else: the explanation and the fix are in
+     Settings, and the page carries no sentence about browsers, files or downloads. */
   function offerTheFile() {
-    /* one line, in place: what is missing and where it is. The file itself is in Settings,
-       not on the page. */
-    var line = $('print-needs');
-    if (line) { line.textContent = S('printNothingLeft'); line.hidden = false; }
-    status(S('printNothingLeft'), 'bad');
-    if (line) { try { line.focus(); } catch (e) {} }
+    status(S('notSent'), 'bad');
   }
 
   function printResult() {
@@ -1629,7 +1626,7 @@
      leaves too. If the browser refuses it, the form post is tried; if that cannot work either,
      the step has already offered the one file. */
   function sendDirect(address) {
-    if (!last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
+    if (!last || !last.brf) { status(S('notSent'), 'bad'); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
     status(S('printing'), 'good');
     /* over Wi-Fi the browser cannot read the embosser's answer: a wrong address and a right
@@ -1683,7 +1680,7 @@
     try {
       form.submit();
     } catch (e) {
-      status(S('printDirectFailed'), 'bad');
+      status(S('notSent'), 'bad');
       return;
     }
     /* What he hears now depends on what the reply window does. With a window this page holds,
