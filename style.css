@@ -451,3 +451,18 @@ h3{font-size:var(--step-2);}
   .layout{padding:var(--space-3) var(--space-2) var(--space-4);}
   .top .brand{font-size:var(--step-3);}
 }
+
+/* ---------------------------------------------------------------- breathing room
+   From the sites that do this well: one column of work with real space around it, one accent,
+   and nothing competing with the input. */
+.card{padding:var(--space-4); border-radius:var(--radius); background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);}
+.layout{gap:var(--space-5); padding-top:var(--space-5);}
+.layout > main{display:grid; gap:var(--space-4);}
+.side{background:var(--surface); border:1px solid var(--line);}
+.side-list a{padding:var(--space-1) 0; display:inline-block;}
+#text{font-size:var(--step-1); line-height:1.6; padding:var(--space-3);}
+.actions{display:flex; gap:var(--space-2); margin-top:var(--space-3);}
+.top{padding:var(--space-3) var(--space-3); border-bottom:1px solid var(--line); background:var(--surface);}
+.top-row{max-width:var(--shell); margin:0 auto; display:flex; align-items:center; gap:var(--space-4); flex-wrap:wrap;}
+.top-actions{margin-left:auto;}
+@media (max-width:480px){ .card{padding:var(--space-3);} .top-row{gap:var(--space-2);} }
