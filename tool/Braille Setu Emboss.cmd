@@ -266,6 +266,59 @@ function Serve-One($listener, [string]$printer) {
 	}
 }
 
+# ---------------------------------------------------------------- the one window, once
+# First run only, and only when the file itself was opened: it says what it found and what it
+# will do. There is nothing to choose. With no printer it asks for the address, because that is
+# the one thing it cannot find by itself. Closing the window is the end of setup.
+function Show-FirstRun([string]$printer, [string]$address) {
+	try {
+		Add-Type -AssemblyName System.Windows.Forms
+		Add-Type -AssemblyName System.Drawing
+	} catch { return $address }
+	$form = New-Object System.Windows.Forms.Form
+	$form.Text = 'Braille Setu Emboss'
+	$form.Width = 640
+	$form.Height = 260
+	$form.StartPosition = 'CenterScreen'
+	$form.TopMost = $true
+	$form.AccessibleName = 'Braille Setu Emboss setup'
+	$form.Font = New-Object System.Drawing.Font('Segoe UI', 11)
+
+	$head = New-Object System.Windows.Forms.Label
+	$head.Left = 18; $head.Top = 18; $head.Width = 590; $head.Height = 58
+	$head.AccessibleName = 'What was found'
+	$form.Controls.Add($head)
+
+	$box = $null
+	if ($printer) {
+		$head.Text = 'The embosser printer on this computer is "' + $printer + '". Braille Setu Emboss will print to it.'
+	} else {
+		$head.Text = 'No braille printer was found on this computer, so type the embosser address to print over Wi-Fi.'
+		$label = New-Object System.Windows.Forms.Label
+		$label.Text = 'Embosser address (IP)'
+		$label.Left = 18; $label.Top = 82; $label.Width = 590
+		$form.Controls.Add($label)
+		$box = New-Object System.Windows.Forms.TextBox
+		$box.Left = 18; $box.Top = 108; $box.Width = 590
+		$box.Text = $address
+		$box.AccessibleName = 'Embosser address (IP)'
+		$form.Controls.Add($box)
+	}
+
+	$what = New-Object System.Windows.Forms.Label
+	$what.Left = 18; $what.Top = 146; $what.Width = 590; $what.Height = 40
+	if ($printer) { $what.Text = 'It starts now, keeps running in the background, and starts by itself with Windows. Close this window when you are done.' }
+	else { $what.Text = 'It will print over Wi-Fi to that address, keep running in the background, and start by itself with Windows. Close this window when you are done.' }
+	$what.AccessibleName = 'What happens next'
+	$form.Controls.Add($what)
+
+	$form.Add_Shown({ if ($box) { $box.Focus() } else { $form.ActiveControl = $what } })
+	$form.Add_FormClosing({ if ($box) { $script:SetupAddress = $box.Text.Trim() } })
+	[void]$form.ShowDialog()
+	if ($box) { return $script:SetupAddress }
+	return $address
+}
+
 # ---------------------------------------------------------------- set up once, then keep running
 $here = [IO.Path]::GetFullPath($Self)
 $mine = [IO.Path]::GetFullPath((Join-Path $Home2 'Braille Setu Emboss.cmd'))
@@ -289,6 +342,12 @@ $printer = Find-Printer
 if ($printer) { try { [IO.File]::WriteAllText($PrinterFile, $printer) } catch { } }
 $savedAddr = ''
 try { if (Test-Path -LiteralPath $AddrFile) { $savedAddr = (Get-Content -LiteralPath $AddrFile -Raw).Trim() } } catch { }
+# the window is for the person who opened this file, once, and only while there is nothing to
+# work with yet. Started by Windows at login there is no window at all.
+if ($Self -and -not $printer -and -not $savedAddr) {
+	$typed = Show-FirstRun $printer $savedAddr
+	if ($typed) { $savedAddr = $typed; try { [IO.File]::WriteAllText($AddrFile, $savedAddr) } catch { } }
+}
 
 try {
 	$listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), $Port
