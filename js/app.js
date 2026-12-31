@@ -1399,6 +1399,7 @@
       return;
     }
     status(S('printing'), 'good');
+    notePrint(S('lastPrintComputer'), 'sent');
     var ctl = null;
     var timer = null;
     try {
@@ -1418,7 +1419,7 @@
       body: bytes,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
-      notePrint(S('lastPrintComputer'), true);
+      if (lastPrintTo) notePrint(lastPrintTo, 'replied');
       return r.json();
     }).then(function (j) {
       if (timer) clearTimeout(timer);
@@ -1475,9 +1476,11 @@
   var LAST_KEY = 'bp.lastPrint';
   var lastPrintTo = '';
 
-  function notePrint(to, replied) {
+  /* how it stands: 'sent' while nothing has come back yet, then 'replied' or 'noreply'.
+     Only a reply earns the word replied, and nothing here is ever called printed. */
+  function notePrint(to, how) {
     var n = (last && last.brf && last.brf.pageCount) ? last.brf.pageCount : 0;
-    var rec = { t: Date.now(), pages: n, sheets: n, to: to, replied: !!replied };
+    var rec = { t: Date.now(), pages: n, sheets: n, to: to, how: how || 'sent' };
     lastPrintTo = to;
     try { localStorage.setItem(LAST_KEY, JSON.stringify(rec)); } catch (e) {}
     showLastPrint(rec);
@@ -1497,8 +1500,8 @@
     } catch (e) {
       time = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     }
-    line.textContent = S(rec.replied ? 'lastPrintReplied' : 'lastPrintNoReply',
-      { time: time, pages: rec.pages, sheets: rec.sheets, to: rec.to });
+    var key = rec.how === 'replied' ? 'lastPrintReplied' : (rec.how === 'noreply' ? 'lastPrintNoReply' : 'lastPrintSent');
+    line.textContent = S(key, { time: time, pages: rec.pages, sheets: rec.sheets, to: rec.to });
     line.hidden = false;
   }
 
@@ -1525,7 +1528,7 @@
     form.action = 'http://' + address + PRINT_ENDPOINT;
     status(S('printing'), 'good');
     /* sent, and only sent: whether anything came back is decided by watchReply below */
-    notePrint(address, false);
+    notePrint(address, 'sent');
     try {
       form.submit();
     } catch (e) {
@@ -1558,17 +1561,23 @@
         arrived = true;   /* another origin: the printer's page is loaded */
       }
       if (arrived) { clearInterval(tick); replyArrived(win); return; }
-      if (closed) { clearInterval(tick); status(S('printSent', { name: embosserLabel() }), 'good'); return; }
+      if (closed) {
+        clearInterval(tick);
+        status(S('printSent', { name: embosserLabel() }), 'good');
+        if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
+        return;
+      }
       if (Date.now() - started > 15000) {
         clearInterval(tick);
         status(S('printNoReply'), 'bad');
+        if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
       }
     }, 400);
   }
 
   function replyArrived(win) {
     status(S('printSent', { name: embosserLabel() }), 'good');
-    if (lastPrintTo) notePrint(lastPrintTo, true);
+    if (lastPrintTo) notePrint(lastPrintTo, 'replied');
     /* a beat to read the reply, then the window goes and the page comes back */
     setTimeout(function () {
       var still = false;
