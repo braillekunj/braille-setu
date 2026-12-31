@@ -72,6 +72,9 @@
           '</p>' +
           '<p class="tagline" data-site-tagline></p>' +
         '</div>' +
+        '<div class="top-actions">' +
+          '<nav class="langs" aria-label="Language">' + chipsHTML() + '</nav>' +
+        '</div>' +
       '</div>';
   }
 

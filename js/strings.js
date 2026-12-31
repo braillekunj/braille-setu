@@ -53,7 +53,7 @@ window.STRINGS = {
 
     /* result */
     resultTitle: "Result",
-    menuBtn: "Menu",
+    menuBtn: "Settings",
     wifiBtn: "Wi-Fi printing",
     wifiHead: "Wi-Fi printing",
     setupBtn: "Embosser setup",
@@ -237,7 +237,7 @@ window.STRINGS = {
     btnClear: "साफ़ करें",
 
     resultTitle: "नतीजा",
-    menuBtn: "मेन्यू",
+    menuBtn: "सेटिंग्स",
     wifiBtn: "वाई-फ़ाई से प्रिंट",
     wifiHead: "वाई-फ़ाई से प्रिंट",
     setupBtn: "एम्बॉसर सेटअप",

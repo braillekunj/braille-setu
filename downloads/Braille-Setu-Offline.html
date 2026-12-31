@@ -454,16 +454,8 @@ a{color:var(--accent)}
 <a class="skip" href="#main" id="skip" data-t="skip">Skip to main content</a>
 
 <!-- The site navigation: the same items on every page, first in the reading order. -->
-<!-- The top strip holds only what it takes to use the page: Home, and the language. Everything
-     else lives in the footer, which every page carries. -->
-<div class="topbar">
-    <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
-    <ul role="list">
-      <li><button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button></li>
-      <li><button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button></li>
-    </ul>
-  </nav>
-</div>
+<!-- No navigation strip on this page: a link to the page you are on is noise, and it would be
+     the first thing a screen reader met. The language and Settings sit beside the brand. -->
 
 <header class="top">
   <div class="top-row">
@@ -485,6 +477,12 @@ a{color:var(--accent)}
       <p class="tagline" id="tagline">Bharti Braille 2.1 for Hindi, UEB Grade 1 and Grade 2 for English, in one page</p>
     </div>
     <div class="top-actions">
+      <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
+        <ul role="list">
+          <li><button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button></li>
+          <li><button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button></li>
+        </ul>
+      </nav>
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
         <div class="more-menu" id="more-menu" hidden>
@@ -890,6 +888,9 @@ window.PORTAL = {
           '</p>' +
           '<p class="tagline" data-site-tagline></p>' +
         '</div>' +
+        '<div class="top-actions">' +
+          '<nav class="langs" aria-label="Language">' + chipsHTML() + '</nav>' +
+        '</div>' +
       '</div>';
   }
 
@@ -1017,7 +1018,7 @@ window.STRINGS = {
 
     /* result */
     resultTitle: "Result",
-    menuBtn: "Menu",
+    menuBtn: "Settings",
     wifiBtn: "Wi-Fi printing",
     wifiHead: "Wi-Fi printing",
     setupBtn: "Embosser setup",
@@ -1201,7 +1202,7 @@ window.STRINGS = {
     btnClear: "साफ़ करें",
 
     resultTitle: "नतीजा",
-    menuBtn: "मेन्यू",
+    menuBtn: "सेटिंग्स",
     wifiBtn: "वाई-फ़ाई से प्रिंट",
     wifiHead: "वाई-फ़ाई से प्रिंट",
     setupBtn: "एम्बॉसर सेटअप",
