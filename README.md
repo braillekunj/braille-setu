@@ -19,12 +19,12 @@ both languages) and used only in the wordmark and the page title.
 
 ## What it does
 
-- Hindi → Bharti Braille 2.1 (NIEPVD, 4 January 2026), hand-written engine.
+- Hindi → Bharati Braille 2.1 (NIEPVD, 4 January 2026), hand-written engine.
 - English → UEB Grade 1, with the dash fix, or UEB Grade 2 (contracted) when the reader
   picks it. Grade 2 is translated by liblouis 3.40.0 compiled to WebAssembly by us from
   source and shipped in `js/liblouis/`; nothing is fetched from a third party.
 - Mixed Hindi and English in one document: each run of characters goes to the table for its
-  script (Devanagari to Bharti, Latin letters, digits and punctuation to UEB), a run is never
+  script (Devanagari to Bharati, Latin letters, digits and punctuation to UEB), a run is never
   split across two tables, and every space is one blank cell.
 - Input: paste, `.txt`, `.docx` or `.epub`. Both archives are opened in the page by
   unzipping them with `DecompressionStream`; no library, no server. An `.epub` is read in its
@@ -34,7 +34,7 @@ both languages) and used only in the wordmark and the page title.
   can be listened to, edited and translated again, and hands it on as `.txt` or `.docx`
   (the `.docx` is written in the page as well, with no library). The page number line, the
   filler lines, the form feeds, the top margin and the left margin are all taken out first.
-  - Hindi (Bharti) and English Grade 1 come back character for character, from the same
+  - Hindi (Bharati) and English Grade 1 come back character for character, from the same
     tables the page translates with, read backwards.
   - Contracted English Grade 2 cannot be read a cell at a time: ⠮ is "the", not three
     letters. That is left to the liblouis engine, translating the other way with the same
@@ -48,7 +48,7 @@ both languages) and used only in the wordmark and the page title.
     which the file cannot tell from the page's own filler.
   - The language is not in the file: cells are the same in Hindi and in English. The
     reader's own Input language settles it. Under Automatic, a capital sign means English
-    (Bharti Braille has no capitals, and its dot 6 is a visarga inside a word), and a cell
+    (Bharati Braille has no capitals, and its dot 6 is a visarga inside a word), and a cell
     the English reader cannot read at all means Hindi. The page says which one it read, and
     changing the choice reads the file again.
 - Share: both outputs go to the phone's own share sheet, where the browser has one — the
@@ -99,7 +99,7 @@ both languages) and used only in the wordmark and the page title.
   space cells around it dropped, and it may open a braille line so the word after it stays
   whole. English runs keep print spacing, which is what UEB rule 7.2.1 asks for.
 - A finished translation is said, not only shown: "Translated. 2929 characters, 2831 cells,
-  5 pages, Bharti Braille 2.1."
+  5 pages, Bharati Braille 2.1."
 - Find in the result: a word or phrase, and the page, line and cell where it appears, with
   the count of matches said out loud ("Match 1 of 600. Page 1, line 1, cell 2."). Enter again
   goes to the next one. The index it walks is the source characters, each pointing at the cell
@@ -157,7 +157,7 @@ both languages) and used only in the wordmark and the page title.
   fetched until a reader chooses Grade 2 or translates with it, so a Hindi-only visitor
   transfers about 84 KB and never touches it. If it cannot load, the Grade 2 choice is
   removed and one line says why; Grade 1 English and Hindi still work.
-- Hindi has no contractions in Bharti Braille, so Grade 1 is correct for Hindi.
+- Hindi has no contractions in Bharati Braille, so Grade 1 is correct for Hindi.
 - `₹` has no braille sign in either table, so the page writes "Rs.".
 - No pictures, tables or maths.
 
@@ -168,7 +168,7 @@ index.html      the page
 style.css       the styles
 js/config.js    name (both languages), credit, defaults
 js/strings.js   every word the page says, in English and in Hindi
-js/hindi.js     Bharti Braille 2.1 engine (cells)
+js/hindi.js     Bharati Braille 2.1 engine (cells)
 js/english.js   UEB Grade 1 engine (cells)
 js/english2.js  Grade 2: loads the wasm, writes the tables into it, returns cells
 js/liblouis/    our liblouis 3.40.0 build: glue, .wasm, and the English Grade 2 tables

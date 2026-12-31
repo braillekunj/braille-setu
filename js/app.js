@@ -749,7 +749,7 @@
 
   /* ---------- translate ---------- */
   /* What the result is written in, named from the input language in force rather than from the
-     tables the last translation happened to use. With Hindi chosen the answer is Bharti
+     tables the last translation happened to use. With Hindi chosen the answer is Bharati
      Braille 2.1 and never a grade, because Hindi has no contracted form and the grade control
      is not even on the page. Automatic names what the text actually used, which for a mixed
      passage is both tables. */
@@ -760,7 +760,7 @@
     if (inputMode === 'hi') {
       /* Hindi is chosen, so the page is a Hindi page and the grade is never named. If the
          text also carried English, say so: the cells really are English braille, and calling
-         them Bharti Braille alone would be false. */
+         them Bharati Braille alone would be false. */
       var hasEnglish = tables.indexOf('en') >= 0 || tables.indexOf('en2') >= 0;
       return hasEnglish ? S('tableHiName') + ' + ' + S('tableEnPlain') : S('tableHiName');
     }

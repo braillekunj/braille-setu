@@ -1,6 +1,6 @@
 /* Mixed Hindi and English in one document.
    Every run of characters is translated by the table for its own script:
-   Devanagari by Bharti Braille 2.1, Latin letters, digits and punctuation by UEB Grade 1,
+   Devanagari by Bharati Braille 2.1, Latin letters, digits and punctuation by UEB Grade 1,
    or by Grade 2 when the reader has chosen it and the liblouis engine is ready.
    A run is never split across two tables, and a space is always one blank cell. */
 (function (root, factory) {

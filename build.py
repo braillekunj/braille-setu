@@ -28,7 +28,7 @@ TODAY = datetime.date.today().isoformat()
 STAMP = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
 
 # The home description doubles as the manifest description.
-HOME_DESC = ("Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, "
+HOME_DESC = ("Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, "
              "then download a .brf file for your embosser. Free, no account, everything runs in "
              "your browser.")
 HOME_DESC_HI = ("हिंदी टेक्स्ट को भारती ब्रेल 2.1 में और अंग्रेज़ी टेक्स्ट को UEB ग्रेड 1 या ग्रेड 2 "
@@ -48,7 +48,7 @@ PAGES = [
         title_en="{site} — About: what it is, who it is for, and who makes it",
         title_hi="{site} — परिचय: यह क्या है, किसके लिए है, और इसे कौन बनाता है",
         desc_en=("What {site} is, what it does and does not do, who it is for, and who makes it. "
-                 "Hindi to Bharti Braille 2.1 and English to UEB, in the browser."),
+                 "Hindi to Bharati Braille 2.1 and English to UEB, in the browser."),
         desc_hi=("{site} क्या है, क्या करता है और क्या नहीं, किसके लिए है, और इसे कौन बनाता है। "
                  "हिंदी से भारती ब्रेल 2.1 और अंग्रेज़ी से UEB, ब्राउज़र में।"),
         og_alt="{site}: about the braille tool and who makes it",

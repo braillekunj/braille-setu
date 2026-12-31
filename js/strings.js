@@ -5,7 +5,7 @@ window.STRINGS = {
   en: {
     /* head */
     title: "{site} — Hindi and English text to braille, with a .brf for your embosser",
-    description: "Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.",
+    description: "Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.",
 
     /* header and hero */
     skip: "Skip to main content",
@@ -163,7 +163,7 @@ window.STRINGS = {
     word: "word",
     modeDotsAnnounce: "Reading mode: dots",
     modeLettersAnnounce: "Reading mode: letters",
-    tableHiName: "Bharti Braille 2.1",
+    tableHiName: "Bharati Braille 2.1",
     tableEnName: "UEB Grade 1",
     tableEn2Name: "UEB Grade 2",
     tableEnPlain: "English",

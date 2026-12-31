@@ -7,7 +7,7 @@
    fill a page, the form feeds and the margin.
 
    What can and cannot be undone:
-   - Hindi (Bharti) and English Grade 1 reverse cell by cell, because every cell comes from
+   - Hindi (Bharati) and English Grade 1 reverse cell by cell, because every cell comes from
      a character. The tables here are the same tables the page translates with, read
      backwards, so the two directions cannot drift apart.
    - Contracted English Grade 2 cannot be read cell by cell at all: ⠮ is "the", not three
@@ -164,7 +164,7 @@
     });
   }
 
-  /* ---------- Hindi (Bharti Braille 2.1), cell by cell ---------- */
+  /* ---------- Hindi (Bharati Braille 2.1), cell by cell ---------- */
   var HI = null;
   function hiTables() {
     if (HI) return HI;
@@ -470,7 +470,7 @@
 
   /* ---------- what the file is, when nobody said ---------- */
   /* Cells are the same in Hindi and in English, so a .brf does not carry its language. Two
-     things tell them apart, and neither guesses at words: a capital sign is English (Bharti
+     things tell them apart, and neither guesses at words: a capital sign is English (Bharati
      Braille has no capitals, and its dot 6 is a visarga inside a word, never at a word's
      start), and a cell the English reader cannot read at all means the file is not plain
      English Grade 1. */

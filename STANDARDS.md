@@ -4,7 +4,7 @@ Two authorities, and a rule for when they disagree.
 
 | Text | Authority | Version |
 | --- | --- | --- |
-| Hindi | Bharti Braille, as published by NIEPVD / the Braille Council of India | current edition (NIEPVD, 4 January 2026) |
+| Hindi | Bharati Braille, as published by NIEPVD / the Braille Council of India | current edition (NIEPVD, 4 January 2026) |
 | English | Unified English Braille (UEB), International Council on English Braille | current edition (ICEB) |
 
 **liblouis 3.40.0** is our engine and our build. For English it is also the test oracle: every
@@ -65,7 +65,7 @@ word on both sides (`a"b`) takes the plain ⠠⠶, as the table does.
 | Rupee | no cell in either table: the page writes रु. in Hindi and Rs. in English, never an invented cell |
 | Fractions | `¼` ⠹⠂⠌⠲⠼, `½` ⠹⠂⠌⠆⠼, `¾` ⠹⠒⠌⠲⠼: the Indian table expands a fraction into its digits and a slash rather than using a fraction sign, because NIEPVD defines none. Kept as the table has it, not a bug. |
 | `ॲ ॵ ॳ ॴ ॶ ॷ` | no cell in the table: counted and warned, not transliterated |
-| Contractions, capital signs | none: Bharti Braille has neither |
+| Contractions, capital signs | none: Bharati Braille has neither |
 | Backslash | no cell in the Indian table: counted and warned |
 
 ## Deliberate differences from liblouis, with the reason
