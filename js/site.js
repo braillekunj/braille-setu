@@ -8,8 +8,12 @@
   var CREDIT = P.credit || "";
   var LANG_KEY = 'bp.lang';
 
-  var NAV = [
-    { key: 'home', en: 'Home', hi: 'होम', href: 'index.html' },
+  /* The strip holds only what it takes to use the page; every other route is in the footer,
+     which is on every page. */
+  var TOP = [
+    { key: 'home', en: 'Home', hi: 'होम', href: 'index.html' }
+  ];
+  var FOOT = [
     { key: 'about', en: 'About', hi: 'परिचय', href: 'about.html' },
     { key: 'privacy', en: 'Privacy', hi: 'प्राइवेसी', href: 'privacy.html' },
     { key: 'terms', en: 'Terms', hi: 'शर्तें', href: 'terms.html' },
@@ -17,6 +21,7 @@
     { key: 'youtube', en: 'YouTube', hi: 'YouTube', href: 'https://www.youtube.com/@accessibletantra' },
     { key: 'instagram', en: 'Instagram', hi: 'Instagram', href: 'https://www.instagram.com/accessibletantra/' }
   ];
+  var NAV = TOP.concat(FOOT);
 
   /* The mark: one braille cell, six dots, the same shape as the favicon and the app icons. */
   var MARK = '<svg class="mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">' +
@@ -34,15 +39,27 @@
     try { localStorage.setItem(LANG_KEY, l === 'hi' ? 'hi' : 'en'); } catch (e) {}
   }
 
-  function navHTML(current) {
-    var items = NAV.map(function (n) {
+  function listHTML(items, current) {
+    return items.map(function (n) {
       var here = n.key === current ? ' aria-current="page"' : '';
       return '<li><a href="' + n.href + '"' + here + ' data-nav="' + n.key + '">' + n.en + '</a></li>';
     }).join('');
-    /* role="list" keeps the list and its items in the accessibility tree even though the
-       strip is laid out with flex: without it some browsers drop the list, and a reader
-       moving by line gets all seven links as one line. */
-    return '<ul role="list">' + items + '</ul>';
+  }
+
+  /* role="list" keeps the list and its items in the accessibility tree even though these rows
+     are laid out with flex: without it some browsers drop the list, and a reader moving by
+     line gets the whole row as one line. */
+  function navHTML(current) {
+    return '<ul role="list">' + listHTML(TOP, current) + '</ul>';
+  }
+  function footHTML(current) {
+    return '<ul class="foot-links" role="list">' + listHTML(FOOT, current) + '</ul>';
+  }
+  function chipsHTML() {
+    return '<ul role="list">' +
+      '<li><button type="button" class="chip" id="lang-en" aria-pressed="true" lang="en">English</button></li>' +
+      '<li><button type="button" class="chip" id="lang-hi" aria-pressed="false" lang="hi">हिंदी</button></li>' +
+    '</ul>';
   }
 
   function headerHTML() {
@@ -55,14 +72,6 @@
           '</p>' +
           '<p class="tagline" data-site-tagline></p>' +
         '</div>' +
-        '<div class="top-actions">' +
-          '<nav class="langs" aria-label="Language">' +
-            '<ul role="list">' +
-              '<li><button type="button" class="chip" id="lang-en" aria-pressed="true" lang="en">English</button></li>' +
-              '<li><button type="button" class="chip" id="lang-hi" aria-pressed="false" lang="hi">हिंदी</button></li>' +
-            '</ul>' +
-          '</nav>' +
-        '</div>' +
       '</div>';
   }
 
@@ -74,18 +83,14 @@
     if (nav) nav.innerHTML = navHTML(page);
     var head = document.getElementById('site-header');
     if (head) head.innerHTML = headerHTML();
+    var langs = document.getElementById('lang-nav');
+    if (langs && !langs.querySelector('button')) langs.innerHTML = chipsHTML();
     var foot = document.getElementById('site-footer');
     if (foot) {
       foot.innerHTML =
         '<p id="credit">' + CREDIT + '</p>' +
         '<p id="copyright">&copy; 2026 Accessible Tantra</p>' +
-        '<nav class="foot-nav" aria-label="Footer"><ul class="foot-links" role="list">' +
-          '<li><a href="mailto:accesstantra@gmail.com" data-nav="contact">Contact</a></li>' +
-          '<li><a href="privacy.html" data-nav="privacy">Privacy</a></li>' +
-          '<li><a href="terms.html" data-nav="terms">Terms</a></li>' +
-          '<li><a href="https://www.youtube.com/@accessibletantra" data-nav="youtube">YouTube</a></li>' +
-          '<li><a href="https://www.instagram.com/accessibletantra/" data-nav="instagram">Instagram</a></li>' +
-        '</ul></nav>';
+        '<nav class="foot-nav" aria-label="Footer">' + footHTML(page) + '</nav>';
     }
   }
 

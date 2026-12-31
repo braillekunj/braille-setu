@@ -39,7 +39,17 @@
 <a class="skip" href="#main" id="skip" data-t="skip">Skip to main content</a>
 
 <!-- The site navigation: the same items on every page, first in the reading order. -->
-<nav class="site-nav" id="site-nav" aria-label="Site"></nav>
+<!-- The top strip holds only what it takes to use the page: Home, and the language. Everything
+     else lives in the footer, which every page carries. -->
+<div class="topbar">
+  <nav class="site-nav" id="site-nav" aria-label="Site"></nav>
+  <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
+    <ul role="list">
+      <li><button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button></li>
+      <li><button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button></li>
+    </ul>
+  </nav>
+</div>
 
 <header class="top">
   <div class="top-row">
@@ -61,14 +71,6 @@
       <p class="tagline" id="tagline">Bharti Braille 2.1 for Hindi, UEB Grade 1 and Grade 2 for English, in one page</p>
     </div>
     <div class="top-actions">
-      <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
-        <!-- A list, not two buttons side by side: a reader moving by line lands on one language
-             at a time, and the group is announced as a list of two. -->
-        <ul role="list">
-          <li><button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button></li>
-          <li><button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button></li>
-        </ul>
-      </nav>
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
         <div class="more-menu" id="more-menu" hidden>
@@ -313,6 +315,9 @@
   <p id="copyright">&copy; 2026 Accessible Tantra</p>
   <nav class="foot-nav" aria-label="Footer">
   <ul class="foot-links" id="foot-links" role="list">
+    <li><a href="about.html">About</a></li>
+    <li><a href="privacy.html">Privacy</a></li>
+    <li><a href="terms.html">Terms</a></li>
     <li><a href="mailto:accesstantra@gmail.com">Contact</a></li>
     <li><a href="privacy.html">Privacy</a></li>
     <li><a href="terms.html">Terms</a></li>
