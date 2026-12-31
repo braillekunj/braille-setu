@@ -90,6 +90,11 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .status.good{color:var(--good)}
 .status.bad{color:var(--bad)}
 .result{margin-top:20px}
+.find-row{display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:4px 0 0}
+.find-row .setting{min-width:min(100%,22rem); flex:1 1 16rem}
+.find-row .setting input[type="search"]{width:100%; max-width:26rem; font:inherit; padding:12px; border-radius:12px;
+  border:2px solid var(--line-strong); background:var(--surface); color:var(--ink)}
+.find-row .setting input[type="search"]:focus-visible{outline:3px solid #3a2bbd; outline-offset:2px}
 .summary{font-weight:700; margin:0 0 12px}
 .result-warn{margin:0 0 12px; color:var(--bad); font-weight:600}
 .build-note{margin:0 0 12px; color:var(--ink-soft, #555); font-weight:600}

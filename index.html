@@ -147,6 +147,15 @@
     <p class="build-note" id="build-note" hidden></p>
     <p class="result-warn" id="result-warn" role="status" hidden></p>
 
+    <div class="find-row">
+      <p class="setting find">
+        <label for="find-text" data-t="findLabel">Find in the result</label>
+        <input type="search" id="find-text" autocomplete="off" spellcheck="false">
+      </p>
+      <button type="button" class="btn" id="btn-find" data-t="findBtn">Find</button>
+    </div>
+    <p class="status" id="find-status" role="status" aria-live="polite"></p>
+
     <p class="setting mode">
       <span class="label" aria-hidden="true" data-t="modeLabel">Each cell speaks</span>
       <select id="mode" aria-label="Each cell speaks" data-t-aria="modeLabel">

@@ -298,6 +298,7 @@
     if (printStepOpen()) updatePrintInfo();
     renderSummary();
     var keepPage = pageIndex, keepCell = focusIndex;
+    findIndex = null; findHits = []; findAt = -1; findQuery = '';
     preparePages();
     renderPage(keepPage, keepCell, false);
     renderText();
@@ -510,6 +511,7 @@
     flat = [];
     pageIndex = 0;
     pageOffsets = [];
+    findIndex = null; findHits = []; findAt = -1; findQuery = '';
     if ($('cellgrid')) $('cellgrid').innerHTML = '';
     var el = $('build-note');
     if (el) { el.hidden = true; el.textContent = ''; }
@@ -803,6 +805,8 @@
     var opts = settings();
     var brf = window.BRF.build(result.lines, opts, result.breaks);
     last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result, 'srcs'), units: srcQueue(result, 'units') };
+    findIndex = null; findHits = []; findAt = -1; findQuery = '';
+    findStatus('');
     setActionsEnabled(true);
     focusIndex = 0;
 
@@ -1067,6 +1071,90 @@
 
   function shareBrf() { shareFile(brfFile(), download); }
   function shareText(kind) { shareFile(textFile(kind), function () { downloadText(kind); }); }
+
+  /* ---------- finding a word in the result ---------- */
+  /* A long document can only be walked with arrows, which is no way to reach page 400. So the
+     result carries an index of its own: the characters of the source, each pointing at the
+     cell it became and the page that cell is on. Built once, when the result changes. */
+  var findIndex = null;
+  var findHits = [];
+  var findAt = -1;
+  var findQuery = '';
+
+  function buildFindIndex() {
+    findIndex = null;
+    if (!last) return null;
+    var srcs = last.srcs || [];
+    var text = '', pageOf = [], flatOf = [];
+    var qp = 0;
+    last.brf.pages.forEach(function (page, pi) {
+      var flatAt = 0;
+      page.forEach(function (lineCells) {
+        for (var i = 0; i < lineCells.length; i++) {
+          var cell = lineCells[i];
+          if (cell === '0') { flatAt++; continue; }
+          var s = srcs[qp] || '';
+          qp++;
+          for (var k = 0; k < s.length; k++) {
+            text += s.charAt(k);
+            pageOf.push(pi);
+            flatOf.push(flatAt);
+          }
+          flatAt++;
+        }
+      });
+    });
+    findIndex = { text: text, lower: text.toLowerCase(), pageOf: pageOf, flatOf: flatOf };
+    return findIndex;
+  }
+
+  function findMatches(query) {
+    if (!findIndex && !buildFindIndex()) return [];
+    var q = String(query || '').trim();
+    if (!q) return [];
+    var hay = findIndex.lower, needle = q.toLowerCase(), out = [];
+    var at = hay.indexOf(needle);
+    while (at >= 0 && out.length < 5000) {
+      out.push(at);
+      at = hay.indexOf(needle, at + needle.length);
+    }
+    return out;
+  }
+
+  function findStatus(text) {
+    var el = $('find-status');
+    if (el) el.textContent = text;
+  }
+
+  /* The reader types a word, presses Enter, and lands on it: the page is built, the cursor is
+     on the cell, and the count and the place are said out loud. Enter again goes to the next
+     one, and round again at the end. */
+  function findNext(reset) {
+    var box = $('find-text');
+    var query = box ? box.value : '';
+    if (!String(query).trim()) { findHits = []; findAt = -1; findQuery = ''; findStatus(''); return; }
+    if (reset || query !== findQuery) {
+      findQuery = query;
+      findHits = findMatches(query);
+      findAt = -1;
+    }
+    if (!findHits.length) {
+      findAt = -1;
+      findStatus(S('findNone', { q: String(query).trim() }));
+      return;
+    }
+    findAt = (findAt + 1) % findHits.length;
+    var cell = findHits[findAt];
+    var page = findIndex.pageOf[cell];
+    var flatAt = findIndex.flatOf[cell];
+    renderPage(page, flatAt, false);
+    setCursor(flatAt, false);
+    var entry = flat[flatAt];
+    findStatus(S('findMatch', {
+      n: findAt + 1, total: findHits.length, page: page + 1,
+      line: entry ? entry.line : 1, cell: entry ? entry.index : 1
+    }));
+  }
 
   /* ---------- the text taken out of a .brf ---------- */
   /* The text from a .brf belongs to that file: another file, or Clear, takes it away, so a
@@ -1874,6 +1962,12 @@
     if ($('grade')) $('grade').addEventListener('change', function () { setGrade(this.value, true); });
     if ($('mode')) $('mode').addEventListener('change', function () { setMode(this.value); });
     if ($('outtext-box')) $('outtext-box').addEventListener('toggle', function () { if (this.open) renderText(); });
+
+    /* finding a word: Enter in the field, or the button, and Enter again for the next one */
+    if ($('btn-find')) $('btn-find').addEventListener('click', function () { findNext(); });
+    if ($('find-text')) $('find-text').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); findNext(); }
+    });
 
     /* one picker for both kinds: the file's own extension decides how it is read, exactly as
        the two buttons did before. A cancelled picker fires nothing, so the page stays as it
