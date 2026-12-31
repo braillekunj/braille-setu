@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231113015">
+<link rel="stylesheet" href="style.css?v=20261231113210">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -196,7 +196,6 @@
     <!-- The ordinary inputs: text, .docx and .ePub. A .brf is not one of them; it has its own
          section below, with its own heading and its own button, so the two are never confused. -->
     <p class="help file-help" id="file-help" data-t="fileHelp">Text, .docx or .ePub.</p>
-    <p class="help file-note" id="file-note" data-t="fileTables">A table in a .docx comes out as lines, not as a braille table.</p>
     <div class="file-row">
       <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
       <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" aria-describedby="file-help" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
@@ -251,6 +250,16 @@
               <p class="setting copies-row" id="copies-row">
                 <label for="copies" data-t="copiesLabel">Copies</label>
                 <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric" aria-describedby="print-info">
+              </p>
+              <!-- Which pages, asked only when there is more than one: all of them, or a range
+                   he types. The count under it changes as either answer changes. -->
+              <p class="setting pages-row" id="pages-row" hidden>
+                <label for="pages-choice" data-t="pagesLabel">Pages</label>
+                <select id="pages-choice" aria-describedby="print-info">
+                  <option value="all" data-t="pagesAll">All pages</option>
+                  <option value="range" data-t="pagesRange">A range</option>
+                </select>
+                <input type="text" id="page-range" inputmode="numeric" autocomplete="off" spellcheck="false" hidden aria-label="Page range, like 1-3">
               </p>
               <!-- The button that works here, named so it is known before it is pressed:
                    over Wi-Fi when an address is saved, through the tool when it answers. -->
@@ -597,7 +606,6 @@ window.STRINGS = {
     brfHelp: "A .brf file comes back as text.",
     brfUpload: "Upload a .brf file",
     fileHeading: "File",
-    fileTables: "A table in a .docx comes out as lines, not as a braille table.",
     pageTitle: "Hindi and English text to braille",
     fileBadType: "That file is not a .txt, a .docx, an .epub or a .brf.",
     fileLangPicked: "File read as {lang}.",
@@ -655,6 +663,9 @@ window.STRINGS = {
     printing: "Sending to the embosser...",
     printed: "Sent to {name} ({pages}).",
     printedCopies: "Sent {copies} copies to {name}, {pages} each.",
+    pagesLabel: "Pages",
+    pagesAll: "All pages",
+    pagesRange: "A range",
     copiesLabel: "Copies",
     printNoTool: "The Braille Setu Emboss tool is not running. Start it, then press Print again.",
     toolDownload: "Download the braille printer program",
@@ -800,7 +811,6 @@ window.STRINGS = {
     brfHelp: "BRF फ़ाइल वापस टेक्स्ट बन जाती है।",
     brfUpload: "BRF फ़ाइल अपलोड कीजिए",
     fileHeading: "फ़ाइल",
-    fileTables: ".docx की टेबल लाइनों में आती है, ब्रेल टेबल में नहीं।",
     pageTitle: "हिंदी और अंग्रेज़ी टेक्स्ट को ब्रेल में बदलिए",
     fileBadType: "यह फ़ाइल .txt, .docx, .epub या .brf नहीं है।",
     fileLangPicked: "फ़ाइल {lang} में पढ़ी गई।",
@@ -852,6 +862,9 @@ window.STRINGS = {
     printing: "एम्बॉसर को भेजा जा रहा है...",
     printed: "{name} को भेज दिया ({pages})।",
     printedCopies: "{name} को {copies} प्रतियाँ भेज दीं, हर एक {pages}।",
+    pagesLabel: "पेज",
+    pagesAll: "सारे पेज",
+    pagesRange: "कुछ पेज",
     copiesLabel: "प्रतियाँ",
     printNoTool: "Braille Setu Emboss टूल चालू नहीं है। उसे चालू कीजिए, फिर Print दबाइए।",
     toolDownload: "ब्रेल प्रिंटर प्रोग्राम डाउनलोड कीजिए",
@@ -3707,6 +3720,11 @@ window.STRINGS = {
      cannot see it needs to hear that the translation finished and what came out. */
   function announceReady() {
     if (!last) { status(S('ready'), 'good'); return; }
+    /* the next thing after Translate is printing, so the Print button takes the focus and is
+       announced: nothing to hunt for with the keyboard */
+    if ($('btn-print') && !$('btn-print').disabled) {
+      try { $('btn-print').focus(); } catch (e) {}
+    }
     var opts = settings();
     var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
     status(S('readyWith', {
@@ -4328,7 +4346,7 @@ window.STRINGS = {
     var name = brfName(last.brf.cols, last.brf.rows);
     var bytes;
     try {
-      bytes = new TextEncoder().encode(String(last.brf.text));
+      bytes = new TextEncoder().encode(selectedText());
     } catch (e) {
       status(S('printToolFailed'), 'bad');
       return;
@@ -4544,7 +4562,7 @@ window.STRINGS = {
     };
     try {
       var box = new FormData();
-      box.append('file0', new File([String(last.brf.text || '')], name, { type: 'text/plain' }));
+      box.append('file0', new File([selectedText()], name, { type: 'text/plain' }));
       box.append('additionalParameters0', '');
       fetch('http://' + address + PRINT_ENDPOINT, { method: 'POST', mode: 'no-cors', body: box })
         .then(function () { status(S('printSent', { name: embosserLabel() }), 'good'); })
@@ -4558,7 +4576,7 @@ window.STRINGS = {
     var form = $('print-form'), input = $('print-file');
     if (!form || !input || !last || !last.brf) { offerTheFile(); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
-    if (!attachSheet(input, String(last.brf.text || ''), name)) {
+    if (!attachSheet(input, selectedText(), name)) {
       /* this browser will not take a file into a form either: nothing can leave from here */
       offerTheFile();
       return;
@@ -5225,16 +5243,66 @@ window.STRINGS = {
   /* The page count the step announces. It is written when the step opens and again whenever
      the pages are rebuilt, so a page size changed while the step is open cannot leave a stale
      count beside the Print button. */
+  /* The pages the press will actually send: all of them, or the range he typed. A range is
+     read as numbers and dashes, and anything unreadable falls back to all of them, so the count
+     and the sheet always agree. */
+  function selectedPages() {
+    var total = (last && last.brf && last.brf.pageCount) ? last.brf.pageCount : 1;
+    var choice = $('pages-choice');
+    var field = $('page-range');
+    if (!choice || choice.value !== 'range' || !field) {
+      var all = [];
+      for (var i = 1; i <= total; i++) all.push(i);
+      return all;
+    }
+    var picked = [];
+    var parts = String(field.value || '').split(',');
+    for (var k = 0; k < parts.length; k++) {
+      var piece = parts[k].trim();
+      if (!piece) continue;
+      var m = piece.match(/^(\d+)\s*(?:-\s*(\d+))?$/);
+      if (!m) continue;
+      var from = parseInt(m[1], 10);
+      var to = m[2] ? parseInt(m[2], 10) : from;
+      if (from > to) { var t2 = from; from = to; to = t2; }
+      for (var n = from; n <= to; n++) {
+        if (n >= 1 && n <= total && picked.indexOf(n) < 0) picked.push(n);
+      }
+    }
+    picked.sort(function (a, b) { return a - b; });
+    if (!picked.length) {
+      for (var j = 1; j <= total; j++) picked.push(j);
+    }
+    return picked;
+  }
+
+  /* the text of just those pages: the sheet is built from this, never from the whole document */
+  function selectedText() {
+    if (!last || !last.brf) return '';
+    var all = String(last.brf.text || '').split('\f');
+    var want = selectedPages();
+    if (want.length === all.length) return String(last.brf.text || '');
+    var out = [];
+    for (var i = 0; i < want.length; i++) {
+      var page = all[want[i] - 1];
+      if (page !== undefined) out.push(page);
+    }
+    return out.join('\f');
+  }
+
   function updatePrintInfo() {
     if (!last || !$('print-info')) return;
-    var pages = last.brf.pageCount;
-    var text = paperText(pages);
-    /* the step says which embosser the sheet is going to, by name: it is the one thing the
-       press depends on and the one thing a reader cannot see */
-    /* the count of sheets, and one plain line saying which way the sheet is about to go: the
-       route is chosen here, not by him */
-
+    var pages = selectedPages().length;
+    var copies = copiesValue();
+    var sheets = pages * copies;
+    var text = sheets === 1 ? S('paperOne') : S('paperLine', { pages: pages, sheets: sheets });
     $('print-info').textContent = text;
+    /* the page choice is only a question when there is more than one page */
+    if ($('pages-row')) $('pages-row').hidden = !(last.brf.pageCount > 1);
+    if ($('page-range')) {
+      var ranged = $('pages-choice') && $('pages-choice').value === 'range';
+      $('page-range').hidden = !ranged;
+    }
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
      actually sends. The stage line says sending, then sent or failed. */
@@ -5419,6 +5487,7 @@ window.STRINGS = {
       var savedCopies = 1;
       try { savedCopies = parseInt(sessionStorage.getItem(COPIES_KEY) || '1', 10) || 1; } catch (e) {}
       $('copies').value = String(savedCopies > 0 && savedCopies <= 50 ? savedCopies : 1);
+      $('copies').addEventListener('input', function () { updatePrintInfo(); });
       $('copies').addEventListener('change', function () {
         var n = copiesValue();
         $('copies').value = String(n);

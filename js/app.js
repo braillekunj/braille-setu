@@ -796,6 +796,11 @@
      cannot see it needs to hear that the translation finished and what came out. */
   function announceReady() {
     if (!last) { status(S('ready'), 'good'); return; }
+    /* the next thing after Translate is printing, so the Print button takes the focus and is
+       announced: nothing to hunt for with the keyboard */
+    if ($('btn-print') && !$('btn-print').disabled) {
+      try { $('btn-print').focus(); } catch (e) {}
+    }
     var opts = settings();
     var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
     status(S('readyWith', {
@@ -1417,7 +1422,7 @@
     var name = brfName(last.brf.cols, last.brf.rows);
     var bytes;
     try {
-      bytes = new TextEncoder().encode(String(last.brf.text));
+      bytes = new TextEncoder().encode(selectedText());
     } catch (e) {
       status(S('printToolFailed'), 'bad');
       return;
@@ -1633,7 +1638,7 @@
     };
     try {
       var box = new FormData();
-      box.append('file0', new File([String(last.brf.text || '')], name, { type: 'text/plain' }));
+      box.append('file0', new File([selectedText()], name, { type: 'text/plain' }));
       box.append('additionalParameters0', '');
       fetch('http://' + address + PRINT_ENDPOINT, { method: 'POST', mode: 'no-cors', body: box })
         .then(function () { status(S('printSent', { name: embosserLabel() }), 'good'); })
@@ -1647,7 +1652,7 @@
     var form = $('print-form'), input = $('print-file');
     if (!form || !input || !last || !last.brf) { offerTheFile(); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
-    if (!attachSheet(input, String(last.brf.text || ''), name)) {
+    if (!attachSheet(input, selectedText(), name)) {
       /* this browser will not take a file into a form either: nothing can leave from here */
       offerTheFile();
       return;
@@ -2314,16 +2319,66 @@
   /* The page count the step announces. It is written when the step opens and again whenever
      the pages are rebuilt, so a page size changed while the step is open cannot leave a stale
      count beside the Print button. */
+  /* The pages the press will actually send: all of them, or the range he typed. A range is
+     read as numbers and dashes, and anything unreadable falls back to all of them, so the count
+     and the sheet always agree. */
+  function selectedPages() {
+    var total = (last && last.brf && last.brf.pageCount) ? last.brf.pageCount : 1;
+    var choice = $('pages-choice');
+    var field = $('page-range');
+    if (!choice || choice.value !== 'range' || !field) {
+      var all = [];
+      for (var i = 1; i <= total; i++) all.push(i);
+      return all;
+    }
+    var picked = [];
+    var parts = String(field.value || '').split(',');
+    for (var k = 0; k < parts.length; k++) {
+      var piece = parts[k].trim();
+      if (!piece) continue;
+      var m = piece.match(/^(\d+)\s*(?:-\s*(\d+))?$/);
+      if (!m) continue;
+      var from = parseInt(m[1], 10);
+      var to = m[2] ? parseInt(m[2], 10) : from;
+      if (from > to) { var t2 = from; from = to; to = t2; }
+      for (var n = from; n <= to; n++) {
+        if (n >= 1 && n <= total && picked.indexOf(n) < 0) picked.push(n);
+      }
+    }
+    picked.sort(function (a, b) { return a - b; });
+    if (!picked.length) {
+      for (var j = 1; j <= total; j++) picked.push(j);
+    }
+    return picked;
+  }
+
+  /* the text of just those pages: the sheet is built from this, never from the whole document */
+  function selectedText() {
+    if (!last || !last.brf) return '';
+    var all = String(last.brf.text || '').split('\f');
+    var want = selectedPages();
+    if (want.length === all.length) return String(last.brf.text || '');
+    var out = [];
+    for (var i = 0; i < want.length; i++) {
+      var page = all[want[i] - 1];
+      if (page !== undefined) out.push(page);
+    }
+    return out.join('\f');
+  }
+
   function updatePrintInfo() {
     if (!last || !$('print-info')) return;
-    var pages = last.brf.pageCount;
-    var text = paperText(pages);
-    /* the step says which embosser the sheet is going to, by name: it is the one thing the
-       press depends on and the one thing a reader cannot see */
-    /* the count of sheets, and one plain line saying which way the sheet is about to go: the
-       route is chosen here, not by him */
-
+    var pages = selectedPages().length;
+    var copies = copiesValue();
+    var sheets = pages * copies;
+    var text = sheets === 1 ? S('paperOne') : S('paperLine', { pages: pages, sheets: sheets });
     $('print-info').textContent = text;
+    /* the page choice is only a question when there is more than one page */
+    if ($('pages-row')) $('pages-row').hidden = !(last.brf.pageCount > 1);
+    if ($('page-range')) {
+      var ranged = $('pages-choice') && $('pages-choice').value === 'range';
+      $('page-range').hidden = !ranged;
+    }
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
      actually sends. The stage line says sending, then sent or failed. */
@@ -2508,6 +2563,7 @@
       var savedCopies = 1;
       try { savedCopies = parseInt(sessionStorage.getItem(COPIES_KEY) || '1', 10) || 1; } catch (e) {}
       $('copies').value = String(savedCopies > 0 && savedCopies <= 50 ? savedCopies : 1);
+      $('copies').addEventListener('input', function () { updatePrintInfo(); });
       $('copies').addEventListener('change', function () {
         var n = copiesValue();
         $('copies').value = String(n);

@@ -252,8 +252,9 @@ function Serve-One($listener, [string]$printer) {
 		else { try { if (Test-Path -LiteralPath $AddrFile) { $address = (Get-Content -LiteralPath $AddrFile -Raw).Trim() } } catch { } }
 		$err = ''
 		for ($c = 1; $c -le $copies; $c++) {
-			if ($address) { $one = Send-Wifi $req.Body $address $name }
-			else { $one = Send-Bytes $req.Body $printer $name }
+			# the cable printer wins when it is there: it does not depend on the network at all
+			if ($printer) { $one = Send-Bytes $req.Body $printer $name }
+			else { $one = Send-Wifi $req.Body $address $name }
 			if ($one) { $err = $one; break }
 		}
 		if ($err) {
@@ -308,9 +309,9 @@ try {
 	Say 'Braille Setu Emboss is already running.'
 	exit 0
 }
-$route = 'neither: no address and no printer'
-if ($savedAddr) { $route = 'Wi-Fi to ' + $savedAddr }
-elseif ($printer) { $route = 'Windows printer ' + $printer }
+$route = 'neither: no printer and no address'
+if ($printer) { $route = 'cable printer ' + $printer }
+elseif ($savedAddr) { $route = 'Wi-Fi to ' + $savedAddr }
 Write-Log ('started: route ' + $route + ', listening on 127.0.0.1:' + $Port + $Path)
 if ($printer) { Say ('Braille Setu Emboss is running. It will print to ' + $printer + '.') }
 elseif ($savedAddr) { Say ('Braille Setu Emboss is running. It will print to the embosser at ' + $savedAddr + '.') }

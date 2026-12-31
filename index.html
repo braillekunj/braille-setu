@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231113015">
+<link rel="stylesheet" href="style.css?v=20261231113210">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -200,7 +200,6 @@
     <!-- The ordinary inputs: text, .docx and .ePub. A .brf is not one of them; it has its own
          section below, with its own heading and its own button, so the two are never confused. -->
     <p class="help file-help" id="file-help" data-t="fileHelp">Text, .docx or .ePub.</p>
-    <p class="help file-note" id="file-note" data-t="fileTables">A table in a .docx comes out as lines, not as a braille table.</p>
     <div class="file-row">
       <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
       <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" aria-describedby="file-help" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
@@ -255,6 +254,16 @@
               <p class="setting copies-row" id="copies-row">
                 <label for="copies" data-t="copiesLabel">Copies</label>
                 <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric" aria-describedby="print-info">
+              </p>
+              <!-- Which pages, asked only when there is more than one: all of them, or a range
+                   he types. The count under it changes as either answer changes. -->
+              <p class="setting pages-row" id="pages-row" hidden>
+                <label for="pages-choice" data-t="pagesLabel">Pages</label>
+                <select id="pages-choice" aria-describedby="print-info">
+                  <option value="all" data-t="pagesAll">All pages</option>
+                  <option value="range" data-t="pagesRange">A range</option>
+                </select>
+                <input type="text" id="page-range" inputmode="numeric" autocomplete="off" spellcheck="false" hidden aria-label="Page range, like 1-3">
               </p>
               <!-- The button that works here, named so it is known before it is pressed:
                    over Wi-Fi when an address is saved, through the tool when it answers. -->
@@ -326,20 +335,20 @@
   </nav>
 </footer>
 
-<script src="js/fresh.js?v=20261231113015"></script>
-<script src="js/config.js?v=20261231113015"></script>
-<script src="js/site.js?v=20261231113015"></script>
-<script src="js/strings.js?v=20261231113015"></script>
-<script src="js/hindi.js?v=20261231113015"></script>
-<script src="js/english.js?v=20261231113015"></script>
-<script src="js/english2.js?v=20261231113015"></script>
-<script src="js/mixed.js?v=20261231113015"></script>
-<script src="js/brf.js?v=20261231113015"></script>
-<script src="js/docx.js?v=20261231113015"></script>
-<script src="js/zip.js?v=20261231113015"></script>
-<script src="js/epub.js?v=20261231113015"></script>
-<script src="js/docxout.js?v=20261231113015"></script>
-<script src="js/brfread.js?v=20261231113015"></script>
-<script src="js/app.js?v=20261231113015"></script>
+<script src="js/fresh.js?v=20261231113210"></script>
+<script src="js/config.js?v=20261231113210"></script>
+<script src="js/site.js?v=20261231113210"></script>
+<script src="js/strings.js?v=20261231113210"></script>
+<script src="js/hindi.js?v=20261231113210"></script>
+<script src="js/english.js?v=20261231113210"></script>
+<script src="js/english2.js?v=20261231113210"></script>
+<script src="js/mixed.js?v=20261231113210"></script>
+<script src="js/brf.js?v=20261231113210"></script>
+<script src="js/docx.js?v=20261231113210"></script>
+<script src="js/zip.js?v=20261231113210"></script>
+<script src="js/epub.js?v=20261231113210"></script>
+<script src="js/docxout.js?v=20261231113210"></script>
+<script src="js/brfread.js?v=20261231113210"></script>
+<script src="js/app.js?v=20261231113210"></script>
 </body>
 </html>
