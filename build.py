@@ -83,7 +83,9 @@ def read_portal():
     base = b.group(1)
     if not base.endswith("/"):
         base += "/"
-    return name_en, name_hi, base
+    t = re.search(r'tagline:\s*\{\s*hi:\s*"([^"]+)"\s*,\s*en:\s*"([^"]+)"\s*\}', src)
+    tagline_hi, tagline_en = (t.group(1), t.group(2)) if t else ("", "")
+    return name_en, name_hi, base, tagline_en, tagline_hi
 
 
 def url_for(page, base):
@@ -204,13 +206,25 @@ def replace_between(text, start, end, new, path):
     return pattern.sub(lambda m: new, text, count=1)
 
 
-def write_pages(name_en, name_hi, base):
+def fill_static(text, name_en, tagline_en):
+    """The name and the tagline are still written into the page itself, in English, so the text
+    is there before any script runs and for a reader with no JavaScript. js/site.js and
+    js/app.js replace them on a language change, from the same source."""
+    text = re.sub(r'(<span[^>]*data-site-name[^>]*>)[^<]*(</span>)',
+                  lambda m: m.group(1) + name_en + m.group(2), text)
+    text = re.sub(r'(<p class="tagline" id="tagline"[^>]*>)[^<]*(</p>)',
+                  lambda m: m.group(1) + tagline_en + m.group(2), text)
+    return text
+
+
+def write_pages(name_en, name_hi, base, tagline_en):
     written = []
     for page in PAGES:
         path = ROOT / page["file"]
         text = path.read_text(encoding="utf-8")
         text = replace_between(text, HEAD_START, HEAD_END, head_for(page, name_en, name_hi, base), path)
         text = replace_between(text, BODY_START, BODY_END, body_for(page), path)
+        text = fill_static(text, name_en, tagline_en)
         path.write_text(text, encoding="utf-8")
         written.append(page["file"])
     return written
@@ -266,6 +280,8 @@ def check_no_stray_name(name_en, name_hi):
     for page in PAGES:
         path = ROOT / page["file"]
         body = path.read_text(encoding="utf-8").split(HEAD_END, 1)[-1]
+        body = re.sub(r'<span[^>]*data-site-name[^>]*>[^<]*</span>', "", body)
+        body = re.sub(r'<p class="tagline" id="tagline"[^>]*>[^<]*</p>', "", body)
         for name in (name_en, name_hi):
             if not name:
                 continue
@@ -280,8 +296,8 @@ def check_no_stray_name(name_en, name_hi):
 
 
 def main():
-    name_en, name_hi, base = read_portal()
-    written = write_pages(name_en, name_hi, base)
+    name_en, name_hi, base, tagline_en, tagline_hi = read_portal()
+    written = write_pages(name_en, name_hi, base, tagline_en)
     written.append(write_manifest(name_en))
     written += write_robots_and_sitemap(base)
     print("name: %s / %s" % (name_en, name_hi))
