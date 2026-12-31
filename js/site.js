@@ -80,6 +80,20 @@
 
   /* index.html carries the app itself, with its own header and its own language switch, so
      there only the navigation strip is built here. */
+  function buildSide(l) {
+    var side = document.getElementById('side');
+    if (!side) return;
+    var block = document.getElementById(l === 'hi' ? 'page-hi' : 'page-en');
+    var heads = block ? block.querySelectorAll('h2[id]') : [];
+    var items = '';
+    for (var h = 0; h < heads.length; h++) {
+      items += '<li><a href="#' + heads[h].id + '">' + heads[h].textContent + '</a></li>';
+    }
+    side.innerHTML = '<h2 class="side-title" id="side-title">' +
+      (l === 'hi' ? 'इस पेज पर' : 'On this page') + '</h2>' +
+      '<ul class="side-list" role="list">' + items + '</ul>';
+  }
+
   function build() {
     var page = document.body.getAttribute('data-page') || '';
     var nav = document.getElementById('site-nav');
@@ -88,16 +102,7 @@
     if (head) head.innerHTML = headerHTML();
     var langs = document.getElementById('lang-nav');
     if (langs && !langs.querySelector('button')) langs.innerHTML = chipsHTML();
-    var side = document.getElementById('side');
-    if (side) {
-      var heads = document.querySelectorAll('#main h2[id]');
-      var items = '';
-      for (var h = 0; h < heads.length; h++) {
-        items += '<li><a href="#' + heads[h].id + '">' + heads[h].textContent + '</a></li>';
-      }
-      side.innerHTML = '<h2 class="side-title" id="side-title">On this page</h2>' +
-        '<ul class="side-list" role="list">' + items + '</ul>';
-    }
+    buildSide('en');
     var foot = document.getElementById('site-footer');
     if (foot) {
       foot.innerHTML =
@@ -126,6 +131,7 @@
     }
     var en = document.getElementById('page-en'), hi = document.getElementById('page-hi');
     if (en && hi) { en.hidden = isHi; hi.hidden = !isHi; }
+    buildSide(isHi ? 'hi' : 'en');
     var ben = document.getElementById('lang-en'), bhi = document.getElementById('lang-hi');
     if (ben) ben.setAttribute('aria-pressed', isHi ? 'false' : 'true');
     if (bhi) bhi.setAttribute('aria-pressed', isHi ? 'true' : 'false');

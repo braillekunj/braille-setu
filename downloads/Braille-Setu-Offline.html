@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231132816">
+<link rel="stylesheet" href="style.css?v=20261231132952">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -517,6 +517,20 @@ window.PORTAL = {
 
   /* index.html carries the app itself, with its own header and its own language switch, so
      there only the navigation strip is built here. */
+  function buildSide(l) {
+    var side = document.getElementById('side');
+    if (!side) return;
+    var block = document.getElementById(l === 'hi' ? 'page-hi' : 'page-en');
+    var heads = block ? block.querySelectorAll('h2[id]') : [];
+    var items = '';
+    for (var h = 0; h < heads.length; h++) {
+      items += '<li><a href="#' + heads[h].id + '">' + heads[h].textContent + '</a></li>';
+    }
+    side.innerHTML = '<h2 class="side-title" id="side-title">' +
+      (l === 'hi' ? 'इस पेज पर' : 'On this page') + '</h2>' +
+      '<ul class="side-list" role="list">' + items + '</ul>';
+  }
+
   function build() {
     var page = document.body.getAttribute('data-page') || '';
     var nav = document.getElementById('site-nav');
@@ -525,16 +539,7 @@ window.PORTAL = {
     if (head) head.innerHTML = headerHTML();
     var langs = document.getElementById('lang-nav');
     if (langs && !langs.querySelector('button')) langs.innerHTML = chipsHTML();
-    var side = document.getElementById('side');
-    if (side) {
-      var heads = document.querySelectorAll('#main h2[id]');
-      var items = '';
-      for (var h = 0; h < heads.length; h++) {
-        items += '<li><a href="#' + heads[h].id + '">' + heads[h].textContent + '</a></li>';
-      }
-      side.innerHTML = '<h2 class="side-title" id="side-title">On this page</h2>' +
-        '<ul class="side-list" role="list">' + items + '</ul>';
-    }
+    buildSide('en');
     var foot = document.getElementById('site-footer');
     if (foot) {
       foot.innerHTML =
@@ -563,6 +568,7 @@ window.PORTAL = {
     }
     var en = document.getElementById('page-en'), hi = document.getElementById('page-hi');
     if (en && hi) { en.hidden = isHi; hi.hidden = !isHi; }
+    buildSide(isHi ? 'hi' : 'en');
     var ben = document.getElementById('lang-en'), bhi = document.getElementById('lang-hi');
     if (ben) ben.setAttribute('aria-pressed', isHi ? 'false' : 'true');
     if (bhi) bhi.setAttribute('aria-pressed', isHi ? 'true' : 'false');
