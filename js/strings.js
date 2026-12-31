@@ -29,7 +29,7 @@ window.STRINGS = {
     sideBrf: "BRF to text",
     sideResult: "Result",
     sideSettings: "Settings",
-    pageTitle: "Hindi and English text to braille",
+    pageTitle: "Text into braille for printing or saving, and braille files back into text.",
     fileBadType: "That file is not a .txt, a .docx, an .epub or a .brf.",
     fileLangPicked: "File read as {lang}.",
 
@@ -239,7 +239,7 @@ window.STRINGS = {
     sideBrf: "BRF से टेक्स्ट",
     sideResult: "नतीजा",
     sideSettings: "सेटिंग्स",
-    pageTitle: "हिंदी और अंग्रेज़ी टेक्स्ट को ब्रेल में बदलिए",
+    pageTitle: "टेक्स्ट से ब्रेल — छापने या सेव करने के लिए, और ब्रेल फ़ाइल से वापस टेक्स्ट।",
     fileBadType: "यह फ़ाइल .txt, .docx, .epub या .brf नहीं है।",
     fileLangPicked: "फ़ाइल {lang} में पढ़ी गई।",
 
