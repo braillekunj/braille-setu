@@ -2278,6 +2278,9 @@
       addr.value = embosserAddress();
       var saveAddr = function () {
         addr.value = setEmbosserAddress(addr.value);
+        /* saving an address is also what makes "Remove the address" appear: the panel's own
+           controls are set from the same place as the route */
+        applyRoute();
         updatePrintRoute();
       };
       addr.addEventListener('change', saveAddr);
