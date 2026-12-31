@@ -1460,13 +1460,17 @@
     p.hidden = !p.hidden;
     if (b) b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
   }
-  /* Nothing to download or print until there is a result, so the items stay disabled until
-     there is one rather than sitting there doing nothing. */
+  /* Nothing to download or print until there is a result, so the two items are not in the
+     menu at all until then: a greyed button that does nothing is no use to anyone. They come
+     back the moment a translation exists, without a reload. */
   function setActionsEnabled(on) {
-    ['btn-brf', 'btn-print', 'btn-send'].forEach(function (id) {
+    ['btn-brf', 'btn-print'].forEach(function (id) {
       var b = $(id);
-      if (b) b.disabled = !on;
+      if (!b) return;
+      b.hidden = !on;
+      b.disabled = !on;
     });
+    if ($('btn-send')) $('btn-send').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
   }
 
