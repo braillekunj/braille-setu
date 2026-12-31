@@ -9,17 +9,22 @@
    every table it includes. That is the heavy part, and it is exactly the part that must not
    need the network. */
 
-var VERSION = 'v1-2027-01-01k';
+var VERSION = 'v1-2027-01-01n';
 var CACHE = 'braille-setu-' + VERSION;
 
 var ASSETS = [
   './',
   './style.css',
+  './about.html',
+  './privacy.html',
+  './terms.html',
   './manifest.webmanifest',
+  './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
   './js/config.js',
+  './js/site.js',
   './js/strings.js',
   './js/hindi.js',
   './js/english.js',

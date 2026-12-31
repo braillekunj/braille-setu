@@ -273,3 +273,116 @@ html, body{max-width:100%}
 
 /* The paper line: the first thing a reader hears about a result. */
 .paper-line{margin:0; font-size:1.12rem; font-weight:800; color:var(--ink)}
+
+/* The footer: last in reading order, one row of real links, never in the way of the work. */
+.foot-links{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px 18px}
+.foot-links a{color:var(--accent); text-underline-offset:3px}
+.foot-links a:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:4px}
+@media (max-width:600px){ .foot-links{gap:6px 14px} }
+/* A plain page: one card of prose, the same type and colour as the app. */
+.page{max-width:44rem; margin:0 auto; padding:8px 16px 32px}
+.page h1{font-size:1.5rem; margin:0 0 12px}
+.page p{margin:0 0 14px; max-width:38rem}
+.page .back{margin:20px 0 0}
+
+/* The two plain pages line up with the app: the same wordmark, and the header, the card and the
+   footer all on the same column. */
+.top.narrow,.foot.narrow{max-width:44rem}
+.page.card{margin-top:16px}
+.brand-link{display:inline-flex; align-items:center; gap:8px; color:var(--ink); text-decoration:none}
+.brand-link:hover .wordmark-text{text-decoration:underline; text-underline-offset:3px}
+.brand-link:focus-visible{outline:3px solid var(--accent); outline-offset:4px; border-radius:8px}
+
+/* =========================================================================
+   Design pass. One type scale, one palette, one accent with one job (things
+   you can act on: links, the primary button, focus, the current page), one
+   measure. Appended last so it settles every page in one place.
+   ========================================================================= */
+:root{
+  --paper:#fbf8f1; --surface:#ffffff; --surface-2:#f4efe4;
+  --ink:#191821; --ink-soft:#4b4757; --line:#e4ddcd; --line-strong:#cdc3b0;
+  --accent:#3a2bbd; --accent-strong:#2a1e96; --accent-soft:#ece9fb;
+  --shell:56rem; --prose:40rem; --measure:34rem;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 1px 2px rgba(25,24,33,.05), 0 10px 28px -20px rgba(25,24,33,.3);
+}
+body{background:var(--paper); color:var(--ink); font-size:1.0625rem; line-height:1.65}
+
+/* --- type scale --- */
+h1,h2,h3{line-height:1.22; letter-spacing:-.02em; margin:0 0 .5em}
+h1{font-size:clamp(1.6rem,1.3rem + 1.1vw,2.15rem); font-weight:800}
+h2{font-size:clamp(1.12rem,1.02rem + .4vw,1.3rem); font-weight:700; letter-spacing:-.012em; margin:1.6em 0 .5em}
+h3{font-size:1.05rem; font-weight:700; margin:1.4em 0 .4em}
+p{margin:0 0 .9em}
+.small,small{font-size:.88rem}
+
+/* --- the navigation strip: same shape on every page, first in the reading order --- */
+.site-nav{max-width:none; margin:0; padding:0; background:var(--surface-2); border-bottom:1px solid var(--line)}
+.site-nav ul{max-width:var(--shell); margin:0 auto; padding:0 16px; list-style:none; display:flex; flex-wrap:wrap; gap:0 4px}
+.site-nav a{display:inline-block; padding:12px 10px; min-height:24px; font-size:.95rem; font-weight:600;
+  color:var(--ink-soft); text-decoration:none; border-bottom:3px solid transparent}
+.site-nav a:hover{color:var(--accent); text-decoration:underline; text-underline-offset:4px}
+.site-nav a[aria-current="page"]{color:var(--ink); font-weight:700; border-bottom-color:var(--accent)}
+.site-nav a:focus-visible{outline:3px solid var(--accent); outline-offset:-2px; border-radius:6px}
+
+/* --- the header: brand, one line of what it does, the language --- */
+.top{max-width:none; margin:0; padding:0; background:var(--surface); border-bottom:1px solid var(--line)}
+.top-row{max-width:var(--shell); margin:0 auto; padding:18px 16px 16px; display:flex; align-items:center;
+  justify-content:space-between; gap:14px; flex-wrap:wrap}
+.brand-block{min-width:0}
+.brand{margin:0; display:flex; align-items:center; gap:10px}
+.brand .mark{color:var(--accent); flex:0 0 auto}
+.wordmark-text{font-size:1.32rem; font-weight:800; letter-spacing:-.022em; color:var(--ink)}
+.tagline{margin:6px 0 0; color:var(--ink-soft); font-size:.98rem; max-width:32rem}
+.brand-link{display:inline-flex; align-items:center; gap:10px; color:inherit; text-decoration:none}
+.brand-link:hover .wordmark-text{text-decoration:underline; text-underline-offset:4px}
+.brand-link:focus-visible{outline:3px solid var(--accent); outline-offset:4px; border-radius:10px}
+.top-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; position:relative}
+.langs{display:flex; gap:4px; background:var(--surface-2); padding:4px; border-radius:999px}
+.chip{font:inherit; font-size:.95rem; font-weight:700; border:2px solid transparent; background:transparent;
+  color:var(--ink-soft); padding:8px 14px; min-height:40px; border-radius:999px; cursor:pointer}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--surface); border-color:var(--line-strong); color:var(--ink)}
+.chip:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+
+/* --- the page column --- */
+main{max-width:var(--shell); margin:0 auto; padding:22px 16px 40px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:26px;
+  box-shadow:var(--shadow); margin:0 0 20px}
+@media (max-width:600px){ main{padding:16px 12px 32px} .card{padding:18px} }
+.page-title{font-size:clamp(1.45rem,1.15rem + 1vw,1.9rem); margin:0 0 .35em}
+.card .help{max-width:38rem}
+.label{display:block; font-weight:700; margin:18px 0 8px}
+textarea{min-height:12rem; border-radius:var(--radius-sm); font-size:1rem}
+.btn{border-radius:var(--radius-sm); background:var(--surface); border:2px solid var(--line-strong); font-weight:700}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+.btn.primary:hover{background:var(--accent-strong); border-color:var(--accent-strong)}
+a{color:var(--accent)}
+
+/* --- the prose pages: About, Privacy, Terms --- */
+.page{max-width:var(--prose); margin:0 auto; padding:0 16px 40px}
+.page.card{padding:34px; margin-top:22px}
+.page h1{margin-top:0}
+.page p,.page li{color:var(--ink-soft)}
+.page .lede{font-size:1.15rem; color:var(--ink); margin-bottom:1.1em}
+.page h2 + p{margin-top:0}
+.page a{color:var(--accent); text-underline-offset:2px}
+.page a.btn{color:#fff}
+@media (max-width:600px){ .page.card{padding:20px; margin-top:14px} }
+
+/* --- the footer --- */
+.foot{max-width:var(--shell); margin:0 auto; padding:22px 16px 48px; border-top:1px solid var(--line);
+  color:var(--ink-soft); font-size:.92rem}
+.foot p{margin:0 0 6px}
+.foot-links{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px}
+.foot-links a{color:var(--accent); text-underline-offset:3px}
+
+/* --- the tool: one item in the menu, one line in the print step when it is missing --- */
+.menu-tool{display:flex; flex-direction:column; gap:6px; padding-top:10px; border-top:1px solid var(--line)}
+.menu-tool-what{margin:0; font-size:.9rem; color:var(--ink-soft)}
+.print-tool{margin:8px 0 0; padding-top:10px; border-top:1px dashed var(--line); font-size:.95rem; color:var(--ink-soft)}
+.print-tool a{display:inline-block; min-height:24px; font-weight:700; color:var(--accent); text-underline-offset:3px}
+.print-tool a:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:4px}
+.print-tool-what{display:block; margin-top:2px; font-size:.92rem}
+.file-note{margin-top:6px; font-size:.9rem}

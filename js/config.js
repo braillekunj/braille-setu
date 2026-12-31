@@ -1,5 +1,9 @@
 /* One place for the name, the credit and the defaults. */
 window.PORTAL = {
+  /* The address the site is served from, with the slash at the end. Used for the canonical
+     link, the Open Graph tags, the sitemap and robots.txt, all written by build.py. Move the
+     repo or the domain and this line and the name above are the only two edits. */
+  base: "https://braillekunj.github.io/braille-setu/",
   name: { hi: "ब्रेल सेतु", en: "Braille Setu" },
   tagline: {
     hi: "भारती ब्रेल 2.1 (हिंदी) और UEB ग्रेड 1 व ग्रेड 2 (अंग्रेज़ी), एक ही पन्ने पर",

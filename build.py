@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Write the parts of the site that depend on the name and the address.
+
+One edit in one place. js/config.js holds the site name (both languages) and the address the
+site lives at; this script writes every place those appear: the head of each page (title,
+description, canonical, Open Graph, Twitter card, structured data), the manifest, robots.txt
+and sitemap.xml.
+
+    python3 build.py
+
+Run it after changing the name or the address in js/config.js, then commit what it wrote.
+Nothing else in the site hardcodes either one.
+"""
+import datetime
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent
+CONFIG = ROOT / "js" / "config.js"
+HEAD_START, HEAD_END = "<!-- build:head -->", "<!-- /build:head -->"
+BODY_START, BODY_END = "<!-- build:body -->", "<!-- /build:body -->"
+TODAY = datetime.date.today().isoformat()
+
+# The home description doubles as the manifest description.
+HOME_DESC = ("Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, "
+             "then download a .brf file for your embosser. Free, no account, everything runs in "
+             "your browser.")
+HOME_DESC_HI = ("हिंदी टेक्स्ट को भारती ब्रेल 2.1 में और अंग्रेज़ी टेक्स्ट को UEB ग्रेड 1 या ग्रेड 2 "
+                "में बदलिए, और एम्बॉसर के लिए .brf फ़ाइल डाउनलोड कीजिए। मुफ़्त, बिना खाता, सब कुछ आपके ही "
+                "ब्राउज़र में।")
+
+PAGES = [
+    dict(
+        file="index.html", page="home", shell=False, schema="app",
+        title_en="{site} — Hindi and English text to braille, with a .brf for your embosser",
+        title_hi="{site} — हिंदी और अंग्रेज़ी टेक्स्ट से ब्रेल, एम्बॉसर के लिए .brf",
+        desc_en=HOME_DESC, desc_hi=HOME_DESC_HI,
+        og_alt="{site}: Hindi and English text to braille, with a .brf file for your embosser",
+    ),
+    dict(
+        file="about.html", page="about", shell=True, schema="about",
+        title_en="{site} — About: what it is, who it is for, and who makes it",
+        title_hi="{site} — परिचय: यह क्या है, किसके लिए है, और इसे कौन बनाता है",
+        desc_en=("What {site} is, what it does and does not do, who it is for, and who makes it. "
+                 "Hindi to Bharti Braille 2.1 and English to UEB, in the browser."),
+        desc_hi=("{site} क्या है, क्या करता है और क्या नहीं, किसके लिए है, और इसे कौन बनाता है। "
+                 "हिंदी से भारती ब्रेल 2.1 और अंग्रेज़ी से UEB, ब्राउज़र में।"),
+        og_alt="{site}: about the braille tool and who makes it",
+    ),
+    dict(
+        file="privacy.html", page="privacy", shell=True, schema="page",
+        title_en="{site} — Privacy",
+        title_hi="{site} — प्राइवेसी",
+        desc_en=("How {site} handles your text: it stays in your browser, with no account, "
+                 "no cookies and no tracking."),
+        desc_hi=("आपका टेक्स्ट {site} पर कैसे रहता है: ब्राउज़र में ही, बिना अकाउंट, बिना कुकी, "
+                 "बिना tracking।"),
+        og_alt="{site}: your text stays in your browser",
+    ),
+    dict(
+        file="terms.html", page="terms", shell=True, schema="page",
+        title_en="{site} — Terms",
+        title_hi="{site} — शर्तें",
+        desc_en=("The terms for using {site}: free, provided as it is, and checked by you "
+                 "before you emboss."),
+        desc_hi="{site} के शर्त: मुफ़्त, जैसा है वैसा, और छापने से पहले आपकी अपनी जाँच।",
+        og_alt="{site}: terms of use",
+    ),
+]
+
+
+def read_portal():
+    src = CONFIG.read_text(encoding="utf-8")
+    m = re.search(r'name:\s*\{\s*hi:\s*"([^"]+)"\s*,\s*en:\s*"([^"]+)"\s*\}', src)
+    if not m:
+        sys.exit("build.py: no name { hi, en } found in js/config.js")
+    name_hi, name_en = m.group(1), m.group(2)
+    b = re.search(r'base:\s*"([^"]+)"', src)
+    if not b:
+        sys.exit("build.py: no base address found in js/config.js")
+    base = b.group(1)
+    if not base.endswith("/"):
+        base += "/"
+    return name_en, name_hi, base
+
+
+def url_for(page, base):
+    return base if page["file"] == "index.html" else base + page["file"]
+
+
+def schema_for(page, name_en, name_hi, base):
+    url = url_for(page, base)
+    desc = page["desc_en"].replace("{site}", name_en)
+    site = {
+        "@type": "WebSite",
+        "@id": base + "#website",
+        "url": base,
+        "name": name_en,
+        "alternateName": name_hi,
+        "inLanguage": ["hi", "en"],
+    }
+    if page["schema"] == "app":
+        app = {
+            "@type": "WebApplication",
+            "@id": base + "#app",
+            "name": name_en,
+            "alternateName": name_hi,
+            "url": url,
+            "description": desc,
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Any device with a web browser",
+            "browserRequirements": "Requires JavaScript",
+            "isAccessibleForFree": True,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"},
+            "inLanguage": ["hi", "en"],
+            "image": base + "icons/og.png",
+            "author": {"@type": "Person", "name": "Sumit Mahto"},
+            "publisher": {
+                "@type": "Organization",
+                "name": "Accessible Tantra",
+                "url": "https://accesstantra.com",
+            },
+            "isPartOf": {"@id": base + "#website"},
+        }
+        return {"@context": "https://schema.org", "@graph": [site, app]}
+    page_type = "AboutPage" if page["schema"] == "about" else "WebPage"
+    node = {
+        "@type": page_type,
+        "@id": url + "#page",
+        "url": url,
+        "name": page["title_en"].replace("{site}", name_en),
+        "description": desc,
+        "inLanguage": ["en", "hi"],
+        "isPartOf": {"@id": base + "#website"},
+    }
+    if page["schema"] == "about":
+        node["about"] = {"@id": base + "#app"}
+    return {"@context": "https://schema.org", "@graph": [site, node]}
+
+
+def head_for(page, name_en, name_hi, base):
+    url = url_for(page, base)
+    title = page["title_en"].replace("{site}", name_en)
+    desc = page["desc_en"].replace("{site}", name_en)
+    alt = page["og_alt"].replace("{site}", name_en)
+    og_image = base + "icons/og.png"
+    ld = json.dumps(schema_for(page, name_en, name_hi, base), ensure_ascii=False,
+                    separators=(",", ":"))
+    lines = [
+        HEAD_START,
+        "<!-- Written by build.py from js/config.js. Do not edit this block by hand. -->",
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        "<title>%s</title>" % title,
+        '<meta name="description" content="%s">' % desc,
+        '<link rel="canonical" href="%s">' % url,
+        '<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">',
+        '<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">',
+        '<link rel="apple-touch-icon" href="icons/icon-192.png">',
+        '<link rel="manifest" href="manifest.webmanifest">',
+        '<meta name="theme-color" content="#3a2bbd">',
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="%s">' % name_en,
+        '<meta property="og:locale" content="en_IN">',
+        '<meta property="og:locale:alternate" content="hi_IN">',
+        '<meta property="og:title" content="%s">' % title,
+        '<meta property="og:description" content="%s">' % desc,
+        '<meta property="og:url" content="%s">' % url,
+        '<meta property="og:image" content="%s">' % og_image,
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        '<meta property="og:image:alt" content="%s">' % alt,
+        '<meta name="twitter:card" content="summary_large_image">',
+        '<meta name="twitter:title" content="%s">' % title,
+        '<meta name="twitter:description" content="%s">' % desc,
+        '<meta name="twitter:image" content="%s">' % og_image,
+        '<meta name="twitter:image:alt" content="%s">' % alt,
+        '<script type="application/ld+json">%s</script>' % ld,
+        '<link rel="stylesheet" href="style.css">',
+        HEAD_END,
+    ]
+    return "\n".join(lines)
+
+
+def body_for(page):
+    if not page["shell"]:
+        return "\n".join([BODY_START, '<body data-page="%s">' % page["page"], BODY_END])
+    attrs = [
+        '<body data-shell="1" data-page="%s"' % page["page"],
+        ' data-title-en="%s"' % page["title_en"],
+        ' data-title-hi="%s"' % page["title_hi"],
+        ' data-desc-en="%s"' % page["desc_en"],
+        ' data-desc-hi="%s">' % page["desc_hi"],
+    ]
+    return "\n".join([BODY_START, "".join(attrs), BODY_END])
+
+
+def replace_between(text, start, end, new, path):
+    pattern = re.compile(r"(?s)%s.*?%s" % (re.escape(start), re.escape(end)))
+    if not pattern.search(text):
+        sys.exit("build.py: %s has no %s ... %s block" % (path.name, start, end))
+    return pattern.sub(lambda m: new, text, count=1)
+
+
+def write_pages(name_en, name_hi, base):
+    written = []
+    for page in PAGES:
+        path = ROOT / page["file"]
+        text = path.read_text(encoding="utf-8")
+        text = replace_between(text, HEAD_START, HEAD_END, head_for(page, name_en, name_hi, base), path)
+        text = replace_between(text, BODY_START, BODY_END, body_for(page), path)
+        path.write_text(text, encoding="utf-8")
+        written.append(page["file"])
+    return written
+
+
+def write_manifest(name_en):
+    manifest = {
+        "name": name_en,
+        "short_name": name_en,
+        "description": HOME_DESC,
+        "lang": "en",
+        "dir": "ltr",
+        "start_url": "./",
+        "scope": "./",
+        "display": "standalone",
+        "orientation": "any",
+        "background_color": "#fbf8f1",
+        "theme_color": "#3a2bbd",
+        "categories": ["education", "productivity", "utilities"],
+        "icons": [
+            {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png",
+             "purpose": "maskable"},
+        ],
+    }
+    (ROOT / "manifest.webmanifest").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return "manifest.webmanifest"
+
+
+def write_robots_and_sitemap(base):
+    (ROOT / "robots.txt").write_text(
+        "User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n" % base, encoding="utf-8")
+    urls = []
+    for page in PAGES:
+        priority = "1.0" if page["file"] == "index.html" else "0.6"
+        urls.append("  <url>\n    <loc>%s</loc>\n    <lastmod>%s</lastmod>\n"
+                    "    <priority>%s</priority>\n  </url>" % (url_for(page, base), TODAY, priority))
+    (ROOT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls) + "\n</urlset>\n", encoding="utf-8")
+    return ["robots.txt", "sitemap.xml"]
+
+
+def check_no_stray_name(name_en, name_hi):
+    """The name may appear only inside a page's generated head block; in the body it comes from
+    data-site-name spans filled by js/site.js. The one exception is the Windows program's own
+    name ("<site name> Emboss Settings"), which is a fixed product name, not the site name.
+    Report anything else so it can be fixed."""
+    stray, tool = [], 0
+    for page in PAGES:
+        path = ROOT / page["file"]
+        body = path.read_text(encoding="utf-8").split(HEAD_END, 1)[-1]
+        for name in (name_en, name_hi):
+            if not name:
+                continue
+            body, found = re.subn(re.escape(name) + r"\s+Emboss(\s+Settings)?", "", body)
+            tool += found
+        for name in (name_en, name_hi):
+            if name and name in body:
+                for line in body.splitlines():
+                    if name in line:
+                        stray.append("%s: %s" % (path.name, line.strip()[:100]))
+    return stray, tool
+
+
+def main():
+    name_en, name_hi, base = read_portal()
+    written = write_pages(name_en, name_hi, base)
+    written.append(write_manifest(name_en))
+    written += write_robots_and_sitemap(base)
+    print("name: %s / %s" % (name_en, name_hi))
+    print("base: %s" % base)
+    print("wrote: %s" % ", ".join(written))
+    stray, tool = check_no_stray_name(name_en, name_hi)
+    if tool:
+        print("the Windows program's own name (%s Emboss Settings) appears %d time(s): fixed, "
+              "not the site name" % (name_en, tool))
+    if stray:
+        print("\nthe name is hardcoded in a page body (use a data-site-name span):")
+        for s in stray:
+            print("  " + s)
+        sys.exit(1)
+    print("name appears only in generated head blocks; body uses data-site-name spans")
+
+
+if __name__ == "__main__":
+    main()

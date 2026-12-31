@@ -1,34 +1,65 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- build:head -->
+<!-- Written by build.py from js/config.js. Do not edit this block by hand. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Braille Setu — Hindi and English text to braille, with a .brf for your embosser</title>
 <meta name="description" content="Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%233a2bbd%22/%3E%3Cg fill=%22%23fff%22%3E%3Ccircle cx=%2211%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%229%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2216%22 r=%222.6%22/%3E%3Ccircle cx=%2211%22 cy=%2223%22 r=%222.6%22/%3E%3Ccircle cx=%2221%22 cy=%2223%22 r=%222.6%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="canonical" href="https://braillekunj.github.io/braille-setu/">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3a2bbd">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Braille Setu">
+<meta property="og:locale" content="en_IN">
+<meta property="og:locale:alternate" content="hi_IN">
+<meta property="og:title" content="Braille Setu — Hindi and English text to braille, with a .brf for your embosser">
+<meta property="og:description" content="Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.">
+<meta property="og:url" content="https://braillekunj.github.io/braille-setu/">
+<meta property="og:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Braille Setu — Hindi and English text to braille, with a .brf for your embosser">
+<meta name="twitter:description" content="Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.">
+<meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
+<meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
 <link rel="stylesheet" href="style.css">
+<!-- /build:head -->
 </head>
-<body>
+<!-- build:body -->
+<body data-page="home">
+<!-- /build:body -->
 <a class="skip" href="#main" id="skip" data-t="skip">Skip to main content</a>
+
+<!-- The site navigation: the same items on every page, first in the reading order. -->
+<nav class="site-nav" id="site-nav" aria-label="Site"></nav>
 
 <header class="top">
   <div class="top-row">
-    <!-- PRODUCT NAME: the wordmark is the only place the name appears. Set it in
-         js/config.js (PORTAL.name) — both languages there. -->
-    <p class="brand" id="brand">
-      <svg class="mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" focusable="false">
-        <rect width="40" height="40" rx="9" fill="currentColor"></rect>
-        <g fill="#fff">
-          <circle cx="14" cy="11" r="3.2"></circle><circle cx="26" cy="11" r="3.2"></circle>
-          <circle cx="14" cy="20" r="3.2"></circle><circle cx="26" cy="20" r="3.2"></circle>
-          <circle cx="14" cy="29" r="3.2"></circle><circle cx="26" cy="29" r="3.2"></circle>
-        </g>
-      </svg>
-      <span class="wordmark-text" id="wordmark">Braille Setu</span>
-    </p>
+    <!-- PRODUCT NAME: the wordmark is the only place the name appears on this page, and it is
+         written by js/app.js from js/config.js (PORTAL.name), both languages there. -->
+    <div class="brand-block">
+      <p class="brand" id="brand">
+        <svg class="mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">
+          <rect width="40" height="40" rx="10" fill="currentColor"></rect>
+          <g fill="#fff">
+            <circle cx="14" cy="11.5" r="3.1"></circle><circle cx="26" cy="11.5" r="3.1"></circle>
+            <circle cx="14" cy="20" r="3.1"></circle><circle cx="26" cy="20" r="3.1"></circle>
+            <circle cx="14" cy="28.5" r="3.1"></circle><circle cx="26" cy="28.5" r="3.1"></circle>
+          </g>
+        </svg>
+        <span class="wordmark-text" id="wordmark" data-site-name></span>
+      </p>
+      <!-- what the thing does, in one line, in the reader's own language -->
+      <p class="tagline" id="tagline"></p>
+    </div>
     <div class="top-actions">
       <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
         <button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button>
@@ -43,6 +74,11 @@
                on a result live beside the result, not here. The line says how the sheet gets
                to the embosser, by name when it goes over Wi-Fi; never the address itself. -->
           <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Wi-Fi printing.</p>
+          <!-- The Windows tool, in one place: the menu. One line says what it is. -->
+          <div class="menu-tool" id="menu-tool">
+            <a class="btn" id="tool-download-menu" href="downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
+            <p class="menu-tool-what" data-t="toolWhat">Unzip the folder, then open "1 Set up Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</p>
+          </div>
         </div>
 
         <!-- Wi-Fi printing is its own panel: the address the sheet goes to, the name the page
@@ -126,11 +162,12 @@
 
 <main id="main" tabindex="-1">
 
-  <section class="card" aria-labelledby="text-label">
-    <h1 class="label" id="text-label" data-t="textLabel">Text</h1>
+  <section class="card" aria-labelledby="page-title">
+    <h1 class="page-title" id="page-title" data-t="pageTitle">Hindi and English text to braille</h1>
     <p class="help" data-t="textHelp">Paste or type your text, then press Translate.</p>
 
-    <textarea id="text" rows="10" spellcheck="false" aria-label="Your text" data-t-aria="textFieldLabel" lang="en"></textarea>
+    <label class="label" for="text" data-t="textLabel">Text</label>
+    <textarea id="text" rows="10" spellcheck="false" lang="en"></textarea>
 
     <p class="setting input-lang">
       <label for="input-lang" data-t="inputLangLabel">Input language</label>
@@ -160,6 +197,7 @@
     <!-- The ordinary inputs: text, .docx and .ePub. A .brf is not one of them; it has its own
          section below, with its own heading and its own button, so the two are never confused. -->
     <p class="help file-help" id="file-help" data-t="fileHelp">Text, .docx or .ePub.</p>
+    <p class="help file-note" id="file-note" data-t="fileTables">A table in a .docx comes out as lines, not as a braille table.</p>
     <div class="file-row">
       <label class="btn file" for="file-one"><span aria-hidden="true" data-t="fileOne">Choose a file</span></label>
       <input type="file" id="file-one" aria-label="Choose a file" data-t-aria="fileOne" aria-describedby="file-help" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
@@ -229,6 +267,12 @@
                  fail. -->
             <button type="button" class="btn" id="btn-to-settings" data-t="wifiBtn" hidden>Wi-Fi printing</button>
             <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
+              <!-- The answer to the problem in front of him: with no tool answering on this
+                   computer, the way to get it. Hidden the moment the tool is there. -->
+              <p class="print-tool" id="print-tool" hidden>
+                <a class="link-strong" id="tool-download" href="downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
+                <span class="print-tool-what" data-t="toolWhat">Unzip the folder, then open "1 Set up Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</span>
+              </p>
             </div>
 
     <div class="find-row">
@@ -262,9 +306,18 @@
 
 <footer class="foot">
   <p id="credit">Developed by Sumit Mahto, accesstantra.com</p>
+  <p id="copyright">&copy; 2026 Accessible Tantra</p>
+  <ul class="foot-links" id="foot-links">
+    <li><a href="mailto:accesstantra@gmail.com">Contact</a></li>
+    <li><a href="privacy.html">Privacy</a></li>
+    <li><a href="terms.html">Terms</a></li>
+    <li><a href="https://www.youtube.com/@accessibletantra">YouTube</a></li>
+    <li><a href="https://www.instagram.com/accessibletantra/">Instagram</a></li>
+  </ul>
 </footer>
 
 <script src="js/config.js"></script>
+<script src="js/site.js"></script>
 <script src="js/strings.js"></script>
 <script src="js/hindi.js"></script>
 <script src="js/english.js"></script>

@@ -249,3 +249,19 @@ crawl or die on a phone:
   before that;
 - arrow keys and page turns stay responsive while the reader moves through the document;
 - the browser holds one page of cells, whatever the length of the document.
+
+## Building
+
+Two things live in one place, in `js/config.js`: the site name (both languages) and the address
+the site is served from (`PORTAL.base`).
+
+    python3 build.py
+
+writes every place those appear: the head of each page (title, description, canonical, Open
+Graph, Twitter card, structured data), the manifest, `robots.txt` and `sitemap.xml`. Change the
+name or move the site, run that, and commit what it wrote. Nothing else hardcodes either one,
+and every link inside the site is relative, so the app itself does not care where it is served
+from.
+
+`build.py` fails if the name is typed into a page body: use a `<span data-site-name></span>`
+there, which `js/site.js` fills from the same source.

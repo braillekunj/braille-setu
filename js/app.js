@@ -1333,6 +1333,9 @@
     if ($('btn-send')) $('btn-send').hidden = !(local || wifi);
     if ($('btn-send-alt')) $('btn-send-alt').hidden = !both;
     if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
+    /* The way to get the tool, offered only where the tool is not answering: on the
+       computer it runs on it is already there, so the offer would be noise. */
+    if ($('print-tool')) $('print-tool').hidden = local;
     applyPrintLabels();
     updateAddrLine();
   }
@@ -1774,7 +1777,10 @@
      one language at a time, never a bilingual pair. */
   function applyLang() {
     document.documentElement.lang = lang;
-    document.title = S('title');
+    var siteName = (CFG.name && (CFG.name[lang] || CFG.name.en)) || '';
+    document.title = S('title').replace('{site}', siteName);
+    var tagline = $('tagline');
+    if (tagline && CFG.tagline) tagline.textContent = CFG.tagline[lang] || CFG.tagline.en;
     var meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute('content', S('description'));
     var wm = $('wordmark');

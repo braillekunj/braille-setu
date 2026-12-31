@@ -4,7 +4,7 @@
 window.STRINGS = {
   en: {
     /* head */
-    title: "Braille Setu — Hindi and English text to braille, with a .brf for your embosser",
+    title: "{site} — Hindi and English text to braille, with a .brf for your embosser",
     description: "Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.",
 
     /* header and hero */
@@ -25,6 +25,8 @@ window.STRINGS = {
     brfHelp: "A .brf file comes back as text.",
     brfUpload: "Upload a .brf file",
     fileHeading: "File",
+    fileTables: "A table in a .docx comes out as lines, not as a braille table.",
+    pageTitle: "Hindi and English text to braille",
     fileBadType: "That file is not a .txt, a .docx, an .epub or a .brf.",
     fileLangPicked: "File read as {lang}.",
 
@@ -82,6 +84,8 @@ window.STRINGS = {
     printedCopies: "Sent {copies} copies to {name}, {pages} each.",
     copiesLabel: "Copies",
     printNoTool: "The Braille Setu Emboss tool is not running. Start it, then press Print again.",
+    toolDownload: "Download the Windows tool",
+    toolWhat: "Unzip the folder, then open \"1 Set up Braille Setu Emboss.cmd\" once. It prints from the computer it runs on.",
     printOpensPage: "The embosser's page is open. Choose the file there.",
     printBlocked: "The browser blocked the embosser's page. Allow pop-ups for this site.",
     printDirectNote: "Print sends the sheet straight to the embosser over Wi-Fi, without opening its page. Safari will warn that this is an insecure form. Choose Continue.",
@@ -189,7 +193,7 @@ window.STRINGS = {
   },
 
   hi: {
-    title: "ब्रेल सेतु — हिंदी और अंग्रेज़ी टेक्स्ट से ब्रेल, एम्बॉसर के लिए .brf",
+    title: "{site} — हिंदी और अंग्रेज़ी टेक्स्ट से ब्रेल, एम्बॉसर के लिए .brf",
     description: "हिंदी टेक्स्ट को भारती ब्रेल 2.1 में और अंग्रेज़ी टेक्स्ट को UEB ग्रेड 1 या ग्रेड 2 में बदलिए, और एम्बॉसर के लिए .brf फ़ाइल डाउनलोड कीजिए। मुफ़्त, बिना खाता, सब कुछ आपके ही ब्राउज़र में।",
 
     skip: "मुख्य भाग पर जाएँ",
@@ -208,6 +212,8 @@ window.STRINGS = {
     brfHelp: "BRF फ़ाइल वापस टेक्स्ट बन जाती है।",
     brfUpload: "BRF फ़ाइल अपलोड कीजिए",
     fileHeading: "फ़ाइल",
+    fileTables: ".docx की टेबल लाइनों में आती है, ब्रेल टेबल में नहीं।",
+    pageTitle: "हिंदी और अंग्रेज़ी टेक्स्ट को ब्रेल में बदलिए",
     fileBadType: "यह फ़ाइल .txt, .docx, .epub या .brf नहीं है।",
     fileLangPicked: "फ़ाइल {lang} में पढ़ी गई।",
 
@@ -260,6 +266,8 @@ window.STRINGS = {
     printedCopies: "{name} को {copies} प्रतियाँ भेज दीं, हर एक {pages}।",
     copiesLabel: "प्रतियाँ",
     printNoTool: "Braille Setu Emboss टूल चालू नहीं है। उसे चालू कीजिए, फिर Print दबाइए।",
+    toolDownload: "Windows टूल डाउनलोड कीजिए",
+    toolWhat: "फ़ोल्डर unzip कीजिए, फिर एक बार \"1 Set up Braille Setu Emboss.cmd\" खोलिए। यह उसी कंप्यूटर से छापता है जिस पर चलता है।",
     printOpensPage: "एम्बॉसर का पेज खुल गया। वहाँ फ़ाइल चुनिए।",
     printBlocked: "ब्राउज़र ने एम्बॉसर का पेज नहीं खोला। इस साइट के लिए पॉप-अप की अनुमति दीजिए।",
     printDirectNote: "Print शीट सीधे वाई-फ़ाई से एम्बॉसर को भेजता है, उसका पेज खोले बिना। Safari चेतावनी देगा कि यह असुरक्षित फ़ॉर्म है। Continue दबाइए।",
