@@ -1292,27 +1292,36 @@
   function updateCopiesVisibility() {
     var row = $('copies-row');
     if (!row) return;
-    row.hidden = !!embosserAddress();
+    row.hidden = routeIsWifi() && !!embosserAddress();
   }
-  /* Which route this device prints by, said on the step itself: with an address the sheet
-     goes straight over Wi-Fi, so the Safari warning and the way back to the printer's page
-     both belong on screen; without one the step is the tool's and neither is shown. */
+  /* The step carries the route Settings configures, and only that one. On Wi-Fi the sheet
+     goes straight to the embosser, so the Safari warning and the way back to the printer's
+     own page both belong on screen; on the local route the step is the tool's and neither is
+     shown. The other route is never a second button on this step. */
   function updatePrintRoute() {
+    var direct = routeIsWifi() && !!embosserAddress();
+    var works = routeWorks();
     updateCopiesVisibility();
-    var direct = !!embosserAddress();
     if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
-    if ($('btn-send-tool')) $('btn-send-tool').hidden = !direct;
     if ($('btn-open-page')) $('btn-open-page').hidden = !direct;
+    /* a button that cannot print is not offered: the step says why and points at Settings */
+    if ($('btn-send')) $('btn-send').hidden = !works;
+    if ($('btn-to-settings')) $('btn-to-settings').hidden = works;
     applyPrintLabels();
     updateAddrLine();
   }
-  /* With an address saved there are two ways to print on the same step, and a reader who only
-     hears the labels must be able to tell them apart: the first button says it goes over
-     Wi-Fi, the second says it goes through the tool on this computer. Without an address the
-     one button is the tool's, and it is called what it always was. */
+  /* A reader who only hears the button must hear which way it prints: the label names the
+     route, and on the local route the button says so in its own words. */
   function applyPrintLabels() {
-    var direct = !!embosserAddress();
-    if ($('btn-send')) $('btn-send').setAttribute('aria-label', direct ? S('printOverWifiAria', { name: embosserLabel() }) : S('printBtn'));
+    var btn = $('btn-send');
+    if (!btn) return;
+    if (routeIsWifi()) {
+      btn.textContent = S('printBtn');
+      btn.setAttribute('aria-label', S('printOverWifiAria', { name: embosserLabel() }));
+    } else {
+      btn.textContent = S('printBtn');
+      btn.setAttribute('aria-label', S('printViaToolAria'));
+    }
   }
 
   function setEmbosserAddress(value) {
@@ -1390,9 +1399,11 @@
 
   function printResult() {
     if (!last) return;
+    if (!routeIsWifi()) { sendToTool(); return; }
     var address = embosserAddress();
-    if (address) { sendDirect(address); return; }
-    sendToTool();
+    /* the Wi-Fi route without an address is said plainly, not quietly sent another way */
+    if (!address) { status(S('printNoAddress'), 'bad'); return; }
+    sendDirect(address);
   }
 
   /* The .brf goes into the form's file field, named the same way a download is named. A
@@ -1875,8 +1886,9 @@
   function menuFocusables() {
     var m = moreParts();
     if (!m.wrap) return [];
-    /* whichever panel is on screen: the menu, or Embosser setup when it has taken its place */
-    var root = setupOpen() ? $('setup-panel') : m.menu;
+    /* whichever panel is on screen: the menu, or one of the two that take its place */
+    var open = openPanelCfg();
+    var root = open ? $(open.panel) : m.menu;
     if (!root) return [];
     var list = root.querySelectorAll('button,input,select,textarea,a[href]');
     var out = [];
@@ -1899,40 +1911,48 @@
   function closeMore(returnFocus) {
     var m = moreParts();
     if (!m.btn || !m.menu) return;
-    var panel = $('setup-panel');
-    if (m.menu.hidden && (!panel || panel.hidden)) return;
+    if (m.menu.hidden && !openPanelCfg()) return;
     m.menu.hidden = true;
-    if (panel) panel.hidden = true;
-    if ($('btn-setup')) $('btn-setup').setAttribute('aria-expanded', 'false');
+    for (var i = 0; i < PANELS.length; i++) {
+      var p = $(PANELS[i].panel);
+      if (p) p.hidden = true;
+      var b = $(PANELS[i].btn);
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
     m.btn.setAttribute('aria-expanded', 'false');
     setPageInert(false);
     closePrintStep();
     if (returnFocus) m.btn.focus();
   }
-  /* Settings is one item in the menu that opens a second, collapsed panel, so the menu never
-     grows long. Every setting lives inside it, and its controls keep their own ids. */
-  /* Embosser setup is a panel of its own, opened from the menu: the menu goes away, the panel
-     takes its place, and Back or Escape puts the menu back with focus on the button that
-     opened it. Nothing inside the panel opens anything. */
-  function openSetup() {
-    var menu = $('more-menu'), panel = $('setup-panel'), btn = $('btn-setup');
+  /* The menu holds two items that each open a panel of their own. A panel takes the menu's
+     place, keeps its own Back control, and Escape does the same thing. Nothing inside a
+     panel opens anything else, and a hidden panel is out of the Tab order. */
+  var PANELS = [
+    { panel: 'settings-panel', btn: 'btn-settings', head: 'settings-heading' },
+    { panel: 'setup-panel', btn: 'btn-setup', head: 'setup-heading' }
+  ];
+  function openPanel(cfg) {
+    var menu = $('more-menu'), panel = $(cfg.panel), btn = $(cfg.btn);
     if (!menu || !panel) return;
     menu.hidden = true;
     panel.hidden = false;
     if (btn) btn.setAttribute('aria-expanded', 'true');
-    if ($('setup-heading')) $('setup-heading').focus();
+    if ($(cfg.head)) $(cfg.head).focus();
   }
-  function closeSetup(returnFocus) {
-    var menu = $('more-menu'), panel = $('setup-panel'), btn = $('btn-setup');
+  function closePanel(cfg, returnFocus) {
+    var menu = $('more-menu'), panel = $(cfg.panel), btn = $(cfg.btn);
     if (!panel || panel.hidden) return;
     panel.hidden = true;
     if (menu) menu.hidden = false;
     if (btn) btn.setAttribute('aria-expanded', 'false');
     if (returnFocus && btn) btn.focus();
   }
-  function setupOpen() {
-    var panel = $('setup-panel');
-    return !!(panel && !panel.hidden);
+  function openPanelCfg() {
+    for (var i = 0; i < PANELS.length; i++) {
+      var p = $(PANELS[i].panel);
+      if (p && !p.hidden) return PANELS[i];
+    }
+    return null;
   }
 
   /* The print step opens with focus on the first thing it has to say: the copies field when
@@ -1941,6 +1961,7 @@
      field is not shown. Focus never stays behind on Print: it would leave Escape one level
      too high, closing the whole Menu instead of the step. */
   function focusPrintStep() {
+    if (!routeWorks()) { if ($('print-info')) $('print-info').focus(); return; }
     var row = $('copies-row');
     if (row && !row.hidden && $('copies')) { $('copies').focus(); return; }
     if ($('print-info')) $('print-info').focus();
@@ -1954,7 +1975,9 @@
     var text = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
     /* the step says which embosser the sheet is going to, by name: it is the one thing the
        press depends on and the one thing a reader cannot see */
-    if (embosserAddress()) text += '. ' + S('printGoingTo', { name: embosserLabel() });
+    if (!routeWorks()) text += '. ' + S('printNeedsWifi');
+    else if (!routeIsWifi()) text += '. ' + S('printGoingTool');
+    else if (embosserAddress()) text += '. ' + S('printGoingTo', { name: embosserLabel() });
     $('print-info').textContent = text;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
@@ -1980,11 +2003,12 @@
      menu at all until then: a greyed button that does nothing is no use to anyone. They come
      back the moment a translation exists, without a reload. */
   function setActionsEnabled(on) {
+    /* the three actions on a result are on the page beside it, and are not there at all
+       before there is a result: no dead buttons to Tab through */
+    if ($('result-actions')) $('result-actions').hidden = !on;
     ['btn-brf', 'btn-print'].forEach(function (id) {
       var b = $(id);
-      if (!b) return;
-      b.hidden = !on;
-      b.disabled = !on;
+      if (b) b.disabled = !on;
     });
     if ($('btn-share')) {
       var share = !!on && canShareFile(brfFile());
@@ -1992,7 +2016,6 @@
       $('btn-share').disabled = !share;
     }
     if ($('btn-send')) $('btn-send').disabled = !on;
-    if ($('btn-send-tool')) $('btn-send-tool').disabled = !on;
     if ($('btn-open-page')) $('btn-open-page').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
   }
@@ -2002,6 +2025,40 @@
      name, and never the address. The browser cannot read the printer's name, so the name is
      typed once. An empty name falls back to the plain word. */
   var NAME_KEY = 'bp.embosserName';
+
+  /* How this reader prints, chosen once in Settings: through the tool on this computer, or
+     straight to the embosser over Wi-Fi. Wi-Fi is the default, because that is the route this
+     page was built for; a reader who only prints from a computer sets the other one and never
+     sees an address at all. */
+  var ROUTE_KEY = 'bp.route';
+  function storedRoute() {
+    try { return localStorage.getItem(ROUTE_KEY) === 'local' ? 'local' : 'wifi'; } catch (e) { return 'wifi'; }
+  }
+  function routeIsWifi() { return storedRoute() !== 'local'; }
+  /* A phone or a tablet cannot run the Emboss tool, so the local route cannot print from it.
+     iPadOS reports a Mac's user agent, so the touch count is what gives it away. */
+  function deviceHasNoTool() {
+    var ua = (navigator && navigator.userAgent) || '';
+    if (/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle|Windows Phone/i.test(ua)) return true;
+    if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return true;
+    return false;
+  }
+  /* the chosen route, if this device can actually print by it */
+  function routeWorks() { return routeIsWifi() || !deviceHasNoTool(); }
+  function setRoute(value) {
+    var r = value === 'local' ? 'local' : 'wifi';
+    try { localStorage.setItem(ROUTE_KEY, r); } catch (e) {}
+    return r;
+  }
+  /* The panel shows the fields the chosen route needs and nothing else: a hidden field is out
+     of the Tab order, and the Wi-Fi fields are not merely greyed out but gone. */
+  function applyRoute() {
+    var local = !routeIsWifi();
+    if ($('route-local')) $('route-local').checked = local;
+    if ($('route-wifi')) $('route-wifi').checked = !local;
+    if ($('wifi-fields')) $('wifi-fields').hidden = local;
+    updatePrintRoute();
+  }
 
   function storedName() {
     try { return localStorage.getItem(NAME_KEY); } catch (e) { return null; }
@@ -2026,6 +2083,10 @@
   function updateAddrLine() {
     var line = $('addr-line');
     if (!line) return;
+    if (!routeIsWifi()) {
+      line.textContent = routeWorks() ? S('addrReadyLocal') : S('addrNeedsWifi');
+      return;
+    }
     if (!embosserAddress()) line.textContent = S('addrNotSetLine');
     else if (embosserName()) line.textContent = S('addrReadyLine', { name: embosserName() });
     else line.textContent = S('addrReadyPlain');
@@ -2041,8 +2102,8 @@
     $('btn-clear').addEventListener('click', clearAll);
     /* close first, put focus back on More, then do the work: the item that was used is off
        the screen by the time the download takes over */
-    if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { closeMore(true); download(); });
-    if ($('btn-share')) $('btn-share').addEventListener('click', function () { closeMore(true); shareBrf(); });
+    if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { download(); });
+    if ($('btn-share')) $('btn-share').addEventListener('click', function () { shareBrf(); });
     if ($('btn-txt')) $('btn-txt').addEventListener('click', function () { closeMore(true); downloadText('txt'); });
     if ($('btn-docx')) $('btn-docx').addEventListener('click', function () { closeMore(true); downloadText('docx'); });
     if ($('btn-share-txt')) $('btn-share-txt').addEventListener('click', function () { closeMore(true); shareText('txt'); });
@@ -2057,6 +2118,28 @@
       addr.addEventListener('change', saveAddr);
       addr.addEventListener('blur', saveAddr);
     }
+    /* the route choice: one radio group, arrow keys move within it, and the panel shows only
+       the fields that choice needs */
+    ['route-local', 'route-wifi'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('change', function () {
+        if (!el.checked) return;
+        setRoute(el.value);
+        applyRoute();
+      });
+    });
+    /* removal is its own control: the field edits, this deletes. It puts the route back to
+       this computer, which is the one that needs no address, and focus goes to the choice
+       that is now set, because the control that was pressed is gone with the field. */
+    if ($('btn-remove-addr')) $('btn-remove-addr').addEventListener('click', function () {
+      setEmbosserAddress('');
+      if ($('embosser-addr')) $('embosser-addr').value = '';
+      setRoute('local');
+      applyRoute();
+      if ($('route-local')) $('route-local').focus();
+    });
+    applyRoute();
     if ($('embosser-name')) {
       var nameField = $('embosser-name');
       nameField.value = nameFieldValue();
@@ -2091,19 +2174,35 @@
           if (!moreWrap.contains(ev.relatedTarget)) closeMore(false);
         });
         document.addEventListener('click', function (ev) {
-          if ((moreOpen() || setupOpen()) && !moreWrap.contains(ev.target)) closeMore(false);
+          if ((moreOpen() || !!openPanelCfg()) && !moreWrap.contains(ev.target)) closeMore(false);
         });
       }
-      if ($('btn-setup')) $('btn-setup').addEventListener('click', function () { openSetup(); });
-      if ($('btn-setup-back')) $('btn-setup-back').addEventListener('click', function () { closeSetup(true); });
+      /* one opener and one Back per panel, and each Back puts focus on the button that
+         opened it */
+      for (var pi = 0; pi < PANELS.length; pi++) {
+        (function (cfg) {
+          if ($(cfg.btn)) $(cfg.btn).addEventListener('click', function () { openPanel(cfg); });
+          if ($(cfg.btn + '-back')) $(cfg.btn + '-back').addEventListener('click', function () { closePanel(cfg, true); });
+        })(PANELS[pi]);
+      }
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
-      if ($('btn-send')) $('btn-send').addEventListener('click', function () { closeMore(true); printResult(); });
-      if ($('btn-send-tool')) $('btn-send-tool').addEventListener('click', function () { closeMore(true); sendToTool(); });
-      if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { closeMore(true); openPrinterPage(); });
+      if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
+
+      if ($('btn-to-settings')) $('btn-to-settings').addEventListener('click', function (ev) {
+        /* the click that opens the menu must not also be the click that closes it: the
+           document's outside-click handler would see a press outside the menu */
+        ev.stopPropagation();
+        closePrintStep();
+        openMore();
+        openPanel(PANELS[0]);
+      });
+      if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { openPrinterPage(); });
       document.addEventListener('keydown', function (ev) {
-        if (!moreOpen() && !setupOpen()) return;
+        if (!moreOpen() && !openPanelCfg() && !printStepOpen()) return;
         if (ev.key === 'Tab') {
-          /* focus stays inside the menu while it is open */
+          /* focus stays inside the menu or the open panel; the print step, which lives beside
+             the result, does not trap Tab */
+          if (!moreOpen() && !openPanelCfg()) return;
           var list = menuFocusables();
           if (!list.length) return;
           var first = list[0], lastEl = list[list.length - 1];
@@ -2122,7 +2221,8 @@
            closes, focus moves to the control that owns it. */
         /* One level at a time: Embosser setup back to the menu, then the print step, then the
            menu itself. */
-        if (setupOpen()) { closeSetup(true); return; }
+        var open = openPanelCfg();
+        if (open) { closePanel(open, true); return; }
         var step = $('print-step');
         var active = document.activeElement;
         var inStep = !!(step && !step.hidden && (step.contains(active) || active === $('btn-print')));
@@ -2216,15 +2316,32 @@
        the way a shortcut is expected to work. The Menu owns the keyboard while it is open, so
        the shortcut stays out of its way: it does nothing while the menu is open or while the
        focus is anywhere inside it. */
+    /* Alt+T translates from anywhere on the page. Alt+P, Alt+B and Alt+S do exactly what the
+       three buttons beside the result do, from anywhere on the page too, and only when there
+       is a result to act on: with nothing translated they do nothing at all, the same as the
+       buttons, which are not on the page until then. None of them fires while a panel is open
+       or while the focus is in a field where a letter is being typed. */
     document.addEventListener('keydown', function (ev) {
       if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
       var key = ev.key || '';
-      if (!(key === 't' || key === 'T' || ev.code === 'KeyT')) return;
+      var isT = (key === 't' || key === 'T' || ev.code === 'KeyT');
+      var isP = (key === 'p' || key === 'P' || ev.code === 'KeyP');
+      var isB = (key === 'b' || key === 'B' || ev.code === 'KeyB');
+      var isS = (key === 's' || key === 'S' || ev.code === 'KeyS');
+      if (!isT && !isP && !isB && !isS) return;
       var menu = $('more-menu');
-      if (moreOpen()) return;
+      if (moreOpen() || openPanelCfg()) return;
       if (menu && menu.contains(document.activeElement)) return;
+      var el = document.activeElement;
+      var typing = !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ||
+        el.tagName === 'SELECT' || el.isContentEditable));
+      if (isT) { ev.preventDefault(); translate(); return; }
+      if (typing) return;
       ev.preventDefault();
-      translate();
+      if (!last) return;
+      if (isP) { openPrintStep(); return; }
+      if (isB) { download(); return; }
+      if (isS && $('btn-share') && !$('btn-share').hidden) shareBrf();
     });
 
     var savedLang = kept('lang'), savedMode = kept('mode');

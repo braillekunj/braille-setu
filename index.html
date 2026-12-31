@@ -37,90 +37,90 @@
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
         <div class="more-menu" id="more-menu" hidden>
+          <button type="button" class="btn" id="btn-settings" aria-expanded="false" aria-controls="settings-panel" data-t="settingsBtn">Settings</button>
           <button type="button" class="btn" id="btn-setup" aria-expanded="false" aria-controls="setup-panel" data-t="setupBtn">Embosser setup</button>
-          <!-- One short line, never the address itself: the address and the embosser's name
-               are embosser settings, so they live in the setup panel above with the rest. The
-               line says which embosser the sheet will go to, by name. -->
-          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Embosser setup.</p>
-          <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria" disabled hidden>Download the .brf file</button>
-          <button type="button" class="btn" id="btn-share" data-t="shareBtn" data-t-aria="shareBtnAria" disabled hidden>Share the .brf file</button>
+          <!-- The menu holds the two panels and this one line, and nothing else. The actions
+               on a result live beside the result, not here. The line says which way the sheet
+               goes, and the embosser's name when the Wi-Fi route is the one set; never the
+               address itself. -->
+          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Settings.</p>
           <button type="button" class="btn" id="btn-txt" data-t="txtBtn" disabled hidden>Download the text as .txt</button>
           <button type="button" class="btn" id="btn-share-txt" data-t="shareTxtBtn" data-t-aria="shareTxtAria" disabled hidden>Share the text as .txt</button>
           <button type="button" class="btn" id="btn-docx" data-t="docxBtn" disabled hidden>Download the text as .docx</button>
           <button type="button" class="btn" id="btn-share-docx" data-t="shareDocxBtn" data-t-aria="shareDocxAria" disabled hidden>Share the text as .docx</button>
-          <button type="button" class="btn" id="btn-print" data-t="printBtn" data-t-aria="printBtn" disabled hidden>Print</button>
-          <div class="print-step" id="print-step" hidden>
-            <!-- Focusable only by script: when the copies field is not shown (an embosser
-                 address is saved) the step puts focus here, so the page count is read out and
-                 Escape has somewhere inside the step to stand. It is not in the Tab order. -->
-            <p class="print-info" id="print-info" tabindex="-1"></p>
-            <!-- Said before the press, not after: this is what the button is about to do, and
-                 the one question Safari may ask on the way. -->
-            <p class="help print-note" id="print-direct-note" data-t="printDirectNote" hidden></p>
-            <p class="setting copies-row" id="copies-row">
-              <label for="copies" data-t="copiesLabel">Copies</label>
-              <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric" aria-describedby="print-info">
-            </p>
-            <button type="button" class="btn primary" id="btn-send" data-t="printBtn" data-t-aria="printBtn" disabled>Print</button>
-            <!-- The same sheet through the tool on this computer, for a phone that can do both:
-                 one button over Wi-Fi, one through the tool, and the labels say which is which
-                 before it is pressed. Shown only when an address is saved, because without one
-                 Print is already the tool's. -->
-            <button type="button" class="btn" id="btn-send-tool" data-t="printViaToolBtn" data-t-aria="printViaToolAria" hidden disabled>Print on this computer</button>
-            <!-- The old route, kept one Tab away: if the direct send does nothing on this
-                 firmware, the printer's own page still prints the same sheet. Shown only
-                 when an address is saved, because that page is the address. -->
-            <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
+        </div>
+
+        <!-- Settings is its own panel: one choice of how this reader prints, and the address
+             only when the Wi-Fi route needs it. Nothing inside it opens anything else. -->
+        <div class="setup-panel" id="settings-panel" hidden>
+          <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="settingsHead">Settings</h2>
+          <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
+          <div class="menu-settings" role="group" aria-labelledby="settings-heading">
+            <fieldset class="route-group" id="route-group">
+              <legend data-t="routeLegend">Where to print from</legend>
+              <p class="setting check">
+                <input type="radio" name="print-route" id="route-local" value="local">
+                <label for="route-local" data-t="routeLocal">Print from this computer</label>
+              </p>
+              <p class="setting check">
+                <input type="radio" name="print-route" id="route-wifi" value="wifi">
+                <label for="route-wifi" data-t="routeWifi">Print from a phone or another device over Wi-Fi</label>
+              </p>
+            </fieldset>
+            <div id="wifi-fields" hidden>
+              <p class="setting">
+                <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
+                <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
+              </p>
+              <p class="setting">
+                <button type="button" class="btn" id="btn-remove-addr" data-t="removeAddrBtn">Remove the address</button>
+              </p>
+            </div>
           </div>
         </div>
 
-        <!-- Embosser setup is its own panel, opened deliberately from the menu: a heading, a
-             Back control that returns to the menu, then every setting in one flat list. -->
+        <!-- Embosser setup is its own panel: the name, then the page and margin settings in
+             one flat list. Nothing inside it opens anything else. -->
         <div class="setup-panel" id="setup-panel" hidden>
           <h2 class="menu-head" id="setup-heading" tabindex="-1" data-t="setupHead">Embosser setup</h2>
           <button type="button" class="btn" id="btn-setup-back" data-t="backBtn">Back</button>
-          <div class="menu-settings" id="menu-settings" role="group" aria-labelledby="setup-heading">
-          <p class="setting">
-            <label for="pagesize" data-t="pageSizeLabel">Page size</label>
-            <select id="pagesize"></select>
-          </p>
-          <div class="custom-size" id="custom-size" hidden>
+          <div class="menu-settings" role="group" aria-labelledby="setup-heading">
+            <!-- The name the page calls the embosser by. The browser cannot read it from the
+                 printer, so it is typed once here. -->
             <p class="setting">
-              <label for="cols" data-t="colsLabel">Cells per line</label>
-              <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
+              <label for="embosser-name" data-t="nameLabel">Embosser name</label>
+              <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
             </p>
             <p class="setting">
-              <label for="rows" data-t="rowsLabel">Lines per page</label>
-              <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
+              <label for="pagesize" data-t="pageSizeLabel">Page size</label>
+              <select id="pagesize"></select>
             </p>
-          </div>
-          <p class="setting">
-            <label for="topmargin" data-t="topMarginLabel">Top margin (lines)</label>
-            <input type="number" id="topmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
-          </p>
-          <p class="setting">
-            <label for="leftmargin" data-t="leftMarginLabel">Left margin (cells)</label>
-            <input type="number" id="leftmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
-          </p>
-          <p class="setting check">
-            <input type="checkbox" id="pagenums" checked>
-            <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
-          </p>
-          <p class="setting check">
-            <input type="checkbox" id="blankbetween">
-            <label for="blankbetween" data-t="blankBetweenLabel">Blank line between paragraphs</label>
-          </p>
-          <!-- The printer on the Wi-Fi, and the name the page calls it by. The browser cannot
-               read the name from the printer, so it is typed once here. Two labelled fields,
-               no explanation. -->
-          <p class="setting">
-            <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
-            <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
-          </p>
-          <p class="setting">
-            <label for="embosser-name" data-t="nameLabel">Embosser name</label>
-            <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
-          </p>
+            <div class="custom-size" id="custom-size" hidden>
+              <p class="setting">
+                <label for="cols" data-t="colsLabel">Cells per line</label>
+                <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
+              </p>
+              <p class="setting">
+                <label for="rows" data-t="rowsLabel">Lines per page</label>
+                <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
+              </p>
+            </div>
+            <p class="setting">
+              <label for="topmargin" data-t="topMarginLabel">Top margin (lines)</label>
+              <input type="number" id="topmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
+            </p>
+            <p class="setting">
+              <label for="leftmargin" data-t="leftMarginLabel">Left margin (cells)</label>
+              <input type="number" id="leftmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
+            </p>
+            <p class="setting check">
+              <input type="checkbox" id="pagenums" checked>
+              <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
+            </p>
+            <p class="setting check">
+              <input type="checkbox" id="blankbetween">
+              <label for="blankbetween" data-t="blankBetweenLabel">Blank line between paragraphs</label>
+            </p>
           </div>
         </div>
       </div>
@@ -190,6 +190,38 @@
     <p class="summary" id="summary"></p>
     <p class="build-note" id="build-note" hidden></p>
     <p class="result-warn" id="result-warn" role="status" hidden></p>
+
+    <!-- The three things a result is for, beside the result itself so he never opens the menu
+         to act on one. Not on the page at all until there is a result: no dead buttons. -->
+    <div class="result-actions" id="result-actions" hidden>
+      <button type="button" class="btn primary" id="btn-print" data-t="printBtn" data-t-aria="printBtnAria">Print</button>
+      <button type="button" class="btn" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download the .brf file</button>
+      <button type="button" class="btn" id="btn-share" data-t="shareBtn" data-t-aria="shareBtnAria" hidden>Share the .brf file</button>
+    </div>
+            <div class="print-step" id="print-step" hidden>
+              <!-- Focusable only by script: when the copies field is not shown the step puts
+                   focus here, so the page count is read out and Escape has somewhere inside
+                   the step to stand. It is not in the Tab order. -->
+              <p class="print-info" id="print-info" tabindex="-1"></p>
+              <!-- Said before the press, not after: what the button is about to do, and the one
+                   question Safari may ask on the way. -->
+              <p class="help print-note" id="print-direct-note" data-t="printDirectNote" hidden></p>
+              <p class="setting copies-row" id="copies-row">
+                <label for="copies" data-t="copiesLabel">Copies</label>
+                <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric" aria-describedby="print-info">
+              </p>
+              <!-- One route, the one Settings configures: the label says which before it is
+                   pressed, and the other route is not on the step at all. -->
+              <button type="button" class="btn primary" id="btn-send" data-t="printBtn" data-t-aria="printBtn" disabled>Print</button>
+              <!-- The Wi-Fi route's fallback: the printer's own page prints the same sheet when
+                   the direct send does nothing on this firmware. Shown only on that route, and
+                   only when an address is saved, because that page is the address. -->
+              <!-- On a phone or tablet the local route cannot work at all: the tool is not
+                 there. The step says so and offers the way to Settings instead of a button
+                 that would fail. -->
+            <button type="button" class="btn" id="btn-to-settings" data-t="settingsBtn" hidden>Settings</button>
+            <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
+            </div>
 
     <div class="find-row">
       <p class="setting find">
