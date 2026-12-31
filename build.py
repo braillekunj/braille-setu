@@ -22,6 +22,10 @@ CONFIG = ROOT / "js" / "config.js"
 HEAD_START, HEAD_END = "<!-- build:head -->", "<!-- /build:head -->"
 BODY_START, BODY_END = "<!-- build:body -->", "<!-- /build:body -->"
 TODAY = datetime.date.today().isoformat()
+# Every build stamps a new version onto the js and css URLs. GitHub Pages serves those files
+# with a ten minute cache, so without a new URL a deploy can look absent long after it shipped;
+# with one, the browser has never seen the URL and asks for the file.
+STAMP = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
 
 # The home description doubles as the manifest description.
 HOME_DESC = ("Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, "
@@ -206,6 +210,14 @@ def replace_between(text, start, end, new, path):
     return pattern.sub(lambda m: new, text, count=1)
 
 
+def stamp_assets(text):
+    """Put the build's version on every js and css URL, in the head block and in the body."""
+    def one(m):
+        attr, path = m.group(1), m.group(2)
+        return '%s="%s?v=%s"' % (attr, path, STAMP)
+    return re.sub(r'(src|href)="((?:js/[A-Za-z0-9_.-]+\.js)|style\.css)(?:\?v=[^"]*)?"', one, text)
+
+
 def fill_static(text, name_en, tagline_en):
     """The name and the tagline are still written into the page itself, in English, so the text
     is there before any script runs and for a reader with no JavaScript. js/site.js and
@@ -225,6 +237,7 @@ def write_pages(name_en, name_hi, base, tagline_en):
         text = replace_between(text, HEAD_START, HEAD_END, head_for(page, name_en, name_hi, base), path)
         text = replace_between(text, BODY_START, BODY_END, body_for(page), path)
         text = fill_static(text, name_en, tagline_en)
+        text = stamp_assets(text)
         path.write_text(text, encoding="utf-8")
         written.append(page["file"])
     return written

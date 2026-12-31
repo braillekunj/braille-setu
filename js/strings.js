@@ -88,6 +88,7 @@ window.STRINGS = {
     toolWhat: "Unzip the folder, then open \"1 Set up Braille Setu Emboss.cmd\" once. It prints from the computer it runs on.",
     printOpensPage: "The embosser's page is open. Choose the file there.",
     printBlocked: "The browser blocked the embosser's page. Allow pop-ups for this site.",
+    printEdgePage: "This browser will not send the sheet straight to the embosser, so the sheet is opened on the embosser's page. Choose the file there.",
     printDirectNote: "Print sends the sheet straight to the embosser over Wi-Fi, without opening its page. Safari will warn that this is an insecure form. Choose Continue.",
     printSent: "Sent to {name}. The reply tab should say Queued 1 of 1 files; if it does not, the address is wrong.",
     printSentOtherTab: "Sent to {name}. The reply is in the other tab; you can close it.",

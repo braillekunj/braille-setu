@@ -1321,6 +1321,18 @@
      goes straight to the embosser, so the Safari warning and the way back to the printer's
      own page both belong on screen; on the local route the step is the tool's and neither is
      shown. The other route is never a second button on this step. */
+  /* Edge on an https page will not send a plain-http form post: it shows a warning with no way
+     forward for a reader who cannot see it, so nothing leaves the machine. There the embosser's
+     own page is the route: a top-level navigation to http://<address>/ is allowed, and the sheet
+     is chosen on that page. Chrome on the desktop still sends the form, so it keeps that route.
+     The choice follows the browser, not a setting. */
+  function edgeNeedsPageRoute() {
+    var ua = (navigator.userAgent || '');
+    if (!/Edg\//.test(ua)) return false;
+    if (location.protocol !== 'https:') return false;
+    return !!embosserAddress();
+  }
+
   function updatePrintRoute() {
     var local = localAvailable(), wifi = wifiAvailable();
     var primaryLocal = primaryIsLocal();
@@ -1328,6 +1340,15 @@
     var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
     if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
+    /* on Edge the direct send is not offered at all: the page route is the main button, and
+       the line above it says what is about to happen */
+    var pageOnly = edgeNeedsPageRoute() && !local;
+    if (pageOnly && $('btn-send')) $('btn-send').hidden = true;
+    if (pageOnly && $('print-direct-note')) {
+      $('print-direct-note').hidden = false;
+      $('print-direct-note').textContent = S('printEdgePage');
+    }
+    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
