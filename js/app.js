@@ -773,12 +773,20 @@
     return parts.length ? parts.join(' + ') : en;
   }
 
+  /* The paper, in its own line and in his terms: the braille pages, and the sheets they take.
+     One side of a sheet carries one page here, so the two numbers are the same number, and
+     both are said rather than one being left to be worked out. */
+  function paperText(pages) {
+    var n = pages || 1;
+    if (n === 1) return S('paperOne');
+    return S('paperLine', { pages: n, sheets: n });
+  }
   function renderSummary() {
     if (!last || last.fromFile) return;
     var opts = settings();
-    var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
+    if ($('paper-line')) $('paper-line').textContent = paperText(last.brf.pageCount) + '.';
     $('summary').textContent = S('summary', {
-      chars: last.result.characters, cells: last.cells, pages: pagesText,
+      chars: last.result.characters, cells: last.cells,
       cols: opts.cols, rows: opts.rows, tables: languageLabel(last.result)
     });
   }
@@ -1693,6 +1701,7 @@
     findIndex = null; findHits = []; findAt = -1; findQuery = '';
     findStatus('');
     setActionsEnabled(true);
+    if ($('paper-line')) $('paper-line').textContent = paperText(pages) + '.';
     if ($('summary')) {
       $('summary').textContent = S('brfRead', {
         name: file.name, chars: recovered.length,
@@ -2105,7 +2114,7 @@
   function updatePrintInfo() {
     if (!last || !$('print-info')) return;
     var pages = last.brf.pageCount;
-    var text = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
+    var text = paperText(pages);
     /* the step says which embosser the sheet is going to, by name: it is the one thing the
        press depends on and the one thing a reader cannot see */
     if (!localAvailable() && !wifiAvailable()) text += '. ' + S('printNoRoute');
