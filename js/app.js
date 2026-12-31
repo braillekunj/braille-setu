@@ -588,6 +588,7 @@
      faster to put in place than the same cells made one by one. A page is at most a few
      thousand cells, so this is a frame's work even on a slow phone. */
   function renderPage(pi, cursorAt, announce) {
+    showLastPrint();
     var grid = $('cellgrid');
     if (!grid || !last) return;
     var pages = last.brf.pages;
@@ -1417,6 +1418,7 @@
       body: bytes,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
+      notePrint(S('lastPrintComputer'), true);
       return r.json();
     }).then(function (j) {
       if (timer) clearTimeout(timer);
@@ -1466,6 +1468,40 @@
     }
   }
 
+  /* ---------- what happened last time ---------- */
+  /* One line, kept until the next print, for the reader who is not in the room with the
+     embosser. It says "sent" for the moment the request left, and "replied" only when a reply
+     actually came back; nothing is called printed that has not answered. */
+  var LAST_KEY = 'bp.lastPrint';
+  var lastPrintTo = '';
+
+  function notePrint(to, replied) {
+    var n = (last && last.brf && last.brf.pageCount) ? last.brf.pageCount : 0;
+    var rec = { t: Date.now(), pages: n, sheets: n, to: to, replied: !!replied };
+    lastPrintTo = to;
+    try { localStorage.setItem(LAST_KEY, JSON.stringify(rec)); } catch (e) {}
+    showLastPrint(rec);
+  }
+
+  function showLastPrint(rec) {
+    var line = $('print-last');
+    if (!line) return;
+    if (!rec) {
+      try { rec = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { rec = null; }
+    }
+    if (!rec || !rec.t) { line.hidden = true; return; }
+    var d = new Date(rec.t);
+    var time;
+    try {
+      time = d.toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      time = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+    line.textContent = S(rec.replied ? 'lastPrintReplied' : 'lastPrintNoReply',
+      { time: time, pages: rec.pages, sheets: rec.sheets, to: rec.to });
+    line.hidden = false;
+  }
+
   function sendDirect(address) {
     var form = $('print-form'), input = $('print-file');
     if (!form || !input || !last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
@@ -1488,6 +1524,8 @@
     form.target = replyWin ? 'brailleSetuReply' : '_blank';
     form.action = 'http://' + address + PRINT_ENDPOINT;
     status(S('printing'), 'good');
+    /* sent, and only sent: whether anything came back is decided by watchReply below */
+    notePrint(address, false);
     try {
       form.submit();
     } catch (e) {
@@ -1530,6 +1568,7 @@
 
   function replyArrived(win) {
     status(S('printSent', { name: embosserLabel() }), 'good');
+    if (lastPrintTo) notePrint(lastPrintTo, true);
     /* a beat to read the reply, then the window goes and the page comes back */
     setTimeout(function () {
       var still = false;

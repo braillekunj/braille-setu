@@ -263,6 +263,10 @@
                  fail. -->
             <button type="button" class="btn" id="btn-to-settings" data-t="wifiBtn" hidden>Wi-Fi printing</button>
             <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
+              <!-- What happened last time, kept until the next print: for a reader who is not
+                   in the room with the embosser. Sent is only sent; replied only when a reply
+                   actually came back. -->
+              <p class="print-last" id="print-last" hidden></p>
               <!-- The answer to the problem in front of him: with no tool answering on this
                    computer, the way to get it. Hidden the moment the tool is there. -->
               <p class="print-tool" id="print-tool" hidden>

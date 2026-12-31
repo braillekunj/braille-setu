@@ -678,6 +678,10 @@ a{color:var(--accent)}
                  fail. -->
             <button type="button" class="btn" id="btn-to-settings" data-t="wifiBtn" hidden>Wi-Fi printing</button>
             <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
+              <!-- What happened last time, kept until the next print: for a reader who is not
+                   in the room with the embosser. Sent is only sent; replied only when a reply
+                   actually came back. -->
+              <p class="print-last" id="print-last" hidden></p>
               <!-- The answer to the problem in front of him: with no tool answering on this
                    computer, the way to get it. Hidden the moment the tool is there. -->
               <p class="print-tool" id="print-tool" hidden>
@@ -1093,6 +1097,10 @@ window.STRINGS = {
     printOnThisComputerBtn: "Print on this computer",
     addrLabel: "Embosser address (IP)",
     addrHelp: "Like 192.168.1.50",
+    lastPrintReplied: "Last sent {time} to {to}: {pages} pages, {sheets} sheets. The embosser replied.",
+    lastPrintNoReply: "Last sent {time} to {to}: {pages} pages, {sheets} sheets. No reply came back, so the address may be wrong.",
+    lastPrintComputer: "this computer",
+
     printToolFailed: "The tool could not print it. Open Braille Setu Emboss Settings and check the printer.",
     findLabel: "Find in the result",
     findBtn: "Find",
@@ -1276,6 +1284,10 @@ window.STRINGS = {
     printOnThisComputerBtn: "इस कंप्यूटर पर छापिए",
     addrLabel: "एम्बॉसर का पता (IP)",
     addrHelp: "जैसे 192.168.1.50",
+    lastPrintReplied: "पिछली बार {time} पर {to} को भेजा: {pages} पेज, {sheets} शीट। एम्बॉसर ने जवाब दिया।",
+    lastPrintNoReply: "पिछली बार {time} पर {to} को भेजा: {pages} पेज, {sheets} शीट। कोई जवाब नहीं आया, पता ग़लत हो सकता है।",
+    lastPrintComputer: "यह कंप्यूटर",
+
     printToolFailed: "टूल छाप नहीं पाया। ब्रेल सेतु एम्बॉस सेटिंग्स खोलकर प्रिंटर जाँचिए।",
     findLabel: "नतीजे में खोजिए",
     findBtn: "खोजिए",
@@ -3879,6 +3891,7 @@ window.STRINGS = {
      faster to put in place than the same cells made one by one. A page is at most a few
      thousand cells, so this is a frame's work even on a slow phone. */
   function renderPage(pi, cursorAt, announce) {
+    showLastPrint();
     var grid = $('cellgrid');
     if (!grid || !last) return;
     var pages = last.brf.pages;
@@ -4708,6 +4721,7 @@ window.STRINGS = {
       body: bytes,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
+      notePrint(S('lastPrintComputer'), true);
       return r.json();
     }).then(function (j) {
       if (timer) clearTimeout(timer);
@@ -4757,6 +4771,40 @@ window.STRINGS = {
     }
   }
 
+  /* ---------- what happened last time ---------- */
+  /* One line, kept until the next print, for the reader who is not in the room with the
+     embosser. It says "sent" for the moment the request left, and "replied" only when a reply
+     actually came back; nothing is called printed that has not answered. */
+  var LAST_KEY = 'bp.lastPrint';
+  var lastPrintTo = '';
+
+  function notePrint(to, replied) {
+    var n = (last && last.brf && last.brf.pageCount) ? last.brf.pageCount : 0;
+    var rec = { t: Date.now(), pages: n, sheets: n, to: to, replied: !!replied };
+    lastPrintTo = to;
+    try { localStorage.setItem(LAST_KEY, JSON.stringify(rec)); } catch (e) {}
+    showLastPrint(rec);
+  }
+
+  function showLastPrint(rec) {
+    var line = $('print-last');
+    if (!line) return;
+    if (!rec) {
+      try { rec = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { rec = null; }
+    }
+    if (!rec || !rec.t) { line.hidden = true; return; }
+    var d = new Date(rec.t);
+    var time;
+    try {
+      time = d.toLocaleTimeString(lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      time = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+    line.textContent = S(rec.replied ? 'lastPrintReplied' : 'lastPrintNoReply',
+      { time: time, pages: rec.pages, sheets: rec.sheets, to: rec.to });
+    line.hidden = false;
+  }
+
   function sendDirect(address) {
     var form = $('print-form'), input = $('print-file');
     if (!form || !input || !last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
@@ -4779,6 +4827,8 @@ window.STRINGS = {
     form.target = replyWin ? 'brailleSetuReply' : '_blank';
     form.action = 'http://' + address + PRINT_ENDPOINT;
     status(S('printing'), 'good');
+    /* sent, and only sent: whether anything came back is decided by watchReply below */
+    notePrint(address, false);
     try {
       form.submit();
     } catch (e) {
@@ -4821,6 +4871,7 @@ window.STRINGS = {
 
   function replyArrived(win) {
     status(S('printSent', { name: embosserLabel() }), 'good');
+    if (lastPrintTo) notePrint(lastPrintTo, true);
     /* a beat to read the reply, then the window goes and the page comes back */
     setTimeout(function () {
       var still = false;

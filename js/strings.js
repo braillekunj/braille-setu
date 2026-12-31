@@ -113,6 +113,10 @@ window.STRINGS = {
     printOnThisComputerBtn: "Print on this computer",
     addrLabel: "Embosser address (IP)",
     addrHelp: "Like 192.168.1.50",
+    lastPrintReplied: "Last sent {time} to {to}: {pages} pages, {sheets} sheets. The embosser replied.",
+    lastPrintNoReply: "Last sent {time} to {to}: {pages} pages, {sheets} sheets. No reply came back, so the address may be wrong.",
+    lastPrintComputer: "this computer",
+
     printToolFailed: "The tool could not print it. Open Braille Setu Emboss Settings and check the printer.",
     findLabel: "Find in the result",
     findBtn: "Find",
@@ -296,6 +300,10 @@ window.STRINGS = {
     printOnThisComputerBtn: "इस कंप्यूटर पर छापिए",
     addrLabel: "एम्बॉसर का पता (IP)",
     addrHelp: "जैसे 192.168.1.50",
+    lastPrintReplied: "पिछली बार {time} पर {to} को भेजा: {pages} पेज, {sheets} शीट। एम्बॉसर ने जवाब दिया।",
+    lastPrintNoReply: "पिछली बार {time} पर {to} को भेजा: {pages} पेज, {sheets} शीट। कोई जवाब नहीं आया, पता ग़लत हो सकता है।",
+    lastPrintComputer: "यह कंप्यूटर",
+
     printToolFailed: "टूल छाप नहीं पाया। ब्रेल सेतु एम्बॉस सेटिंग्स खोलकर प्रिंटर जाँचिए।",
     findLabel: "नतीजे में खोजिए",
     findBtn: "खोजिए",
