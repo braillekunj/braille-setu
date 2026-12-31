@@ -1606,7 +1606,37 @@
     line.hidden = false;
   }
 
+  /* The sheet goes out as a multipart POST the browser does not need to read: multipart is a
+     CORS-safelisted body, so a no-cors request is sent and the reply is simply not read. This is
+     the same kind of request the Check button makes, and where that check answers this one
+     leaves too. If the browser refuses it, the form post is tried; if that cannot work either,
+     the step has already offered the one file. */
   function sendDirect(address) {
+    if (!last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
+    var name = brfName(last.brf.cols, last.brf.rows);
+    status(S('printing'), 'good');
+    /* over Wi-Fi the browser cannot read the embosser's answer: a wrong address and a right
+       one look the same from here, so the line says only what is certain */
+    notePrint(address, 'unseen');
+    var fellBack = false;
+    var fallBack = function () {
+      if (fellBack) return;
+      fellBack = true;
+      postWithForm(address);
+    };
+    try {
+      var box = new FormData();
+      box.append('file0', new File([String(last.brf.text || '')], name, { type: 'text/plain' }));
+      box.append('additionalParameters0', '');
+      fetch('http://' + address + PRINT_ENDPOINT, { method: 'POST', mode: 'no-cors', body: box })
+        .then(function () { status(S('printSent', { name: embosserLabel() }), 'good'); })
+        .catch(fallBack);
+    } catch (e) {
+      fallBack();
+    }
+  }
+
+  function postWithForm(address) {
     var form = $('print-form'), input = $('print-file');
     if (!form || !input || !last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
