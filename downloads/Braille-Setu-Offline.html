@@ -26,427 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<style>
-:root{
-  --ink:#1b1a26; --ink-soft:#4a4757; --paper:#fdfbf6; --surface:#ffffff; --surface-2:#f2eee6;
-  --line:#ddd5c7; --line-strong:#c9bfae; --accent:#3a2bbd; --accent-strong:#2a1e96; --accent-soft:#ece9fb;
-  --good:#1f6b3a; --bad:#9b1c1c; --dot:#3a2bbd;
-  --radius:16px;
-}
-*{box-sizing:border-box}
-[hidden]{display:none !important}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0; background:var(--paper); color:var(--ink);
-  font-family:"Noto Sans Devanagari","Nirmala UI","Mangal",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  font-size:1.0625rem; line-height:1.6;
-}
-.skip{position:absolute; left:-9999px; top:0; background:var(--accent); color:#fff; padding:10px 16px; z-index:20}
-.skip:focus{left:8px; top:8px}
-.top{padding:20px 16px 8px; max-width:64rem; margin:0 auto}
-.brand{margin:0; font-size:1.12rem; font-weight:800; letter-spacing:-.01em; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
-.brand .mark{color:var(--accent); flex:0 0 auto}
-.tagline{margin:4px 0 0; color:var(--ink-soft); font-size:.98rem}
-main{max-width:64rem; margin:0 auto; padding:8px 16px 32px}
-main:focus{outline:none}
-.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:24px; margin:16px 0}
-/* one rhythm inside a card: every row is the same distance from the one above it */
-.card > * + *{margin-top:14px}
-.card > .file-heading:not(:first-child){margin-top:30px}
-@media (max-width:600px){ .card{padding:16px} }
-h1,h2,h3{line-height:1.25; margin:0 0 8px}
-.file-heading{font-size:1.05rem; margin:0}
-h1{font-size:1.3rem} h2{font-size:1.15rem} h3{font-size:1rem; margin-top:18px}
-.field{display:block}
-.label{display:block; font-weight:700; margin-bottom:6px}
-textarea,input[type="number"]{
-  width:100%; font:inherit; color:var(--ink); background:var(--surface);
-  border:2px solid var(--line-strong); border-radius:12px; padding:12px;
-}
-textarea{min-height:11rem; resize:vertical; line-height:1.55}
-textarea:focus,input:focus,button:focus,pre:focus,label:focus{
-  outline:3px solid var(--accent); outline-offset:2px;
-}
-.help{margin:0; color:var(--ink-soft); font-size:.92rem}
-.help.inline{margin:6px 0 0}
-.files{margin-top:18px}
-.file-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
-/* the chosen file's name: ordinary text beside the button, never part of the button's name */
-.file-name{margin:0; color:var(--ink-soft); font-size:.98rem; word-break:break-word}
-.btn{
-  display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  font:inherit; font-weight:700; color:var(--ink); background:var(--surface-2);
-  border:2px solid var(--line-strong); border-radius:12px; padding:12px 18px; min-height:48px;
-  cursor:pointer; text-align:center;
-}
-.btn:hover{background:#e9e3d6}
-.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
-.btn.primary:hover{background:var(--accent-strong)}
-.btn.file{cursor:pointer}
-.btn[disabled]{opacity:.55; cursor:not-allowed}
-/* The visible button is a <label>; the focusable element is the 1px file input after it, so
-   without this the file choosers are the only controls with no focus ring on screen. */
-.file-row .btn.file:has(+ input:focus){outline:3px solid var(--accent); outline-offset:2px}
-.btn.file.bad{outline:3px solid var(--bad); outline-offset:2px}
-/* The error ring wins over the focus ring: when the app moves focus to the failed control the
-   label must still read as an error. Focus is shown as a thicker red halo instead. */
-.btn.file.bad, .btn.file.bad:has(+ input:focus), .file-row .btn.file.bad:has(+ input:focus){
-  outline:3px solid var(--bad); outline-offset:2px;
-}
-.btn.file.bad:has(+ input:focus){box-shadow:0 0 0 6px rgba(155,28,28,.22)}
-.visually-hidden{
-  position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
-  clip:rect(0 0 0 0); white-space:nowrap; border:0;
-}
-.settings{border:0; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:14px 22px}
-.setting{margin:0; display:flex; flex-direction:column; gap:8px; min-width:9rem}
-.setting input[type="number"]{width:8rem}
-.setting select{width:100%; max-width:22rem; font:inherit; padding:12px; border-radius:12px;
-  border:2px solid var(--line-strong); background:var(--surface); color:var(--ink)}
-.setting select:focus-visible{outline:3px solid #3a2bbd; outline-offset:2px}
-.setting input[type="text"]{width:100%; max-width:22rem; font:inherit; padding:12px; border-radius:12px;
-  border:2px solid var(--line-strong); background:var(--surface); color:var(--ink)}
-.setting input[type="text"]:focus-visible{outline:3px solid #3a2bbd; outline-offset:2px}
-.setting:has(input[type="text"]){min-width:min(100%,22rem)}
-.setting:has(select){min-width:min(100%,22rem)}
-.setting.check{flex-direction:row; align-items:center; gap:10px}
-.setting.input-lang{margin-top:14px; min-width:min(100%,20rem)}
-.custom-size{display:flex; flex-wrap:wrap; gap:14px 22px}
-.custom-size[hidden]{display:none}
-.setting.input-lang label,#grade-row label{font-weight:700}
-.setting.check input{width:1.5rem; height:1.5rem}
-.actions{display:flex; flex-wrap:wrap; gap:12px; margin:14px 0 4px}
-.file-heading{margin:18px 0 8px}
-.status{margin:8px 0 0; min-height:1.4em; color:var(--ink-soft)}
-.status.big{font-weight:600}
-.status.good{color:var(--good)}
-.status.bad{color:var(--bad)}
-.result{margin-top:20px}
-.find-row{display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:4px 0 0}
-.find-row .setting{flex:0 1 24rem; min-width:min(100%,18rem)}
-.find-row .setting input[type="search"]{width:100%; max-width:26rem; font:inherit; padding:12px; border-radius:12px;
-  border:2px solid var(--line-strong); background:var(--surface); color:var(--ink)}
-.find-row .setting input[type="search"]:focus-visible{outline:3px solid #3a2bbd; outline-offset:2px}
-.summary{font-weight:700; margin:0 0 12px}
-.result-warn{margin:0 0 12px; color:var(--bad); font-weight:600}
-.build-note{margin:0 0 12px; color:var(--ink-soft, #555); font-weight:600}
-.top-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; position:relative}
-.more-wrap{position:static}
-.more-menu{
-  position:absolute; right:0; top:calc(100% + 8px); z-index:30;
-  display:flex; flex-direction:column; gap:8px; padding:10px;
-  min-width:min(340px, calc(100vw - 40px));
-  max-width:min(520px, calc(100vw - 40px));
-  max-height:min(80vh, 640px); overflow-y:auto;
-  background:var(--surface); border:1px solid var(--line-strong); border-radius:14px;
-  box-shadow:0 12px 28px rgba(0,0,0,.16);
-}
-.more-menu[hidden]{display:none}
-/* On a phone the menu is anchored to the screen, not to the button's box: the actions row is
-   only as wide as its buttons there, so right:0 would push the panel off the left edge. */
-@media (max-width:600px){
-  .more-menu{position:fixed; top:auto; left:12px; right:12px; width:auto; min-width:0;
-    max-width:calc(100vw - 24px); max-height:calc(100vh - 96px)}
-  .setup-panel{position:fixed; top:auto; left:12px; right:12px; width:auto;
-    max-width:calc(100vw - 24px); max-height:calc(100vh - 96px)}
-  .setup-panel .setting,.setup-panel .setting:has(select){min-width:0}
-}
-.more-menu .btn{width:100%; text-align:center}
-/* A panel takes the menu's place, so it is drawn as the menu is drawn: a card under the Menu
-   button, not a strip in the page flow. */
-.setup-panel{
-  position:absolute; right:0; top:calc(100% + 8px); z-index:30;
-  display:flex; flex-direction:column; gap:10px; padding:12px;
-  width:min(440px, calc(100vw - 40px));
-  max-height:min(80vh, 640px); overflow-y:auto;
-  background:var(--surface); border:1px solid var(--line-strong); border-radius:14px;
-  box-shadow:0 12px 28px rgba(0,0,0,.16);
-}
-.setup-panel[hidden]{display:none}
-.setup-panel .setting{min-width:0}
-.setup-panel .setting select,.setup-panel .setting input[type="text"]{max-width:100%}
-/* The route labels are full sentences about devices: the panel is allowed to be wide enough
-   to keep each of them on one line. */
-.setup-panel .setting:has(input[type="text"]){min-width:min(100%,24rem)}
-/* The embosser address is its own item in the menu, below the setup panel. */
-/* The menu carries one short line about the embosser, never the address itself: the address
-   and the name are settings, and they live in Embosser setup with the rest. */
-/* The menu is one list: a heading over the settings, then the embosser line, then the
-   actions. Nothing inside it opens anything else. */
-.menu-head{margin:10px 2px 6px; font-size:.95rem; font-weight:700; color:var(--ink-soft)}
-.menu-settings{padding:0 2px 10px; border-bottom:1px solid var(--line)}
-.menu-addr-line{margin:0; padding:10px 2px; border-bottom:1px solid var(--line); font-weight:700}
-.print-step{display:flex; flex-direction:column; gap:8px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
-.print-step[hidden]{display:none}
-/* the step's own buttons are the width of their words on a wide screen, and the full width of
-   a phone, so the card never looks like a stack of bars */
-.print-step .btn{width:auto; align-self:flex-start; min-width:14rem}
-@media (max-width:600px){ .print-step .btn{width:100%; align-self:stretch} }
-
-/* The three things a result is for, beside the result itself, in the order they are read:
-   Print, download the .brf, share the .brf. Not on the page at all before there is a result. */
-.result-actions{display:flex; flex-wrap:wrap; gap:10px; margin:4px 0 14px}
-.result-actions[hidden]{display:none}
-.result-actions .btn{width:auto}
-
-/* The route choice: a fieldset, so the question and the group are announced before the two
-   answers, and the arrow keys move between them. */
-.print-info{margin:0; font-weight:700}
-/* The page count line is where focus goes when the copies field is not shown (an embosser
-   address is saved), so it needs a ring that says "you are here" — the same ring the other
-   controls use, not the browser's thin text-field box. */
-/* the page count is text that takes focus so it is announced; it is not a field, so it gets no
-   field-like ring. A soft marker says where focus is without looking typable. */
-.print-info:focus, .print-info:focus-visible{outline:none; box-shadow:inset 3px 0 0 var(--accent); padding-left:8px; border-radius:2px}
-.print-note{margin-top:6px; padding-left:8px; border-left:3px solid var(--line); }
-.print-last{margin-top:10px; padding-left:8px; border-left:3px solid var(--line); }
-.cellgrid{
-  overflow-x:auto; overflow-y:hidden; max-width:100%; padding:10px; background:var(--surface-2);
-  border-radius:12px; border:1px solid var(--line);
-  /* "Fit a line on screen" rewrites these on the grid itself; the defaults are the full size */
-  --cell-w:40px; --dots-w:16px; --dots-h:24px; --dot:7px; --num-size:.72rem;
-}
-/* the line fits but the dot numbers would be too small to read, so they are left out */
-.cellgrid:focus{outline:3px solid var(--accent); outline-offset:2px}
-.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
-  clip:rect(0 0 0 0); white-space:nowrap; border:0}
-.dots{
-  position:relative; width:var(--dots-w); height:var(--dots-h); display:grid;
-  grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,1fr); gap:2px;
-}
-.dot{width:var(--dot); height:var(--dot); border-radius:50%; border:1px solid var(--line-strong); background:transparent}
-.dot.on{background:var(--dot); border-color:var(--dot)}
-.outtext{
-  white-space:pre-wrap; word-break:break-word; background:var(--surface-2);
-  border:1px solid var(--line); border-radius:12px; padding:12px; margin:0;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.92rem; line-height:1.5;
-  max-height:32rem; overflow:auto;
-}
-.limits{margin:0; padding-left:1.2rem}
-.limits li{margin:6px 0}
-.foot{max-width:64rem; margin:0 auto; padding:20px 16px 40px; color:var(--ink-soft); font-size:.95rem}
-.foot p{margin:4px 0}
-.small{font-size:.88rem}
-.hi{font-weight:700}
-
-@media (min-width:900px){
-  .card{padding:24px}
-  h1{font-size:1.5rem}
-}
-@media (max-width:420px){
-  body{font-size:1rem}
-  .btn{width:100%}
-  .file-row{flex-direction:column}
-}
-@media (prefers-reduced-motion:no-preference){
-  .btn{transition:background .15s ease}
-}
-
-/* header row and the output language switch */
-.top-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
-.langs{display:flex; gap:6px; background:var(--surface-2); padding:4px; border-radius:999px}
-.chip{font:inherit; font-weight:700; border:2px solid transparent; background:transparent; color:var(--ink);
-  padding:8px 16px; min-height:44px; border-radius:999px; cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--surface); border-color:var(--line-strong)}
-.chip:focus{outline:3px solid var(--accent); outline-offset:2px}
-
-/* the cell grid: one focusable element per cell */
-/* A long document puts thousands of cells in the grid. A page that is scrolled out of view
-   is not laid out, so opening a five-page result costs one page of work, not five, and the
-   cells stay in the accessibility tree. */
-.cellpage{margin-bottom:14px; content-visibility:auto; contain-intrinsic-size:auto 620px}
-.cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
-.cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
-.cell{position:relative; display:flex; flex-direction:column; align-items:center;
-  width:var(--cell-w); flex:0 0 auto; border-radius:6px; padding:2px 1px}
-.cell .vis{display:flex; flex-direction:column; align-items:center}
-.cell .num{font-size:var(--num-size); color:var(--ink-soft); line-height:1.15; margin-top:2px;
-  white-space:nowrap; font-variant-numeric:tabular-nums}
-.cell.cursor{outline:3px solid var(--accent); outline-offset:1px; background:var(--accent-soft)}
-.cell.blank{opacity:.55}
-@media (max-width:420px){
-  .cellrow{gap:1px}
-}
-
-/* ---------- the front of the page ---------- */
-.hero{
-  background:linear-gradient(180deg,var(--accent-soft) 0%,var(--surface) 78%);
-  border:1px solid var(--line); border-radius:var(--radius);
-  padding:26px 20px 22px; margin:16px 0 4px;
-}
-.wordmark{display:flex; align-items:center; gap:10px; margin:0 0 14px; flex-wrap:wrap}
-.wordmark .mark{color:var(--accent); flex:0 0 auto}
-.wordmark-text{font-size:1.28rem; font-weight:800; letter-spacing:-.01em; color:var(--accent-strong)}
-.hero h1{font-size:1.85rem; line-height:1.22; margin:0 0 10px; letter-spacing:-.02em}
-.btn.big{font-size:1.05rem; padding:14px 20px; border-radius:14px; font-weight:700}
-@media (max-width:520px){
-  .hero{padding:22px 16px 18px}
-  .hero h1{font-size:1.5rem}
-  .btn.big{width:100%}
-}
-
-/* the way back to the box, for a phone */
-.backlink{margin:20px 0 4px; font-size:1rem}
-.backlink a{color:var(--accent); font-weight:700; text-decoration:underline; text-underline-offset:3px;
-  display:inline-block; padding:6px 2px}
-.backlink a:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}
-
-/* the Unicode braille block is opt-in: one <pre> holding a whole file is a wall in the
-   reading order, so it stays collapsed until someone asks for it */
-.outtext-box{margin:18px 0 0; border-top:1px solid var(--line); padding-top:12px}
-.outtext-box summary{cursor:pointer; font-weight:700; font-size:1rem; padding:6px 0; list-style-position:outside}
-.outtext-box summary:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}
-
-/* A 40-cell line is wider than any phone. It scrolls inside its own box; the page itself
-   never scrolls sideways at any width down to 320px. */
-html, body{max-width:100%}
-
-/* The paper line: the first thing a reader hears about a result. */
-.paper-line{margin:0; font-size:1.12rem; font-weight:800; color:var(--ink)}
-
-/* The footer: last in reading order, one row of real links, never in the way of the work. */
-.foot-links{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px 18px}
-.foot-links a{color:var(--accent); text-underline-offset:3px}
-.foot-links a:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:4px}
-@media (max-width:600px){ .foot-links{gap:6px 14px} }
-/* A plain page: one card of prose, the same type and colour as the app. */
-.page{max-width:44rem; margin:0 auto; padding:8px 16px 32px}
-.page h1{font-size:1.5rem; margin:0 0 12px}
-.page p{margin:0 0 14px; max-width:38rem}
-.page .back{margin:20px 0 0}
-
-/* The two plain pages line up with the app: the same wordmark, and the header, the card and the
-   footer all on the same column. */
-.top.narrow,.foot.narrow{max-width:44rem}
-.page.card{margin-top:16px}
-.brand-link{display:inline-flex; align-items:center; gap:8px; color:var(--ink); text-decoration:none}
-.brand-link:hover .wordmark-text{text-decoration:underline; text-underline-offset:3px}
-.brand-link:focus-visible{outline:3px solid var(--accent); outline-offset:4px; border-radius:8px}
-
-/* =========================================================================
-   Design pass. One type scale, one palette, one accent with one job (things
-   you can act on: links, the primary button, focus, the current page), one
-   measure. Appended last so it settles every page in one place.
-   ========================================================================= */
-:root{
-  --paper:#fbf8f1; --surface:#ffffff; --surface-2:#f4efe4;
-  --ink:#191821; --ink-soft:#4b4757; --line:#e4ddcd; --line-strong:#cdc3b0;
-  --accent:#3a2bbd; --accent-strong:#2a1e96; --accent-soft:#ece9fb;
-  --shell:56rem; --prose:40rem; --measure:34rem;
-  --radius:18px; --radius-sm:12px;
-  --shadow:0 1px 2px rgba(25,24,33,.05), 0 10px 28px -20px rgba(25,24,33,.3);
-}
-body{background:var(--paper); color:var(--ink); font-size:1.0625rem; line-height:1.65}
-
-/* --- type scale --- */
-h1,h2,h3{line-height:1.22; letter-spacing:-.02em; margin:0 0 .5em}
-h1{font-size:clamp(1.6rem,1.3rem + 1.1vw,2.15rem); font-weight:800}
-h2{font-size:clamp(1.12rem,1.02rem + .4vw,1.3rem); font-weight:700; letter-spacing:-.012em; margin:1.6em 0 .5em}
-h3{font-size:1.05rem; font-weight:700; margin:1.4em 0 .4em}
-p{margin:0 0 .9em}
-.small,small{font-size:.88rem}
-
-/* --- the navigation strip: same shape on every page, first in the reading order --- */
-.site-nav{max-width:none; margin:0; padding:0; background:var(--surface-2); border-bottom:1px solid var(--line)}
-.site-nav ul{max-width:var(--shell); margin:0 auto; padding:0 16px; list-style:none; display:flex; flex-wrap:wrap; gap:0 4px}
-.site-nav a{display:inline-block; padding:12px 10px; min-height:24px; font-size:.95rem; font-weight:600;
-  color:var(--ink-soft); text-decoration:none; border-bottom:3px solid transparent}
-.site-nav a:hover{color:var(--accent); text-decoration:underline; text-underline-offset:4px}
-.site-nav a[aria-current="page"]{color:var(--ink); font-weight:700; border-bottom-color:var(--accent)}
-.site-nav a:focus-visible{outline:3px solid var(--accent); outline-offset:-2px; border-radius:6px}
-
-/* --- the header: brand, one line of what it does, the language --- */
-.top{max-width:none; margin:0; padding:0; background:var(--surface); border-bottom:1px solid var(--line)}
-.top-row{max-width:var(--shell); margin:0 auto; padding:18px 16px 16px; display:flex; align-items:center;
-  justify-content:space-between; gap:14px; flex-wrap:wrap}
-.brand-block{min-width:0}
-.brand{margin:0; display:flex; align-items:center; gap:10px}
-.brand .mark{color:var(--accent); flex:0 0 auto}
-.wordmark-text{font-size:1.32rem; font-weight:800; letter-spacing:-.022em; color:var(--ink)}
-.tagline{margin:6px 0 0; color:var(--ink-soft); font-size:.98rem; max-width:32rem}
-.brand-link{display:inline-flex; align-items:center; gap:10px; color:inherit; text-decoration:none}
-.brand-link:hover .wordmark-text{text-decoration:underline; text-underline-offset:4px}
-.brand-link:focus-visible{outline:3px solid var(--accent); outline-offset:4px; border-radius:10px}
-.top-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; position:relative}
-.langs{display:flex; gap:4px; background:var(--surface-2); padding:4px; border-radius:999px}
-.chip{font:inherit; font-size:.95rem; font-weight:700; border:2px solid transparent; background:transparent;
-  color:var(--ink-soft); padding:8px 14px; min-height:40px; border-radius:999px; cursor:pointer}
-.chip:hover{color:var(--ink)}
-.chip[aria-pressed="true"]{background:var(--surface); border-color:var(--line-strong); color:var(--ink)}
-.chip:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
-
-/* --- the page column --- */
-main{max-width:var(--shell); margin:0 auto; padding:22px 16px 40px}
-.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:26px;
-  box-shadow:var(--shadow); margin:0 0 20px}
-@media (max-width:600px){ main{padding:16px 12px 32px} .card{padding:18px} }
-.page-title{font-size:clamp(1.45rem,1.15rem + 1vw,1.9rem); margin:0 0 .35em}
-.card .help{max-width:38rem}
-.label{display:block; font-weight:700; margin:18px 0 8px}
-textarea{min-height:12rem; border-radius:var(--radius-sm); font-size:1rem}
-.btn{border-radius:var(--radius-sm); background:var(--surface); border:2px solid var(--line-strong); font-weight:700}
-.btn:hover{background:var(--surface-2)}
-.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
-.btn.primary:hover{background:var(--accent-strong); border-color:var(--accent-strong)}
-a{color:var(--accent)}
-
-/* --- the prose pages: About, Privacy, Terms --- */
-.page{max-width:var(--prose); margin:0 auto; padding:0 16px 40px}
-.page.card{padding:34px; margin-top:22px}
-.page h1{margin-top:0}
-.page p,.page li{color:var(--ink-soft)}
-.page .lede{font-size:1.15rem; color:var(--ink); margin-bottom:1.1em}
-.page h2 + p{margin-top:0}
-.page a{color:var(--accent); text-underline-offset:2px}
-.page a.btn{color:#fff}
-@media (max-width:600px){ .page.card{padding:20px; margin-top:14px} }
-
-/* --- the footer --- */
-.foot{max-width:var(--shell); margin:0 auto; padding:22px 16px 48px; border-top:1px solid var(--line);
-  color:var(--ink-soft); font-size:.92rem}
-.foot p{margin:0 0 6px}
-.foot-links{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px}
-.foot-links a{color:var(--accent); text-underline-offset:3px}
-
-/* --- the tool: one item in the menu, one line in the print step when it is missing --- */
-.menu-tool{display:flex; flex-direction:column; gap:6px; padding-top:10px; border-top:1px solid var(--line)}
-.menu-tool-what{margin:0; font-size:.9rem; color:var(--ink-soft)}
-.print-tool{margin:8px 0 0; padding-top:10px; border-top:1px dashed var(--line); font-size:.95rem; color:var(--ink-soft)}
-.print-tool a{display:inline-block; min-height:24px; font-weight:700; color:var(--accent); text-underline-offset:3px}
-.print-tool a:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:4px}
-.print-tool-what{display:block; margin-top:2px; font-size:.92rem}
-.file-note{margin-top:6px; font-size:.9rem}
-
-/* The last two focus rings that were still the browser's thin default: a link inside the prose
-   pages, the skip link, and the credit line. Everything a keyboard reaches now shows the same
-   3px accent ring. */
-.page a:focus-visible, .foot a:focus-visible, .skip:focus-visible{
-  outline:3px solid var(--accent); outline-offset:3px; border-radius:4px;
-}
-
-/* The language group is a list now, so it is announced as a list and a reader moving by line
-   lands on one language at a time; the styling follows the new shape. */
-.langs ul{list-style:none; margin:0; padding:0; display:flex; gap:4px}
-.langs li{display:flex}
-.foot-nav{margin:0}
-
-/* The top strip: Home and the language, and nothing else. It is the band the reader meets
-   first, so it stays a list inside a named navigation; the rest of the routes are in the
-   footer on every page. */
-.topbar{
-  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
-  background:var(--surface-2); border-bottom:1px solid var(--line);
-  padding:0 max(16px, calc((100% - var(--shell)) / 2 + 16px));
-}
-.topbar .site-nav{background:none; border:0; margin:0; padding:0}
-.topbar .site-nav ul{margin:0; padding:0; max-width:none}
-.topbar .langs{background:var(--surface); padding:3px; margin:6px 0}
-@media (max-width:600px){
-  .topbar{padding:0 12px}
-  .topbar .langs{margin:6px 0}
-}
-
-</style>
+<link rel="stylesheet" href="style.css?v=20261231095946">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -1080,6 +660,7 @@ window.STRINGS = {
     toolWhat: "Unzip the folder, then open \"1 Set up Braille Setu Emboss.cmd\" once. It prints from the computer it runs on.",
     printOpensPage: "The embosser's page is open. Choose the file there.",
     printBlocked: "The browser blocked the embosser's page. Allow pop-ups for this site.",
+    printEdgePage: "This browser will not send the sheet straight to the embosser, so the sheet is opened on the embosser's page. Choose the file there.",
     printDirectNote: "Print sends the sheet straight to the embosser over Wi-Fi, without opening its page. Safari will warn that this is an insecure form. Choose Continue.",
     printSent: "Sent to {name}. The reply tab should say Queued 1 of 1 files; if it does not, the address is wrong.",
     printSentOtherTab: "Sent to {name}. The reply is in the other tab; you can close it.",
@@ -4648,6 +4229,18 @@ window.STRINGS = {
      goes straight to the embosser, so the Safari warning and the way back to the printer's
      own page both belong on screen; on the local route the step is the tool's and neither is
      shown. The other route is never a second button on this step. */
+  /* Edge on an https page will not send a plain-http form post: it shows a warning with no way
+     forward for a reader who cannot see it, so nothing leaves the machine. There the embosser's
+     own page is the route: a top-level navigation to http://<address>/ is allowed, and the sheet
+     is chosen on that page. Chrome on the desktop still sends the form, so it keeps that route.
+     The choice follows the browser, not a setting. */
+  function edgeNeedsPageRoute() {
+    var ua = (navigator.userAgent || '');
+    if (!/Edg\//.test(ua)) return false;
+    if (location.protocol !== 'https:') return false;
+    return !!embosserAddress();
+  }
+
   function updatePrintRoute() {
     var local = localAvailable(), wifi = wifiAvailable();
     var primaryLocal = primaryIsLocal();
@@ -4655,6 +4248,15 @@ window.STRINGS = {
     var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
     if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
+    /* on Edge the direct send is not offered at all: the page route is the main button, and
+       the line above it says what is about to happen */
+    var pageOnly = edgeNeedsPageRoute() && !local;
+    if (pageOnly && $('btn-send')) $('btn-send').hidden = true;
+    if (pageOnly && $('print-direct-note')) {
+      $('print-direct-note').hidden = false;
+      $('print-direct-note').textContent = S('printEdgePage');
+    }
+    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */

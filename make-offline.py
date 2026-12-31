@@ -107,7 +107,8 @@ def main():
 
     # every script inline, in the same order, with the shim first
     def inline(m):
-        name = m.group(1)
+        # the build stamps ?v= on every script URL; the file on disk has no query
+        name = m.group(1).split("?")[0]
         body = (ROOT / name).read_text(encoding="utf-8")
         return "<script>\n%s\n</script>" % body
     html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
