@@ -9,7 +9,7 @@
    every table it includes. That is the heavy part, and it is exactly the part that must not
    need the network. */
 
-var VERSION = 'v1-2027-01-01z';
+var VERSION = 'v2-2027-01-01a';
 var CACHE = 'braille-setu-' + VERSION;
 
 var ASSETS = [
@@ -95,7 +95,10 @@ self.addEventListener('fetch', function (event) {
   var own = /\.(?:html|js|css|webmanifest)$/i.test(url.pathname);
   if (request.mode === 'navigate' || own) {
     event.respondWith(
-      fetch(request).then(function (response) {
+      /* cache: 'reload' asks the network, not the browser's HTTP cache: without it a file the
+         browser cached ten minutes ago answers even here, which is the same stale build by
+         another door */
+      fetch(request, { cache: 'reload' }).then(function (response) {
         if (response && response.ok && response.type === 'basic') {
           var copy = response.clone();
           caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
