@@ -1336,7 +1336,9 @@
     var primaryLocal = primaryIsLocal();
     var both = localAvailable() && wifiAvailable();
     if (btn) {
-      btn.textContent = S('printBtn');
+      /* the step's own button says what it does, so it never shares a word with the Print that
+         opened the step */
+      btn.textContent = primaryLocal ? S('printOnThisComputerBtn') : S('printOverWifiBtn');
       btn.setAttribute('aria-label', primaryLocal ? S('printViaToolAria')
         : S('printOverWifiAria', { name: embosserLabel() }));
     }

@@ -94,7 +94,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .status.bad{color:var(--bad)}
 .result{margin-top:20px}
 .find-row{display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin:4px 0 0}
-.find-row .setting{min-width:min(100%,22rem); flex:1 1 16rem}
+.find-row .setting{flex:0 1 24rem; min-width:min(100%,18rem)}
 .find-row .setting input[type="search"]{width:100%; max-width:26rem; font:inherit; padding:12px; border-radius:12px;
   border:2px solid var(--line-strong); background:var(--surface); color:var(--ink)}
 .find-row .setting input[type="search"]:focus-visible{outline:3px solid #3a2bbd; outline-offset:2px}
@@ -166,7 +166,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 /* The page count line is where focus goes when the copies field is not shown (an embosser
    address is saved), so it needs a ring that says "you are here" — the same ring the other
    controls use, not the browser's thin text-field box. */
-.print-info:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:4px}
+/* the page count is text that takes focus so it is announced; it is not a field, so it gets no
+   field-like ring. A soft marker says where focus is without looking typable. */
+.print-info:focus, .print-info:focus-visible{outline:none; box-shadow:inset 3px 0 0 var(--accent); padding-left:8px; border-radius:2px}
+.print-note{margin-top:6px; padding-left:8px; border-left:3px solid var(--line); }
 .cellgrid{
   overflow-x:auto; overflow-y:hidden; max-width:100%; padding:10px; background:var(--surface-2);
   border-radius:12px; border:1px solid var(--line);
