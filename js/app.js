@@ -2057,6 +2057,9 @@
     m.menu.hidden = false;
     m.btn.setAttribute('aria-expanded', 'true');
     setPageInert(true);
+    /* what the panel says about the routes is read when it opens, not when the page loaded */
+    probeTool();
+    applyRoute();
     var first = moreFirst();
     if (first) first.focus();
   }
@@ -2079,10 +2082,9 @@
   /* The menu holds two items that each open a panel of their own. A panel takes the menu's
      place, keeps its own Back control, and Escape does the same thing. Nothing inside a
      panel opens anything else, and a hidden panel is out of the Tab order. */
-  var PANELS = [
-    { panel: 'settings-panel', btn: 'btn-settings', head: 'settings-heading' },
-    { panel: 'setup-panel', btn: 'btn-setup', head: 'setup-heading' }
-  ];
+  /* There is one panel now, and it is the menu itself: Settings opens it, and the address,
+     the name and the page settings are all inside it. Nothing opens anything else. */
+  var PANELS = [];
   function openPanel(cfg) {
     var menu = $('more-menu'), panel = $(cfg.panel), btn = $(cfg.btn);
     if (!menu || !panel) return;
@@ -2340,6 +2342,7 @@
           if ($(cfg.btn + '-back')) $(cfg.btn + '-back').addEventListener('click', function () { closePanel(cfg, true); });
         })(PANELS[pi]);
       }
+      if ($('btn-settings-back')) $('btn-settings-back').addEventListener('click', function () { closeMore(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
 
@@ -2350,7 +2353,6 @@
         ev.stopPropagation();
         closePrintStep();
         openMore();
-        openPanel(PANELS[0]);
       });
       if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { openPrinterPage(); });
       document.addEventListener('keydown', function (ev) {

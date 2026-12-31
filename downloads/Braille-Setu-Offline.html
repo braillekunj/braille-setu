@@ -484,27 +484,14 @@ a{color:var(--accent)}
         </ul>
       </nav>
       <div class="more-wrap" id="more-wrap">
-        <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
+        <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Settings</button>
+        <!-- Settings is one panel. The address, the name and the page it prints on are all
+             here, visible the moment it opens: nothing is one click deeper. Back or Escape
+             returns to the page, and nothing in here opens anything else. -->
         <div class="more-menu" id="more-menu" hidden>
-          <button type="button" class="btn" id="btn-settings" aria-expanded="false" aria-controls="settings-panel" data-t="wifiBtn">Wi-Fi printing</button>
-          <button type="button" class="btn" id="btn-setup" aria-expanded="false" aria-controls="setup-panel" data-t="setupBtn">Embosser setup</button>
-          <!-- The menu holds the two panels and this one line, and nothing else. The actions
-               on a result live beside the result, not here. The line says how the sheet gets
-               to the embosser, by name when it goes over Wi-Fi; never the address itself. -->
-          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Wi-Fi printing.</p>
-          <!-- The Windows tool, in one place: the menu. One line says what it is. -->
-          <div class="menu-tool" id="menu-tool">
-            <a class="btn" id="tool-download-menu" href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
-            <p class="menu-tool-what" data-t="toolWhat">Unzip the folder, then open "1 Set up Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</p>
-          </div>
-        </div>
-
-        <!-- Wi-Fi printing is its own panel: the address the sheet goes to, the name the page
-             calls the embosser, and the control that removes the address. Back or Escape
-             returns to the menu, and nothing inside it opens anything else. -->
-        <div class="setup-panel" id="settings-panel" hidden>
-          <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="wifiHead">Wi-Fi printing</h2>
+          <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="menuBtn">Settings</h2>
           <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
+
           <div class="menu-settings" role="group" aria-labelledby="settings-heading">
             <!-- The address field is always here, empty until there is one: a reader with no
                  address saved is exactly the reader who needs to type one. -->
@@ -524,14 +511,8 @@ a{color:var(--accent)}
               </p>
             </div>
           </div>
-        </div>
 
-        <!-- Embosser setup is its own panel: the page and margin settings, and nothing about
-             addresses or routes. Back or Escape returns to the menu, and nothing inside it
-             opens anything else. -->
-        <div class="setup-panel" id="setup-panel" hidden>
-          <h2 class="menu-head" id="setup-heading" tabindex="-1" data-t="setupHead">Embosser setup</h2>
-          <button type="button" class="btn" id="btn-setup-back" data-t="backBtn">Back</button>
+          <h3 class="menu-head" id="setup-heading" data-t="setupHead">Embosser setup</h3>
           <div class="menu-settings" role="group" aria-labelledby="setup-heading">
             <p class="setting">
               <label for="pagesize" data-t="pageSizeLabel">Page size</label>
@@ -564,10 +545,19 @@ a{color:var(--accent)}
               <label for="blankbetween" data-t="blankBetweenLabel">Blank line between paragraphs</label>
             </p>
           </div>
+
+          <!-- One line, and never the address itself: how the sheet gets to the embosser. -->
+          <p class="menu-addr-line" id="addr-line">No embosser address yet.</p>
+
+          <!-- The Windows tool, in one place. One line says what it is. -->
+          <div class="menu-tool" id="menu-tool">
+            <a class="btn" id="tool-download-menu" href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
+            <p class="menu-tool-what" data-t="toolWhat">Unzip the folder, then open "1 Set up Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</p>
+          </div>
         </div>
       </div>
+      </div>
     </div>
-  </div>
 
   <!-- The direct route. A page on https may not fetch or frame a plain-http address, but a
        real form submission is a navigation, not a subresource: no mixed-content rule stops
@@ -1069,7 +1059,7 @@ window.STRINGS = {
     addrReadyLine: "Ready to print over Wi-Fi to {name}.",
     addrReadyPlain: "Ready to print over Wi-Fi to the embosser.",
     addrReadyLocal: "Ready to print from the computer running the Emboss tool.",
-    addrNoRoute: "Nothing to print with yet: no embosser address, and the Emboss tool is not running. Set it in Wi-Fi printing.",
+    addrNoRoute: "Nothing to print with yet: no embosser address, and the Emboss tool is not running. Type the address above.",
     embosserWord: "the embosser",
     printGoingTo: "Printing over Wi-Fi to {name}.",
     printGoingTool: "Printing from the computer running the Emboss tool.",
@@ -1251,7 +1241,7 @@ window.STRINGS = {
     addrReadyLine: "वाई-फ़ाई से {name} पर छपने को तैयार।",
     addrReadyPlain: "वाई-फ़ाई से एम्बॉसर पर छपने को तैयार।",
     addrReadyLocal: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छपने को तैयार।",
-    addrNoRoute: "अभी छापने का कोई रास्ता नहीं: न एम्बॉसर का पता है, न इस कंप्यूटर पर एम्बॉस टूल चल रहा है। वाई-फ़ाई से प्रिंट में देखिए।",
+    addrNoRoute: "अभी छापने का कोई रास्ता नहीं: न एम्बॉसर का पता है, न इस कंप्यूटर पर एम्बॉस टूल चल रहा है। ऊपर पता लिखिए।",
     embosserWord: "एम्बॉसर",
     printGoingTo: "{name} पर वाई-फ़ाई से छप रही है।",
     printGoingTool: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छप रही है।",
@@ -5333,6 +5323,9 @@ window.STRINGS = {
     m.menu.hidden = false;
     m.btn.setAttribute('aria-expanded', 'true');
     setPageInert(true);
+    /* what the panel says about the routes is read when it opens, not when the page loaded */
+    probeTool();
+    applyRoute();
     var first = moreFirst();
     if (first) first.focus();
   }
@@ -5355,10 +5348,9 @@ window.STRINGS = {
   /* The menu holds two items that each open a panel of their own. A panel takes the menu's
      place, keeps its own Back control, and Escape does the same thing. Nothing inside a
      panel opens anything else, and a hidden panel is out of the Tab order. */
-  var PANELS = [
-    { panel: 'settings-panel', btn: 'btn-settings', head: 'settings-heading' },
-    { panel: 'setup-panel', btn: 'btn-setup', head: 'setup-heading' }
-  ];
+  /* There is one panel now, and it is the menu itself: Settings opens it, and the address,
+     the name and the page settings are all inside it. Nothing opens anything else. */
+  var PANELS = [];
   function openPanel(cfg) {
     var menu = $('more-menu'), panel = $(cfg.panel), btn = $(cfg.btn);
     if (!menu || !panel) return;
@@ -5616,6 +5608,7 @@ window.STRINGS = {
           if ($(cfg.btn + '-back')) $(cfg.btn + '-back').addEventListener('click', function () { closePanel(cfg, true); });
         })(PANELS[pi]);
       }
+      if ($('btn-settings-back')) $('btn-settings-back').addEventListener('click', function () { closeMore(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
 
@@ -5626,7 +5619,6 @@ window.STRINGS = {
         ev.stopPropagation();
         closePrintStep();
         openMore();
-        openPanel(PANELS[0]);
       });
       if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { openPrinterPage(); });
       document.addEventListener('keydown', function (ev) {
