@@ -264,7 +264,7 @@ window.STRINGS = {
 
 
     btnTranslate: "Translate",
-    btnClear: "साफ़ करें",
+    btnClear: "Clear",
 
     resultTitle: "नतीजा",
     menuBtn: "सेटिंग्स",
@@ -341,8 +341,8 @@ window.STRINGS = {
     lastPrintComputer: "यह कंप्यूटर",
 
     printToolFailed: "प्रिंटर प्रोग्राम छाप नहीं पाया। देख लें कि एम्बॉसर चालू और जुड़ा है, फिर दोबारा Print कीजिए।",
-    findLabel: "नतीजे में खोजिए",
-    findBtn: "खोजिए",
+    findLabel: "नतीजे में Find कीजिए",
+    findBtn: "Find",
     findMatch: "{total} में से {n} मिला। पृष्ठ {page}, पंक्ति {line}, सेल {cell}।",
     findNone: "{q} नहीं मिला।",
     modeLabel: "हर सेल कैसे बोले",
@@ -387,7 +387,7 @@ window.STRINGS = {
     emptyInput: "पहले टेक्स्ट डालिए, फिर Translate दबाइए।",
     nothing: "इस टेक्स्ट में ऐसा कुछ नहीं मिला जिसका ब्रेल बन सके।",
     downloading: "{name} डाउनलोड हो रही है ({pages})।",
-    cleared: "साफ़ हो गया।",
+    cleared: "Clear हो गया।",
     fileError: "फ़ाइल नहीं पढ़ी जा सकी।",
     docxOpening: "{name} खोली जा रही है…",
     docxEmpty: "इस .docx में टेक्स्ट नहीं मिला।",
