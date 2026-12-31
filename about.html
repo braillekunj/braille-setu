@@ -29,7 +29,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: about the braille tool and who makes it">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"AboutPage","@id":"https://braillekunj.github.io/braille-setu/about.html#page","url":"https://braillekunj.github.io/braille-setu/about.html","name":"Braille Setu — About: what it is, who it is for, and who makes it","description":"What Braille Setu is, what it does and does not do, who it is for, and who makes it. Hindi to Bharti Braille 2.1 and English to UEB, in the browser.","inLanguage":["en","hi"],"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"},"about":{"@id":"https://braillekunj.github.io/braille-setu/#app"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231132559">
+<link rel="stylesheet" href="style.css?v=20261231132816">
 <!-- /build:head -->
 <!-- build:body -->
 <body data-shell="1" data-page="about" data-title-en="{site} — About: what it is, who it is for, and who makes it" data-title-hi="{site} — परिचय: यह क्या है, किसके लिए है, और इसे कौन बनाता है" data-desc-en="What {site} is, what it does and does not do, who it is for, and who makes it. Hindi to Bharti Braille 2.1 and English to UEB, in the browser." data-desc-hi="{site} क्या है, क्या करता है और क्या नहीं, किसके लिए है, और इसे कौन बनाता है। हिंदी से भारती ब्रेल 2.1 और अंग्रेज़ी से UEB, ब्राउज़र में।">
@@ -44,90 +44,61 @@
 
 <header class="top" id="site-header"></header>
 
-<main id="main" class="page card" tabindex="-1">
+<div class="layout">
+  <aside class="side" id="side" aria-labelledby="side-title"></aside>
+  <main id="main" class="page card" tabindex="-1">
   <div id="page-en">
     <h1>About</h1>
-    <p class="lede"><span data-site-name>Braille Setu</span> turns Hindi and English text into braille you can emboss, in the browser, with no account and no cost.</p>
+    <p class="lede"><span data-site-name>Braille Setu</span> turns text into braille you can print, and turns braille files back into text.</p>
 
-    <h2>What it is</h2>
-    <p>It takes plain text, a .docx file or an .ePub file and turns it into braille: Bharti Braille 2.1 for Hindi, and UEB Grade 1 or Grade 2 for English.</p>
-    <p>The result comes back as a .brf file. A .brf is the plain braille file an embosser reads, and it also opens in any braille program. The page can send that file to an embosser on your own network, hand it to the Windows tool on the same computer, or let you download it.</p>
+    <h2 id="a-text">Text to braille</h2>
+    <p>Paste or type text, choose the language and the grade, and press Translate. Hindi goes into Bharti Braille 2.1; English goes into UEB Grade 1 or Grade 2.</p>
+    <p>Before you print, the page tells you how much paper the sheet needs: how many pages and how many sheets.</p>
 
-    <h2>What it does</h2>
-    <p>You paste or type your text, choose the language, and press Translate. Before you print, it tells you how much paper the result needs: how many pages and how many sheets.</p>
-    <p>You choose the page size by paper, so the braille fits the paper you have. You can set the margins, turn page numbers on or off, and put a blank line between paragraphs.</p>
-    <p>It reads a .brf back as text as well, and turns that text into a .txt or a .docx file, so a file someone sent you can be read again.</p>
-    <p>After the first visit it works with no network at all. Everything runs inside the browser; no server does the work.</p>
-    <p>Once it has loaded, the page works with no internet. Printing needs only the local Wi-Fi to your embosser, not the internet.</p>
+    <h2 id="a-file">The .brf file</h2>
+    <p>The result saves as a .brf file. That is the file an embosser prints and a braille display opens, and it works with any braille program.</p>
+    <p>You choose the paper, the margins, page numbers and the blank line between paragraphs, so the braille fits the paper you have.</p>
 
-    <h2>Who it is for</h2>
-    <p>Braille readers, teachers, students, parents, and anyone who prints braille for someone else. It is for the phone in your hand as much as for a desktop.</p>
-    <p>Both languages sit on the same page: Hindi in Bharti Braille 2.1, English in UEB.</p>
+    <h2 id="a-back">Braille back to text</h2>
+    <p>A .brf file reads back as text, on a phone or on a computer, so a file someone sends you can be read without braille software.</p>
 
-    <h2>What it does not do</h2>
-    <p>It does not proofread. It does not decide what is right for a reader. It does not replace a braille reader's own check.</p>
-    <p>It is not a braille editor. You cannot move from cell to cell and change one dot. That is a braille editor's work.</p>
-    <p>It does not open a PDF. Text has to arrive as text, as a .docx or as an .ePub.</p>
+    <h2 id="a-print">Printing</h2>
+    <p>Press Print and the sheet goes to your embosser: over Wi-Fi at the address you saved, or through the braille printer installed on a Windows computer.</p>
 
-    <h2>Why it exists</h2>
-    <p>Printing braille should not need a paid program and a desktop. A teacher with a phone should be able to print a page for a student in the next minute.</p>
-
-    <h2>Mission</h2>
-    <p>Make braille printing reachable from any phone, in the languages people actually read.</p>
-
-    <h2>Vision</h2>
-    <p>A braille reader can make what they need, when they need it, without asking anyone.</p>
-
-    <h2>Who makes it</h2>
+    <h2 id="a-who">Who makes it</h2>
     <p>Accessible Tantra. The site and the Windows tool are made by Sumit Mahto.</p>
     <p>Write to <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a>.</p>
   </div>
 
   <div id="page-hi" lang="hi" hidden>
     <h1>परिचय</h1>
-    <p class="lede"><span data-site-name>Braille Setu</span> हिंदी और अंग्रेज़ी टेक्स्ट को ब्रेल में बदलता है, ब्राउज़र में, बिना अकाउंट और बिना पैसे।</p>
+    <p class="lede"><span data-site-name>Braille Setu</span> टेक्स्ट को ब्रेल में बदलता है जिसे आप छाप सकें, और ब्रेल फ़ाइल को वापस टेक्स्ट में।</p>
 
-    <h2>यह क्या है</h2>
-    <p>यह सादा टेक्स्ट, .docx फ़ाइल या .ePub फ़ाइल लेता है और उसे ब्रेल में बदलता है: हिंदी के लिए भारती ब्रेल 2.1, और अंग्रेज़ी के लिए UEB ग्रेड 1 या ग्रेड 2।</p>
-    <p>नतीजा .brf फ़ाइल में मिलता है। .brf वही सादी ब्रेल फ़ाइल है जिसे एम्बॉसर पढ़ते हैं, और वह किसी भी ब्रेल प्रोग्राम में खुलती भी है। पेज उस फ़ाइल को आपके अपने नेटवर्क के एम्बॉसर को भेज सकता है, उसी कंप्यूटर पर Windows टूल को दे सकता है, या आपको डाउनलोड करने देता है।</p>
+    <h2 id="h-text">टेक्स्ट से ब्रेल</h2>
+    <p>टेक्स्ट पेस्ट या टाइप कीजिए, भाषा और ग्रेड चुनिए, और Translate दबाइए। हिंदी भारती ब्रेल 2.1 में जाती है; अंग्रेज़ी UEB ग्रेड 1 या ग्रेड 2 में।</p>
+    <p>छापने से पहले पेज बताता है कि कितना कागज़ लगेगा: कितने पेज और कितनी शीट।</p>
 
-    <h2>यह क्या करता है</h2>
-    <p>आप टेक्स्ट चिपकाते या लिखते हैं, भाषा चुनते हैं, और Translate दबाते हैं। छापने से पहले यह बताता है कि कितना कागज़ लगेगा: कितने पेज और कितनी शीट।</p>
-    <p>पेज साइज़ आप कागज़ से चुनते हैं, ताकि ब्रेल आपके कागज़ पर फ़िट हो। मार्जिन सेट कर सकते हैं, पेज नंबर चालू या बंद कर सकते हैं, और पैराग्राफ़ के बीच खाली लाइन रख सकते हैं।</p>
-    <p>यह .brf को वापस टेक्स्ट में भी पढ़ता है, और उस टेक्स्ट को .txt या .docx में बदल देता है, ताकि किसी की भेजी फ़ाइल फिर से पढ़ी जा सके।</p>
-    <p>पहली बार खुलने के बाद यह बिना नेटवर्क भी चलता है। सारा काम ब्राउज़र के अंदर होता है; कोई सर्वर काम नहीं करता।</p>
-    <p>एक बार खुल जाने के बाद पेज बिना इंटरनेट भी चलता है। छपाई के लिए सिर्फ़ एम्बॉसर तक का लोकल Wi-Fi चाहिए, इंटरनेट नहीं।</p>
+    <h2 id="h-file">.brf फ़ाइल</h2>
+    <p>नतीजा .brf फ़ाइल के रूप में सेव होता है। यही फ़ाइल एम्बॉसर छापता है और ब्रेल डिस्प्ले खोलता है, और यह किसी भी ब्रेल प्रोग्राम में चलती है।</p>
+    <p>कागज़, मार्जिन, पेज नंबर और पैराग्राफ़ के बीच खाली लाइन आप चुनते हैं, ताकि ब्रेल आपके कागज़ पर फ़िट हो।</p>
 
-    <h2>यह किसके लिए है</h2>
-    <p>ब्रैल पाठकों, शिक्षकों, विद्यार्थियों, माता-पिता, और हर उस व्यक्ति के लिए जो किसी और के लिए ब्रेल छापता है। यह आपके हाथ के फ़ोन के लिए उतना ही है जितना कंप्यूटर के लिए।</p>
-    <p>दोनों भाषाएँ एक ही पेज पर: हिंदी भारती ब्रेल 2.1 में, अंग्रेज़ी UEB में।</p>
+    <h2 id="h-back">ब्रेल से वापस टेक्स्ट</h2>
+    <p>.brf फ़ाइल वापस टेक्स्ट में पढ़ी जा सकती है, फ़ोन या कंप्यूटर पर, ताकि किसी की भेजी फ़ाइल बिना ब्रेल सॉफ़्टवेयर के पढ़ी जा सके।</p>
 
-    <h2>यह क्या नहीं करता</h2>
-    <p>यह प्रूफ़रीडिंग नहीं करता। यह तय नहीं करता कि किसी पाठक के लिए क्या सही है। यह ब्रेल पाठक की अपनी जाँच की जगह नहीं लेता।</p>
-    <p>यह ब्रेल एडिटर नहीं है। आप एक-एक सेल पर जाकर एक डॉट नहीं बदल सकते। वह ब्रेल एडिटर का काम है।</p>
-    <p>.docx की टेबल हर सेल को एक लाइन में देती है, दस्तावेज़ के क्रम में: शब्द मौजूद हैं, टेबल नहीं। कोई column नहीं मिलता, कोई box लाइन नहीं होती, और header row दोहराई नहीं जाती। बक्सों वाली सही ब्रेल टेबल ब्रेल एडिटर का काम है, और यह साइट ऐसा दिखावा नहीं करती।</p>
-    <p>यह PDF नहीं खोलता। टेक्स्ट, .docx या .ePub के रूप में आना चाहिए।</p>
+    <h2 id="h-print">छपाई</h2>
+    <p>Print दबाइए और शीट आपके एम्बॉसर पर जाती है: वाई-फ़ाई से उस पते पर जो आपने सेव किया, या Windows कंप्यूटर पर लगे ब्रेल प्रिंटर से।</p>
 
-    <h2>यह क्यों है</h2>
-    <p>ब्रेल छापने के लिए महँगा प्रोग्राम और कंप्यूटर नहीं चाहिए। फ़ोन रखने वाला शिक्षक अगले ही मिनट में विद्यार्थी के लिए पेज छाप सके।</p>
-
-    <h2>मिशन</h2>
-    <p>किसी भी फ़ोन से ब्रेल छपाई हो सके, उन भाषाओं में जो लोग सचमुच पढ़ते हैं।</p>
-
-    <h2>विज़न</h2>
-    <p>ब्रैल पाठक जो चाहे, जब चाहे, किसी से पूछे बिना बना सके।</p>
-
-    <h2>इसे कौन बनाता है</h2>
-    <p>Accessible Tantra। साइट और Windows टूल सुमित माहतो बनाते हैं।</p>
-    <p>लिखिए: <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a>।</p>
+    <h2 id="h-who">इसे कौन बनाता है</h2>
+    <p>Accessible Tantra। साइट और Windows टूल सुमित मेहतो बनाते हैं।</p>
+    <p>लिखिए <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a> पर।</p>
   </div>
-
 </main>
+</div>
 
 <footer class="foot" id="site-footer"></footer>
 
-<script src="js/fresh.js?v=20261231132559"></script>
-<script src="js/config.js?v=20261231132559"></script>
-<script src="js/site.js?v=20261231132559"></script>
+<script src="js/fresh.js?v=20261231132816"></script>
+<script src="js/config.js?v=20261231132816"></script>
+<script src="js/site.js?v=20261231132816"></script>
 </body>
 </html>

@@ -73,7 +73,7 @@
           '<p class="tagline" data-site-tagline></p>' +
         '</div>' +
         '<div class="top-actions">' +
-          '<nav class="langs" aria-label="Language">' + chipsHTML() + '</nav>' +
+          '<a class="btn" href="index.html#btn-more">Settings</a>' +
         '</div>' +
       '</div>';
   }
@@ -88,6 +88,16 @@
     if (head) head.innerHTML = headerHTML();
     var langs = document.getElementById('lang-nav');
     if (langs && !langs.querySelector('button')) langs.innerHTML = chipsHTML();
+    var side = document.getElementById('side');
+    if (side) {
+      var heads = document.querySelectorAll('#main h2[id]');
+      var items = '';
+      for (var h = 0; h < heads.length; h++) {
+        items += '<li><a href="#' + heads[h].id + '">' + heads[h].textContent + '</a></li>';
+      }
+      side.innerHTML = '<h2 class="side-title" id="side-title">On this page</h2>' +
+        '<ul class="side-list" role="list">' + items + '</ul>';
+    }
     var foot = document.getElementById('site-footer');
     if (foot) {
       foot.innerHTML =
