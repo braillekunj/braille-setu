@@ -885,6 +885,7 @@
     findIndex = null; findHits = []; findAt = -1; findQuery = '';
     findStatus('');
     setActionsEnabled(true);
+    updateOptionsVisibility();
     focusIndex = 0;
 
     preferHindi = result.tables.indexOf('hi') >= 0;
@@ -2814,6 +2815,10 @@
     updateGradeVisibility();
 
     restoreGrade(kept('grade'));
+
+    /* the page opens with what belongs on an empty box: the two choices wait until there is
+       text or the box has the focus, and Clear waits for text */
+    updateOptionsVisibility();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
