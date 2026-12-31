@@ -224,7 +224,7 @@ No build step. Serve the folder as static files.
   exactly the set number of lines, one form feed per page.
 - Keyboard: full tab order, then arrow keys inside the cell grid.
 - Accessibility tree: one node per cell, in reading order, no aria-hidden in the output.
-- Every control's accessible name is short and single-language: Text / पाठ, Cells per line,
+- Every control's accessible name is short and single-language: Text / टेक्स्ट, Cells per line,
   Lines per page, English grade, Page numbers, Translate, Clear, and so on. Explanations
   live in visible paragraphs above the controls, never inside a name and never in
   `aria-describedby`.
