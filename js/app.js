@@ -109,11 +109,10 @@
   }
 
   /* ---------- announcements ---------- */
-  /* The Settings card formats a result, so it appears with one and leaves with one, the same
-     way the result section does. */
+  /* The result, its cell-by-cell reading control and the way back to the text all belong to a
+     result, so they appear with one and leave with one. */
   function setOutputShown(on) {
     if ($('result')) $('result').hidden = !on;
-    if ($('settings-card')) $('settings-card').hidden = !on;
     if ($('backlink')) $('backlink').hidden = !on;
     /* the warning moves with the card: beside the summary when there is one, under the
        status when there is not */
