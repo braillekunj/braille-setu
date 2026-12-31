@@ -1432,7 +1432,11 @@
     }
     var copies = copiesValue();
     rememberCopies(copies);
-    fetch(tool.url + '?name=' + encodeURIComponent(name) + '&copies=' + copies, {
+    /* the address travels with the print: the tool makes the request over the network, so a
+       computer with no printer driver prints exactly as one with it, in any browser */
+    var toolUrl = tool.url + '?name=' + encodeURIComponent(name) + '&copies=' + copies;
+    if (embosserAddress()) toolUrl += '&addr=' + encodeURIComponent(embosserAddress());
+    fetch(toolUrl, {
       method: 'POST',
       mode: 'cors',
       headers: { 'Content-Type': 'text/plain' },
@@ -2329,7 +2333,9 @@
      the tool is the second button when it answers as well. With no address the tool is the
      only route there is. No setting decides this. */
   function primaryIsLocal() {
-    return localAvailable() && !wifiAvailable();
+    /* the tool answers means the tool prints: it can reach the embosser over the network from
+       any browser, with no driver, so it is the one route the page takes when it is there */
+    return localAvailable();
   }
   function probeTool() {
     var tool = CFG.embossTool || {};

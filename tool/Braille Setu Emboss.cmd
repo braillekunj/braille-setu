@@ -14,6 +14,7 @@ New-Item -ItemType Directory -Force -Path $Home2 | Out-Null
 $LogPath = Join-Path $Home2 'log.txt'
 $Script = Join-Path $Home2 'bridge.ps1'
 $PrinterFile = Join-Path $Home2 'printer.txt'
+$AddrFile = Join-Path $Home2 'address.txt'
 $Port = 8741
 $Path = '/emboss'
 $AllowedOrigin = 'https://braillekunj.github.io'
@@ -116,6 +117,51 @@ function Send-Bytes([byte[]]$bytes, [string]$printer, [string]$docName) {
 	return [BrailleSetuRaw]::Send($bytes, $printer, $docName)
 }
 
+# ---------------------------------------------------------------- over Wi-Fi, with no printer in Windows
+# The embosser is on the network, so the sheet goes where the browser would send it: a
+# multipart form post to the printer's own print path. No driver, no printer list, no Windows
+# printer at all. The address is the page's, handed over with the print, and remembered here.
+function Send-Wifi([byte[]]$bytes, [string]$address, [string]$name) {
+	$url = 'http://' + $address + '/cgi-bin/print/idb'
+	$boundary = [Guid]::NewGuid().ToString('N')
+	$ms = New-Object System.IO.MemoryStream
+	function Add-Text([System.IO.MemoryStream]$m, [string]$s) {
+		$b = [Text.Encoding]::UTF8.GetBytes($s)
+		$m.Write($b, 0, $b.Length)
+	}
+	Add-Text $ms ("--" + $boundary + "`r`n")
+	Add-Text $ms ("Content-Disposition: form-data; name=`"file0`"; filename=`"" + $name + ".brf`"`r`n")
+	Add-Text $ms ("Content-Type: application/octet-stream`r`n`r`n")
+	$ms.Write($bytes, 0, $bytes.Length)
+	Add-Text $ms ("`r`n--" + $boundary + "`r`n")
+	Add-Text $ms ("Content-Disposition: form-data; name=`"additionalParameters0`"`r`n`r`n")
+	Add-Text $ms ("`r`n--" + $boundary + "--`r`n")
+	$body = $ms.ToArray()
+	Write-Log ("wifi: posting " + $bytes.Length + " braille bytes as " + $name + ".brf to " + $url + " (" + $body.Length + " bytes of form)")
+	try {
+		[Net.ServicePointManager]::Expect100Continue = $false
+		$req = [Net.HttpWebRequest]::Create($url)
+		$req.Method = 'POST'
+		$req.Proxy = $null
+		$req.Timeout = 20000
+		$req.ReadWriteTimeout = 20000
+		$req.ContentType = 'multipart/form-data; boundary=' + $boundary
+		$req.ContentLength = $body.Length
+		$s = $req.GetRequestStream()
+		$s.Write($body, 0, $body.Length)
+		$s.Close()
+		$resp = $req.GetResponse()
+		$code = [int]$resp.StatusCode
+		try { $resp.Close() } catch { }
+		Write-Log ("wifi: the embosser answered " + $code)
+		if ($code -ge 200 -and $code -lt 300) { return '' }
+		return ("The embosser answered " + $code + " at " + $address + ".")
+	} catch {
+		Write-Log ("wifi failed: " + $_.Exception.Message)
+		return ("Nothing answered at " + $address + ". Check that the embosser is on and on the same Wi-Fi.")
+	}
+}
+
 # ---------------------------------------------------------------- the bridge the page talks to
 function Write-Reply($stream, [int]$code, [string]$reason, [string]$body) {
 	$bytes = [Text.Encoding]::UTF8.GetBytes($body)
@@ -195,9 +241,14 @@ function Serve-One($listener, [string]$printer) {
 		$last = Join-Path $Home2 'last.brf'
 		try { [IO.File]::WriteAllBytes($last, $req.Body) } catch { }
 		Write-Log ("print: " + $req.Body.Length + " bytes, " + $copies + " copies, printer '" + $printer + "', name " + $name)
+		$address = ''
+		if ($query -match 'addr=([^&]+)') { $address = [Uri]::UnescapeDataString($matches[1]) }
+		if ($address) { try { [IO.File]::WriteAllText($AddrFile, $address) } catch { } }
+		else { try { if (Test-Path -LiteralPath $AddrFile) { $address = (Get-Content -LiteralPath $AddrFile -Raw).Trim() } } catch { } }
 		$err = ''
 		for ($c = 1; $c -le $copies; $c++) {
-			$one = Send-Bytes $req.Body $printer $name
+			if ($address) { $one = Send-Wifi $req.Body $address $name }
+			else { $one = Send-Bytes $req.Body $printer $name }
 			if ($one) { $err = $one; break }
 		}
 		if ($err) {
@@ -235,11 +286,9 @@ try {
 } catch { Write-Log ('could not set start with Windows: ' + $_.Exception.Message) }
 
 $printer = Find-Printer
-if (-not $printer) {
-	Say 'Braille Setu Emboss could not find a braille printer on this computer. Install the Index Everest printer in Windows, then run this file again.'
-	exit 1
-}
-try { [IO.File]::WriteAllText($PrinterFile, $printer) } catch { }
+if ($printer) { try { [IO.File]::WriteAllText($PrinterFile, $printer) } catch { } }
+$savedAddr = ''
+try { if (Test-Path -LiteralPath $AddrFile) { $savedAddr = (Get-Content -LiteralPath $AddrFile -Raw).Trim() } } catch { }
 
 try {
 	$listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), $Port
@@ -248,6 +297,8 @@ try {
 	Say 'Braille Setu Emboss is already running.'
 	exit 0
 }
-Write-Log ('started: printer ' + $printer + ', listening on 127.0.0.1:' + $Port + $Path)
-Say ('Braille Setu Emboss is running. It will print to ' + $printer + '.')
+Write-Log ('started: printer "' + $printer + '", address "' + $savedAddr + '", listening on 127.0.0.1:' + $Port + $Path)
+if ($printer) { Say ('Braille Setu Emboss is running. It will print to ' + $printer + '.') }
+elseif ($savedAddr) { Say ('Braille Setu Emboss is running. It will print to the embosser at ' + $savedAddr + '.') }
+else { Say 'Braille Setu Emboss is running. Type the embosser address on the page, in Settings, and print.' }
 while ($true) { Serve-One $listener $printer }
