@@ -1945,7 +1945,8 @@
      place, keeps its own Back control, and Escape does the same thing. Nothing inside a
      panel opens anything else, and a hidden panel is out of the Tab order. */
   var PANELS = [
-    { panel: 'settings-panel', btn: 'btn-settings', head: 'settings-heading' }
+    { panel: 'settings-panel', btn: 'btn-settings', head: 'settings-heading' },
+    { panel: 'setup-panel', btn: 'btn-setup', head: 'setup-heading' }
   ];
   function openPanel(cfg) {
     var menu = $('more-menu'), panel = $(cfg.panel), btn = $(cfg.btn);

@@ -38,6 +38,7 @@
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
         <div class="more-menu" id="more-menu" hidden>
           <button type="button" class="btn" id="btn-settings" aria-expanded="false" aria-controls="settings-panel" data-t="settingsBtn">Settings</button>
+          <button type="button" class="btn" id="btn-setup" aria-expanded="false" aria-controls="setup-panel" data-t="setupBtn">Embosser setup</button>
           <!-- The menu holds the two panels and this one line, and nothing else. The actions
                on a result live beside the result, not here. The line says which way the sheet
                goes, and the embosser's name when the Wi-Fi route is the one set; never the
@@ -76,6 +77,17 @@
                 <button type="button" class="btn" id="btn-remove-addr" data-t="removeAddrBtn">Remove the address</button>
               </p>
             </div>
+
+          </div>
+        </div>
+
+        <!-- Embosser setup is its own panel: the embosser's own things, and nothing about
+             routes or addresses. Back or Escape returns to the menu, and nothing inside it
+             opens anything else. -->
+        <div class="setup-panel" id="setup-panel" hidden>
+          <h2 class="menu-head" id="setup-heading" tabindex="-1" data-t="setupHead">Embosser setup</h2>
+          <button type="button" class="btn" id="btn-setup-back" data-t="backBtn">Back</button>
+          <div class="menu-settings" role="group" aria-labelledby="setup-heading">
             <p class="setting">
               <label for="embosser-name" data-t="nameLabel">Embosser name</label>
               <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
