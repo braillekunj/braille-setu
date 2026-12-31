@@ -1347,12 +1347,10 @@
     /* One print button, and it is the one that works on this computer: the tool when it
        answers, the saved address when it does not. The second route and the embosser's own
        page are machinery, not choices: they are never on screen. */
-    /* Chromium will not carry a form post from an https page to a private http address, so on
-       those browsers the direct send is not offered as a button that cannot work. The step says
-       the one thing that fixes it, in the same place, and the fix is one file. */
-    var chromium = !!window.chrome && /Chrome\/|Chromium|Edg\//.test(navigator.userAgent || '');
-    var directBlocked = !!embosserAddress() && location.protocol === 'https:' && chromium && !local;
-    var canPrint = (local || wifi) && !directBlocked;
+    /* The button is always there and the press always tries: the page never decides from the
+       user agent that printing cannot work. The one line and the one file appear only after an
+       attempt has actually failed. */
+    var canPrint = true;
     if ($('btn-send')) $('btn-send').hidden = !canPrint;
     if ($('btn-send-alt')) $('btn-send-alt').hidden = true;
     if ($('btn-open-page')) $('btn-open-page').hidden = true;
@@ -1469,6 +1467,15 @@
     });
   }
 
+  /* Nothing could leave: this is the only place the one line and the one file are shown. */
+  function offerTheFile() {
+    if ($('print-tool')) $('print-tool').hidden = false;
+    status(S('printNothingLeft'), 'bad');
+    if ($('print-tool')) {
+      try { $('print-tool').focus(); } catch (e) {}
+    }
+  }
+
   function printResult() {
     if (!last) return;
     var address = embosserAddress();
@@ -1482,7 +1489,7 @@
       return;
     }
     if (localAvailable()) { sendToTool(); return; }
-    status(S('printNoAddress'), 'bad');
+    offerTheFile();
   }
   /* the second button on the step: whichever route the main one is not */
   function printResultAlt() {
@@ -1638,10 +1645,11 @@
 
   function postWithForm(address) {
     var form = $('print-form'), input = $('print-file');
-    if (!form || !input || !last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
+    if (!form || !input || !last || !last.brf) { offerTheFile(); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
     if (!attachSheet(input, String(last.brf.text || ''), name)) {
-      status(S('printDirectNoFile'), 'bad');
+      /* this browser will not take a file into a form either: nothing can leave from here */
+      offerTheFile();
       return;
     }
     /* The reply opens in a window this page holds the handle to, so it can be closed again

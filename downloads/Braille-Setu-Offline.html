@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231111040">
+<link rel="stylesheet" href="style.css?v=20261231111446">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -680,6 +680,7 @@ window.STRINGS = {
     embosserWord: "the embosser",
     printGoingTo: "Printing over Wi-Fi to {name}.",
     printGoingTool: "Printing from the computer running the Emboss tool.",
+    printNothingLeft: "This browser will not send the sheet to the embosser. Download this one file, open it once, then press Print.",
     printNoRoute: "Printing needs an embosser address, or the Emboss tool running on this computer. Set it in Wi-Fi printing.",
     printViaWifiBtn: "Print over Wi-Fi",
     printViaToolBtn: "Print from the computer running the Emboss tool",
@@ -875,6 +876,7 @@ window.STRINGS = {
     embosserWord: "एम्बॉसर",
     printGoingTo: "{name} पर वाई-फ़ाई से छप रही है।",
     printGoingTool: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छप रही है।",
+    printNothingLeft: "यह ब्राउज़र शीट एम्बॉसर को नहीं भेज सकता। यह एक फ़ाइल डाउनलोड कीजिए, उसे एक बार खोलिए, फिर प्रिंट दबाइए।",
     printNoRoute: "छपाई के लिए एम्बॉसर का पता चाहिए, या इस कंप्यूटर पर एम्बॉस टूल चालू होना चाहिए। वाई-फ़ाई से प्रिंट में देखिए।",
     printViaWifiBtn: "वाई-फ़ाई से छापिए",
     printViaToolBtn: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छापिए",
@@ -4256,12 +4258,10 @@ window.STRINGS = {
     /* One print button, and it is the one that works on this computer: the tool when it
        answers, the saved address when it does not. The second route and the embosser's own
        page are machinery, not choices: they are never on screen. */
-    /* Chromium will not carry a form post from an https page to a private http address, so on
-       those browsers the direct send is not offered as a button that cannot work. The step says
-       the one thing that fixes it, in the same place, and the fix is one file. */
-    var chromium = !!window.chrome && /Chrome\/|Chromium|Edg\//.test(navigator.userAgent || '');
-    var directBlocked = !!embosserAddress() && location.protocol === 'https:' && chromium && !local;
-    var canPrint = (local || wifi) && !directBlocked;
+    /* The button is always there and the press always tries: the page never decides from the
+       user agent that printing cannot work. The one line and the one file appear only after an
+       attempt has actually failed. */
+    var canPrint = true;
     if ($('btn-send')) $('btn-send').hidden = !canPrint;
     if ($('btn-send-alt')) $('btn-send-alt').hidden = true;
     if ($('btn-open-page')) $('btn-open-page').hidden = true;
@@ -4378,6 +4378,15 @@ window.STRINGS = {
     });
   }
 
+  /* Nothing could leave: this is the only place the one line and the one file are shown. */
+  function offerTheFile() {
+    if ($('print-tool')) $('print-tool').hidden = false;
+    status(S('printNothingLeft'), 'bad');
+    if ($('print-tool')) {
+      try { $('print-tool').focus(); } catch (e) {}
+    }
+  }
+
   function printResult() {
     if (!last) return;
     var address = embosserAddress();
@@ -4391,7 +4400,7 @@ window.STRINGS = {
       return;
     }
     if (localAvailable()) { sendToTool(); return; }
-    status(S('printNoAddress'), 'bad');
+    offerTheFile();
   }
   /* the second button on the step: whichever route the main one is not */
   function printResultAlt() {
@@ -4547,10 +4556,11 @@ window.STRINGS = {
 
   function postWithForm(address) {
     var form = $('print-form'), input = $('print-file');
-    if (!form || !input || !last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
+    if (!form || !input || !last || !last.brf) { offerTheFile(); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
     if (!attachSheet(input, String(last.brf.text || ''), name)) {
-      status(S('printDirectNoFile'), 'bad');
+      /* this browser will not take a file into a form either: nothing can leave from here */
+      offerTheFile();
       return;
     }
     /* The reply opens in a window this page holds the handle to, so it can be closed again
