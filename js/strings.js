@@ -17,6 +17,7 @@ window.STRINGS = {
 
     /* input */
     textLabel: "Text",
+    textHelp: "Paste or type your text, then press Translate.",
     textFieldLabel: "Source text",
     fileOne: "Choose a file",
     fileHelp: "Text, .docx or .ePub.",
@@ -194,6 +195,7 @@ window.STRINGS = {
     inputLangEn: "अंग्रेज़ी",
 
     textLabel: "टेक्स्ट",
+    textHelp: "अपना टेक्स्ट यहाँ डालिए, फिर Translate दबाइए।",
     textFieldLabel: "मूल टेक्स्ट",
     fileOne: "फ़ाइल चुनिए",
     fileHelp: "टेक्स्ट, .docx या .ePub।",
