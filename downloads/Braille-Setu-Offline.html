@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231134010">
+<link rel="stylesheet" href="style.css?v=20261231134046">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -5040,6 +5040,18 @@ window.STRINGS = {
   /* Hindi has no contracted form, so the grade cannot mean anything there: the control is
      hidden when the input language is Hindi and shown for Automatic and English. The grade
      itself is kept as it was, so switching back restores it. */
+  /* The two choices belong to a translation, so they are there when there is one to make:
+     as soon as the box has text, or while it has the focus. On an empty page they are not on
+     screen at all, and nothing moves while someone types. */
+  function updateOptionsVisibility() {
+    var ta = $('text');
+    var live = !!ta && (document.activeElement === ta || String(ta.value || '').trim() !== '');
+    var langRow = $('input-lang') ? $('input-lang').closest('.setting') : null;
+    if (langRow) langRow.hidden = !live;
+    if (!live && $('grade-row')) $('grade-row').hidden = true;
+    else updateGradeVisibility();
+  }
+
   function updateGradeVisibility() {
     var row = $('grade-row');
     if (!row) return;
@@ -5189,6 +5201,7 @@ window.STRINGS = {
     /* what the panel says about the routes is read when it opens, not when the page loaded */
     probeTool();
     applyRoute();
+    updateOptionsVisibility();
     var first = moreFirst();
     if (first) first.focus();
   }
@@ -5639,7 +5652,11 @@ window.STRINGS = {
       if (brfSource && recovered) showBrfText();
       else if (last) translate({ quiet: true });
     });
-    if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
+    if ($('text')) {
+      $('text').addEventListener('input', function () { applyDetection(true); updateOptionsVisibility(); });
+      $('text').addEventListener('focus', updateOptionsVisibility);
+      $('text').addEventListener('blur', updateOptionsVisibility);
+    }
 
     ['cols', 'rows', 'pagenums', 'topmargin', 'leftmargin'].forEach(function (id) {
       $(id).addEventListener('change', function () {

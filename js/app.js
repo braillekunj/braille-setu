@@ -2107,6 +2107,18 @@
   /* Hindi has no contracted form, so the grade cannot mean anything there: the control is
      hidden when the input language is Hindi and shown for Automatic and English. The grade
      itself is kept as it was, so switching back restores it. */
+  /* The two choices belong to a translation, so they are there when there is one to make:
+     as soon as the box has text, or while it has the focus. On an empty page they are not on
+     screen at all, and nothing moves while someone types. */
+  function updateOptionsVisibility() {
+    var ta = $('text');
+    var live = !!ta && (document.activeElement === ta || String(ta.value || '').trim() !== '');
+    var langRow = $('input-lang') ? $('input-lang').closest('.setting') : null;
+    if (langRow) langRow.hidden = !live;
+    if (!live && $('grade-row')) $('grade-row').hidden = true;
+    else updateGradeVisibility();
+  }
+
   function updateGradeVisibility() {
     var row = $('grade-row');
     if (!row) return;
@@ -2256,6 +2268,7 @@
     /* what the panel says about the routes is read when it opens, not when the page loaded */
     probeTool();
     applyRoute();
+    updateOptionsVisibility();
     var first = moreFirst();
     if (first) first.focus();
   }
@@ -2706,7 +2719,11 @@
       if (brfSource && recovered) showBrfText();
       else if (last) translate({ quiet: true });
     });
-    if ($('text')) $('text').addEventListener('input', function () { applyDetection(true); });
+    if ($('text')) {
+      $('text').addEventListener('input', function () { applyDetection(true); updateOptionsVisibility(); });
+      $('text').addEventListener('focus', updateOptionsVisibility);
+      $('text').addEventListener('blur', updateOptionsVisibility);
+    }
 
     ['cols', 'rows', 'pagenums', 'topmargin', 'leftmargin'].forEach(function (id) {
       $(id).addEventListener('change', function () {
