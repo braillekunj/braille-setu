@@ -9,7 +9,7 @@
    every table it includes. That is the heavy part, and it is exactly the part that must not
    need the network. */
 
-var VERSION = 'v1-2026-12-31o';
+var VERSION = 'v1-2026-12-31p';
 var CACHE = 'braille-setu-' + VERSION;
 
 var ASSETS = [
@@ -50,7 +50,12 @@ var ASSETS = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(ASSETS);
+      /* cache: 'reload' asks the network, not the browser's HTTP cache: a deploy that lands
+         file by file can otherwise fill this new cache with one old file, and every reader
+         would keep it until the next version */
+      return cache.addAll(ASSETS.map(function (url) {
+        return new Request(url, { cache: 'reload' });
+      }));
     }).then(function () {
       return self.skipWaiting();
     })
