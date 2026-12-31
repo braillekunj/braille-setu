@@ -1363,7 +1363,7 @@
     if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
     /* The way to get the tool, offered only where the tool is not answering: on the
        computer it runs on it is already there, so the offer would be noise. */
-    if ($('print-tool')) $('print-tool').hidden = local;
+    if ($('print-tool')) $('print-tool').hidden = canPrint;
     applyPrintLabels();
     updateAddrLine();
   }
