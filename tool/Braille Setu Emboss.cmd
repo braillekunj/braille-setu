@@ -117,7 +117,7 @@ function Send-Bytes([byte[]]$bytes, [string]$printer, [string]$docName) {
 		[IO.File]::WriteAllBytes($capture, $bytes)
 		return ''
 	}
-	if (-not $printer) { return 'No printer is chosen.' }
+	if (-not $printer) { return 'There is no embosser address and no braille printer on this computer. Download the .brf file and print it from the embosser page.' }
 	try { Initialize-RawPrinter } catch { return "Windows printing is not available: $($_.Exception.Message)" }
 	return [BrailleSetuRaw]::Send($bytes, $printer, $docName)
 }
@@ -308,8 +308,11 @@ try {
 	Say 'Braille Setu Emboss is already running.'
 	exit 0
 }
-Write-Log ('started: printer "' + $printer + '", address "' + $savedAddr + '", listening on 127.0.0.1:' + $Port + $Path)
+$route = 'neither: no address and no printer'
+if ($savedAddr) { $route = 'Wi-Fi to ' + $savedAddr }
+elseif ($printer) { $route = 'Windows printer ' + $printer }
+Write-Log ('started: route ' + $route + ', listening on 127.0.0.1:' + $Port + $Path)
 if ($printer) { Say ('Braille Setu Emboss is running. It will print to ' + $printer + '.') }
 elseif ($savedAddr) { Say ('Braille Setu Emboss is running. It will print to the embosser at ' + $savedAddr + '.') }
-else { Say 'Braille Setu Emboss is running. Type the embosser address on the page, in Settings, and print.' }
+else { Say 'Braille Setu Emboss is running. There is no embosser address yet and no braille printer on this computer, so type the embosser address on the page, in Settings.' }
 while ($true) { Serve-One $listener $printer }
