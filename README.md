@@ -61,10 +61,11 @@ both languages) and used only in the wordmark and the page title.
   reached, so the page never freezes while the grid fills. The `.brf` is still the whole
   document from the first moment it is offered.
 - Settings stay. Page size, cells per line, lines per page, top margin, left margin, page
-  numbers, the embosser address, the "each cell speaks" choice and the page's own language
-  are written down the moment they are set and read back when the page opens, so an embosser
-  is set up once and never again. Reading back is silent: a restored value is simply the
-  value, and nothing is said about it.
+  numbers, the embosser address, the "each cell speaks" choice, the page's own language, the
+  input language and the English grade are written down the moment they are set and read
+  back when the page opens, so an embosser is set up once and never again, and a Grade 2
+  reader does not choose Grade 2 again on every visit. Reading back is silent: a restored
+  value is simply the value, and nothing is said about it.
 - Works with no network. After the first visit a service worker holds the whole app — the
   page, the styles, every script, the Grade 2 engine and all of its tables — so Hindi, Grade
   1 and Grade 2 still translate and the `.brf` still downloads with the network off. The

@@ -37,12 +37,14 @@
   /* ---------- the settings that stay ---------- */
   /* An embosser is set up once, so the page writes each setting down the moment it changes
      and reads it back when it opens: page size, the four numbers, page numbers, the embosser
-     address, the way a cell speaks, and the language the page is in. Reading back is silent
-     by design — a restored value is simply the value, and nothing is said about it. */
+     address, the way a cell speaks, the language the page is in, the language the text is
+     read as, and the English grade. Reading back is silent by design — a restored value is
+     simply the value, and nothing is said about it. */
   var KEEP = {
     lang: 'bp.lang', mode: 'bp.mode', pagesize: 'bp.pagesize',
     cols: 'bp.cols', rows: 'bp.rows', topmargin: 'bp.topmargin',
-    leftmargin: 'bp.leftmargin', pagenums: 'bp.pagenums'
+    leftmargin: 'bp.leftmargin', pagenums: 'bp.pagenums',
+    inputlang: 'bp.inputlang', grade: 'bp.grade'
   };
   /* Set once the page has finished reading the settings back: before that, a value written
      down would be the page's own default, not the reader's choice. */
@@ -291,6 +293,7 @@
     var opts = settings();
     last.brf = window.BRF.build(last.result.lines, opts, last.result.breaks);
     last.cells = writtenCells(last.brf);
+    if (printStepOpen()) updatePrintInfo();
     renderSummary();
     renderGrid();
     renderText();
@@ -1293,6 +1296,7 @@
     var found = dominantLang(text);
     if (!found) return;
     inputMode = found;
+    keep('inputlang', inputMode);
     if ($('input-lang')) $('input-lang').value = inputMode;
     setBoxLang(found);
     setTranslationLang(found);
@@ -1357,7 +1361,7 @@
     var opt = gradeOption(next);
     if (!opt) return;
     grade = next === 'g2' ? 'g2' : 'g1';
-    try { sessionStorage.setItem('bp.grade', grade); } catch (e) {}
+    keep('grade', grade);
     if ($('grade')) $('grade').value = grade;
     if (grade === 'g2') {
       if (window.English2 && window.English2.status() === 'ready') {
@@ -1373,18 +1377,32 @@
     if (announce) status(S('gradeAnnounceG1'), 'good');
   }
 
+  /* A saved Grade 2 is put back as it was, and the engine is fetched quietly for it: a
+     reader who chose Grade 2 last time does not have to choose again. This is the one case
+     where the engine loads without being asked for, and it says nothing on the way in. If it
+     cannot load, Grade 1 takes its place without a word — the reader meets the sentence
+     about it only when they ask for Grade 2 themselves. */
+  function restoreGrade(saved) {
+    if (saved !== 'g2') return;
+    if (!window.English2) return;
+    if (window.English2.status() === 'failed') return;
+    grade = 'g2';
+    if ($('grade')) $('grade').value = 'g2';
+    ensureGrade2(null, true, true);
+  }
+
   /* The Grade 2 engine is our own liblouis 3.40.0 wasm, shipped in js/liblouis/. Nothing is
      fetched until the reader asks for Grade 2 for the first time; Hindi and Grade 1 never
      wait for it. If it cannot load, Grade 2 goes away and one line says why. */
   var grade2Callbacks = [];
 
-  function ensureGrade2(afterReady, quiet) {
+  function ensureGrade2(afterReady, quiet, quietFailure) {
     if (!window.English2) {
-      gradeFailed(S('gradeMissing'));
+      gradeFailed(S('gradeMissing'), quietFailure);
       return;
     }
     if (window.English2.status() === 'ready') { if (afterReady) afterReady(); return; }
-    if (window.English2.status() === 'failed') { gradeFailed(window.English2.info().error); return; }
+    if (window.English2.status() === 'failed') { gradeFailed(window.English2.info().error, quietFailure); return; }
     if (afterReady) grade2Callbacks.push(afterReady);
     if (window.English2.status() === 'loading') return;
 
@@ -1400,19 +1418,21 @@
         if (opt) opt.textContent = S('gradeG2');
         cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
       } else {
-        gradeFailed(st.error);
+        gradeFailed(st.error, quietFailure);
       }
-    }, function (err) { gradeFailed(err && err.message ? err.message : String(err)); });
+    }, function (err) { gradeFailed(err && err.message ? err.message : String(err), quietFailure); });
   }
 
-  function gradeFailed(reason) {
+  function gradeFailed(reason, quiet) {
     var sel = $('grade'), opt = gradeOption('g2');
     if (opt) opt.remove();
     if (sel) sel.value = 'g1';
     var wasG2 = grade === 'g2';
     grade = 'g1';
-    /* No note line: the status carries the whole message. */
-    status(S('gradeFailedStatus'), 'bad');
+    keep('grade', grade);
+    /* No note line: the status carries the whole message. Nothing is said when the failure
+       is the quiet restore of a saved Grade 2 at startup: a fresh page must open silently. */
+    if (!quiet) status(S('gradeFailedStatus'), 'bad');
     var cbs = grade2Callbacks.slice();
     grade2Callbacks = [];
     if (wasG2) cbs.forEach(function (fn) { try { fn(); } catch (e) {} });
@@ -1485,17 +1505,34 @@
   }
   /* Embosser setup is one item in the menu that opens a second, collapsed panel, so the
      menu never grows long. Its controls keep their own ids, so nothing else moves. */
+  /* The print step opens with focus on the first thing it has to say: the copies field when
+     the tool on this computer asks for copies, and the page count itself when an embosser
+     address is saved, because that route chooses copies on the embosser's own page and the
+     field is not shown. Focus never stays behind on Print: it would leave Escape one level
+     too high, closing the whole Menu instead of the step. */
+  function focusPrintStep() {
+    var row = $('copies-row');
+    if (row && !row.hidden && $('copies')) { $('copies').focus(); return; }
+    if ($('print-info')) $('print-info').focus();
+  }
+  /* The page count the step announces. It is written when the step opens and again whenever
+     the pages are rebuilt, so a page size changed while the step is open cannot leave a stale
+     count beside the Print button. */
+  function updatePrintInfo() {
+    if (!last || !$('print-info')) return;
+    var pages = last.brf.pageCount;
+    $('print-info').textContent = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
+  }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
      actually sends. The stage line says sending, then sent or failed. */
   function openPrintStep() {
     if (!last) return;
     var step = $('print-step');
     if (!step) return;
-    var pages = last.brf.pageCount;
-    if ($('print-info')) $('print-info').textContent = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
+    updatePrintInfo();
     step.hidden = false;
     updateCopiesVisibility();
-    if ($('copies')) $('copies').focus();
+    focusPrintStep();
   }
   function closePrintStep() {
     var step = $('print-step');
@@ -1544,7 +1581,14 @@
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
-      var saveAddr = function () { addr.value = setEmbosserAddress(addr.value); updateCopiesVisibility(); };
+      var saveAddr = function () {
+        addr.value = setEmbosserAddress(addr.value);
+        /* saving an address takes the copies field away; if the cursor is in it, focus moves
+           into the step rather than falling to the page */
+        var copiesHadFocus = !!($('copies') && document.activeElement === $('copies'));
+        updateCopiesVisibility();
+        if (copiesHadFocus && $('copies-row') && $('copies-row').hidden) focusPrintStep();
+      };
       addr.addEventListener('change', saveAddr);
       addr.addEventListener('blur', saveAddr);
     }
@@ -1574,7 +1618,15 @@
           if (moreOpen() && !moreWrap.contains(ev.target)) closeMore(false);
         });
       }
-      if ($('btn-setup')) $('btn-setup').addEventListener('click', toggleSetup);
+      if ($('btn-setup')) $('btn-setup').addEventListener('click', function () {
+        toggleSetup();
+        /* The panel opens the way the print step does: focus goes to its first control, so a
+           reader hears what is inside it instead of having to hunt with Tab. Closing it puts
+           focus back on the button that owns it. */
+        var p = $('setup-panel');
+        if (p && !p.hidden) { if ($('pagesize')) $('pagesize').focus(); }
+        else $('btn-setup').focus();
+      });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { closeMore(true); printResult(); });
       document.addEventListener('keydown', function (ev) {
@@ -1591,18 +1643,29 @@
         }
         if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
         ev.preventDefault();
-        /* Escape closes one level at a time: the print step, then the panel, then the menu */
-        if (printStepOpen() && $('print-step').contains(document.activeElement)) {
+        /* Escape closes one level at a time: the print step, then the setup panel, then the
+           menu — on both print routes. The level the focus is in goes first; after that the
+           deepest open level goes. The Print button counts as inside the step, because with
+           an embosser address saved the copies field is not shown and focus has no field to
+           land in. Nothing is ever hidden with the focus still inside it: when the level
+           closes, focus moves to the control that owns it. */
+        var step = $('print-step');
+        var panel = $('setup-panel');
+        var active = document.activeElement;
+        var inStep = !!(step && !step.hidden && (step.contains(active) || active === $('btn-print')));
+        var inPanel = !!(panel && !panel.hidden && panel.contains(active));
+        if (inStep) {
           closePrintStep();
           if ($('btn-print')) $('btn-print').focus();
           return;
         }
-        var panel = $('setup-panel');
-        if (panel && !panel.hidden && panel.contains(document.activeElement)) {
+        if (inPanel) {
           collapseSetup();
           if ($('btn-setup')) $('btn-setup').focus();
           return;
         }
+        if (printStepOpen()) { closePrintStep(); return; }
+        if (panel && !panel.hidden) { collapseSetup(); return; }
         closeMore(true);
       });
     }
@@ -1635,7 +1698,7 @@
 
     if ($('input-lang')) $('input-lang').addEventListener('change', function () {
       inputMode = this.value === 'hi' || this.value === 'en' ? this.value : 'auto';
-      try { sessionStorage.setItem('bp.inputmode', inputMode); } catch (e) {}
+      keep('inputlang', inputMode);
       if (inputMode !== 'auto') setTranslationLang(inputMode);
       else applyDetection(false);
       updateGradeVisibility();
@@ -1703,16 +1766,15 @@
     applyLayoutSettings(savedLayout);
     settingsReady = true;
 
-    var savedInput = null;
-    try { savedInput = sessionStorage.getItem('bp.inputmode'); } catch (e) {}
+    /* Input language and English grade stay as they were left, and neither says a word
+       about it: the control simply holds the value it held last time. */
+    var savedInput = kept('inputlang');
     if (savedInput === 'hi' || savedInput === 'en' || savedInput === 'auto') inputMode = savedInput;
     if ($('input-lang')) $('input-lang').value = inputMode;
     setTranslationLang(inputMode === 'auto' ? 'en' : inputMode, false);
     updateGradeVisibility();
 
-    var savedGrade = null;
-    try { savedGrade = sessionStorage.getItem('bp.grade'); } catch (e) {}
-    if (savedGrade === 'g2' && window.English2 && window.English2.status() === 'ready') setGrade('g2', false);
+    restoreGrade(kept('grade'));
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
