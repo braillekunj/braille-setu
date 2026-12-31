@@ -1973,6 +1973,44 @@
     if ($('copies')) $('copies').disabled = !on;
   }
 
+  /* The address is set once and then out of sight. With one saved the menu shows a short line
+     and a button to change it, so the address is neither on screen nor read out every time the
+     menu opens; the field appears only while it is being changed. With none saved the field is
+     the first-time setup and nothing else shows. */
+  function addrEditing(on) {
+    var saved = !!embosserAddress();
+    if (on && !saved) on = false;
+    if ($('addr-ready')) $('addr-ready').hidden = !saved || on;
+    if ($('addr-row')) $('addr-row').hidden = saved && !on;
+    if ($('btn-addr-change')) $('btn-addr-change').hidden = !saved || on;
+    if ($('btn-addr-save')) $('btn-addr-save').hidden = !on;
+  }
+  /* Saving takes the field away again, so whatever had focus inside it moves to the button
+     that brings it back: nothing is ever hidden with the focus still in it. That only happens
+     when the press itself is what closes the field; a reader who tabs away is already on the
+     next control, and pulling focus back would cost them a Tab. */
+  function saveAddrField(moveFocus) {
+    var addr = $('embosser-addr');
+    var had = !!embosserAddress();
+    var value = addr ? setEmbosserAddress(addr.value) : '';
+    if (addr) addr.value = value;
+    if (moveFocus) {
+      /* focus moves before the field goes away: landing on an element that is about to be
+         hidden drops focus to the page, and the menu closes behind it */
+      if (value && $('btn-addr-change')) {
+        $('btn-addr-change').hidden = false;
+        $('btn-addr-change').focus();
+      } else if (addr) {
+        addr.focus();
+      }
+    }
+    addrEditing(false);
+    updatePrintRoute();
+    if (value) status(S('addrSaved'), 'good');
+    else if (had) status(S('addrRemoved'), 'good');
+    return value;
+  }
+
   function wire() {
     $('btn-translate').addEventListener('click', translate);
     if ($('btn-goto-text')) $('btn-goto-text').addEventListener('click', gotoText);
@@ -1992,17 +2030,31 @@
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
-      var saveAddr = function () {
+      addr.addEventListener('change', function () {
         addr.value = setEmbosserAddress(addr.value);
-        /* saving an address takes the copies field away; if the cursor is in it, focus moves
-           into the step rather than falling to the page */
-        var copiesHadFocus = !!($('copies') && document.activeElement === $('copies'));
         updatePrintRoute();
-        if (copiesHadFocus && $('copies-row') && $('copies-row').hidden) focusPrintStep();
-      };
-      addr.addEventListener('change', saveAddr);
-      addr.addEventListener('blur', saveAddr);
+      });
+      addr.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); saveAddrField(true); }
+      });
     }
+    if ($('btn-addr-change')) $('btn-addr-change').addEventListener('click', function () {
+      var input = $('embosser-addr');
+      if (!input) return;
+      input.value = embosserAddress();
+      addrEditing(true);
+      input.focus();
+      try { input.select(); } catch (e) {}
+    });
+    if ($('btn-addr-save')) $('btn-addr-save').addEventListener('click', function () { saveAddrField(true); });
+    if ($('addr-block')) $('addr-block').addEventListener('focusout', function (ev) {
+      /* only while the field is open: moving focus within the block is not leaving it, and a
+         collapse that happens as the user tabs away must not pull focus back */
+      if (!($('addr-row') && !$('addr-row').hidden)) return;
+      if (ev.relatedTarget && $('addr-block').contains(ev.relatedTarget)) return;
+      saveAddrField(false);
+    });
+    addrEditing(false);
     if ($('copies')) {
       var savedCopies = 1;
       try { savedCopies = parseInt(sessionStorage.getItem(COPIES_KEY) || '1', 10) || 1; } catch (e) {}

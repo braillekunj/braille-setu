@@ -124,6 +124,13 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 /* The embosser address is its own item in the menu, below the setup panel. */
 .menu-addr{padding:10px 2px; border-bottom:1px solid var(--line); min-width:0}
 .menu-addr input[type="text"]{max-width:100%}
+/* The address is out of sight once it is set: one short line, and a button that brings the
+   field back when the Wi-Fi changes. */
+.addr-block{border-bottom:1px solid var(--line)}
+.menu-addr-note{margin:10px 2px; font-weight:700}
+.addr-actions{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px}
+.addr-actions:empty{display:none}
+.addr-block .menu-addr{border-bottom:0}
 .print-step{display:flex; flex-direction:column; gap:8px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
 .print-step[hidden]{display:none}
 .print-info{margin:0; font-weight:700}
