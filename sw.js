@@ -9,7 +9,7 @@
    every table it includes. That is the heavy part, and it is exactly the part that must not
    need the network. */
 
-var VERSION = 'v1-2026-12-31q';
+var VERSION = 'v1-2026-12-31s';
 var CACHE = 'braille-setu-' + VERSION;
 
 var ASSETS = [

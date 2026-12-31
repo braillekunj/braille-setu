@@ -1857,11 +1857,8 @@
   function moreParts() { return { wrap: $('more-wrap'), btn: $('btn-more'), menu: $('more-menu') }; }
   function moreOpen() { var m = moreParts(); return !!(m.menu && !m.menu.hidden); }
   function moreFirst() {
-    var m = moreParts();
-    if (!m.menu) return null;
-    var items = m.menu.querySelectorAll('button');
-    for (var i = 0; i < items.length; i++) if (!items[i].disabled) return items[i];
-    return items[0] || null;
+    var list = menuFocusables();
+    return list.length ? list[0] : null;
   }
   /* While the menu is open the rest of the page is inert: out of the reading order and out of
      the Tab order, so a screen reader hears the menu's own items and nothing else. Closing it
@@ -1877,8 +1874,11 @@
   }
   function menuFocusables() {
     var m = moreParts();
-    if (!m.menu) return [];
-    var list = m.menu.querySelectorAll('button,input,select,textarea,a[href]');
+    if (!m.wrap) return [];
+    /* whichever panel is on screen: the menu, or Embosser setup when it has taken its place */
+    var root = setupOpen() ? $('setup-panel') : m.menu;
+    if (!root) return [];
+    var list = root.querySelectorAll('button,input,select,textarea,a[href]');
     var out = [];
     for (var i = 0; i < list.length; i++) {
       var el = list[i];
@@ -1898,17 +1898,43 @@
   }
   function closeMore(returnFocus) {
     var m = moreParts();
-    if (!m.btn || !m.menu || m.menu.hidden) return;
+    if (!m.btn || !m.menu) return;
+    var panel = $('setup-panel');
+    if (m.menu.hidden && (!panel || panel.hidden)) return;
     m.menu.hidden = true;
+    if (panel) panel.hidden = true;
+    if ($('btn-setup')) $('btn-setup').setAttribute('aria-expanded', 'false');
     m.btn.setAttribute('aria-expanded', 'false');
     setPageInert(false);
-    /* the menu always opens compact: the setup panel starts collapsed again */
-    collapseSetup();
     closePrintStep();
     if (returnFocus) m.btn.focus();
   }
   /* Settings is one item in the menu that opens a second, collapsed panel, so the menu never
      grows long. Every setting lives inside it, and its controls keep their own ids. */
+  /* Embosser setup is a panel of its own, opened from the menu: the menu goes away, the panel
+     takes its place, and Back or Escape puts the menu back with focus on the button that
+     opened it. Nothing inside the panel opens anything. */
+  function openSetup() {
+    var menu = $('more-menu'), panel = $('setup-panel'), btn = $('btn-setup');
+    if (!menu || !panel) return;
+    menu.hidden = true;
+    panel.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    if ($('setup-heading')) $('setup-heading').focus();
+  }
+  function closeSetup(returnFocus) {
+    var menu = $('more-menu'), panel = $('setup-panel'), btn = $('btn-setup');
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    if (menu) menu.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus && btn) btn.focus();
+  }
+  function setupOpen() {
+    var panel = $('setup-panel');
+    return !!(panel && !panel.hidden);
+  }
+
   /* The print step opens with focus on the first thing it has to say: the copies field when
      the tool on this computer asks for copies, and the page count itself when an embosser
      address is saved, because that route chooses copies on the embosser's own page and the
@@ -1949,17 +1975,6 @@
   function printStepOpen() {
     var step = $('print-step');
     return !!(step && !step.hidden);
-  }
-  function collapseSetup() {
-    var p = $('setup-panel'), b = $('btn-setup');
-    if (p) p.hidden = true;
-    if (b) b.setAttribute('aria-expanded', 'false');
-  }
-  function toggleSetup() {
-    var p = $('setup-panel'), b = $('btn-setup');
-    if (!p) return;
-    p.hidden = !p.hidden;
-    if (b) b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
   }
   /* Nothing to download or print until there is a result, so the two items are not in the
      menu at all until then: a greyed button that does nothing is no use to anyone. They come
@@ -2076,24 +2091,17 @@
           if (!moreWrap.contains(ev.relatedTarget)) closeMore(false);
         });
         document.addEventListener('click', function (ev) {
-          if (moreOpen() && !moreWrap.contains(ev.target)) closeMore(false);
+          if ((moreOpen() || setupOpen()) && !moreWrap.contains(ev.target)) closeMore(false);
         });
       }
-      if ($('btn-setup')) $('btn-setup').addEventListener('click', function () {
-        toggleSetup();
-        /* The panel opens the way the print step does: focus goes to its first control, so a
-           reader hears what is inside it instead of having to hunt with Tab. Closing it puts
-           focus back on the button that owns it. */
-        var p = $('setup-panel');
-        if (p && !p.hidden) { if ($('pagesize')) $('pagesize').focus(); }
-        else $('btn-setup').focus();
-      });
+      if ($('btn-setup')) $('btn-setup').addEventListener('click', function () { openSetup(); });
+      if ($('btn-setup-back')) $('btn-setup-back').addEventListener('click', function () { closeSetup(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { closeMore(true); printResult(); });
       if ($('btn-send-tool')) $('btn-send-tool').addEventListener('click', function () { closeMore(true); sendToTool(); });
       if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { closeMore(true); openPrinterPage(); });
       document.addEventListener('keydown', function (ev) {
-        if (!moreOpen()) return;
+        if (!moreOpen() && !setupOpen()) return;
         if (ev.key === 'Tab') {
           /* focus stays inside the menu while it is open */
           var list = menuFocusables();
@@ -2112,23 +2120,18 @@
            an embosser address saved the copies field is not shown and focus has no field to
            land in. Nothing is ever hidden with the focus still inside it: when the level
            closes, focus moves to the control that owns it. */
+        /* One level at a time: Embosser setup back to the menu, then the print step, then the
+           menu itself. */
+        if (setupOpen()) { closeSetup(true); return; }
         var step = $('print-step');
-        var panel = $('setup-panel');
         var active = document.activeElement;
         var inStep = !!(step && !step.hidden && (step.contains(active) || active === $('btn-print')));
-        var inPanel = !!(panel && !panel.hidden && panel.contains(active));
         if (inStep) {
           closePrintStep();
           if ($('btn-print')) $('btn-print').focus();
           return;
         }
-        if (inPanel) {
-          collapseSetup();
-          if ($('btn-setup')) $('btn-setup').focus();
-          return;
-        }
         if (printStepOpen()) { closePrintStep(); return; }
-        if (panel && !panel.hidden) { collapseSetup(); return; }
         closeMore(true);
       });
     }

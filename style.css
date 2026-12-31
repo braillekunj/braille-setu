@@ -124,6 +124,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 /* The embosser address is its own item in the menu, below the setup panel. */
 /* The menu carries one short line about the embosser, never the address itself: the address
    and the name are settings, and they live in Embosser setup with the rest. */
+/* The menu is one list: a heading over the settings, then the embosser line, then the
+   actions. Nothing inside it opens anything else. */
+.menu-head{margin:10px 2px 6px; font-size:.95rem; font-weight:700; color:var(--ink-soft)}
+.menu-settings{padding:0 2px 10px; border-bottom:1px solid var(--line)}
 .menu-addr-line{margin:0; padding:10px 2px; border-bottom:1px solid var(--line); font-weight:700}
 .setup-addr-help{margin-top:14px}
 .print-step{display:flex; flex-direction:column; gap:8px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}

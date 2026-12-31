@@ -37,54 +37,11 @@
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
         <div class="more-menu" id="more-menu" hidden>
-          <button type="button" class="btn" id="btn-setup" aria-expanded="false" aria-controls="setup-panel" data-t="setupBtn">Settings</button>
-          <div class="setup-panel" id="setup-panel" hidden>
-            <p class="setting">
-              <label for="pagesize" data-t="pageSizeLabel">Page size</label>
-              <select id="pagesize"></select>
-            </p>
-            <div class="custom-size" id="custom-size" hidden>
-              <p class="setting">
-                <label for="cols" data-t="colsLabel">Cells per line</label>
-                <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
-              </p>
-              <p class="setting">
-                <label for="rows" data-t="rowsLabel">Lines per page</label>
-                <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
-              </p>
-            </div>
-            <p class="setting">
-              <label for="topmargin" data-t="topMarginLabel">Top margin (lines)</label>
-              <input type="number" id="topmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
-            </p>
-            <p class="setting">
-              <label for="leftmargin" data-t="leftMarginLabel">Left margin (cells)</label>
-              <input type="number" id="leftmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
-            </p>
-            <p class="setting check">
-              <input type="checkbox" id="pagenums" checked>
-              <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
-            </p>
-            <p class="setting check">
-              <input type="checkbox" id="blankbetween">
-              <label for="blankbetween" data-t="blankBetweenLabel">Blank line between paragraphs</label>
-            </p>
-            <!-- The printer on the Wi-Fi, and the name the page calls it by. The browser cannot
-                 read the name from the printer, so it is typed once here. Two labelled fields,
-                 no explanation. -->
-            <p class="setting">
-              <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
-              <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
-            </p>
-            <p class="setting">
-              <label for="embosser-name" data-t="nameLabel">Embosser name</label>
-              <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
-            </p>
-          </div>
+          <button type="button" class="btn" id="btn-setup" aria-expanded="false" aria-controls="setup-panel" data-t="setupBtn">Embosser setup</button>
           <!-- One short line, never the address itself: the address and the embosser's name
                are embosser settings, so they live in the setup panel above with the rest. The
                line says which embosser the sheet will go to, by name. -->
-          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Settings.</p>
+          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Embosser setup.</p>
           <button type="button" class="btn primary" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria" disabled hidden>Download the .brf file</button>
           <button type="button" class="btn" id="btn-share" data-t="shareBtn" data-t-aria="shareBtnAria" disabled hidden>Share the .brf file</button>
           <button type="button" class="btn" id="btn-txt" data-t="txtBtn" disabled hidden>Download the text as .txt</button>
@@ -114,6 +71,56 @@
                  firmware, the printer's own page still prints the same sheet. Shown only
                  when an address is saved, because that page is the address. -->
             <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
+          </div>
+        </div>
+
+        <!-- Embosser setup is its own panel, opened deliberately from the menu: a heading, a
+             Back control that returns to the menu, then every setting in one flat list. -->
+        <div class="setup-panel" id="setup-panel" hidden>
+          <h2 class="menu-head" id="setup-heading" tabindex="-1" data-t="setupHead">Embosser setup</h2>
+          <button type="button" class="btn" id="btn-setup-back" data-t="backBtn">Back</button>
+          <div class="menu-settings" id="menu-settings" role="group" aria-labelledby="setup-heading">
+          <p class="setting">
+            <label for="pagesize" data-t="pageSizeLabel">Page size</label>
+            <select id="pagesize"></select>
+          </p>
+          <div class="custom-size" id="custom-size" hidden>
+            <p class="setting">
+              <label for="cols" data-t="colsLabel">Cells per line</label>
+              <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
+            </p>
+            <p class="setting">
+              <label for="rows" data-t="rowsLabel">Lines per page</label>
+              <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
+            </p>
+          </div>
+          <p class="setting">
+            <label for="topmargin" data-t="topMarginLabel">Top margin (lines)</label>
+            <input type="number" id="topmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
+          </p>
+          <p class="setting">
+            <label for="leftmargin" data-t="leftMarginLabel">Left margin (cells)</label>
+            <input type="number" id="leftmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
+          </p>
+          <p class="setting check">
+            <input type="checkbox" id="pagenums" checked>
+            <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
+          </p>
+          <p class="setting check">
+            <input type="checkbox" id="blankbetween">
+            <label for="blankbetween" data-t="blankBetweenLabel">Blank line between paragraphs</label>
+          </p>
+          <!-- The printer on the Wi-Fi, and the name the page calls it by. The browser cannot
+               read the name from the printer, so it is typed once here. Two labelled fields,
+               no explanation. -->
+          <p class="setting">
+            <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
+            <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
+          </p>
+          <p class="setting">
+            <label for="embosser-name" data-t="nameLabel">Embosser name</label>
+            <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
+          </p>
           </div>
         </div>
       </div>
