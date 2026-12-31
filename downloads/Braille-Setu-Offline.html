@@ -498,7 +498,8 @@ a{color:var(--accent)}
             <div id="wifi-fields">
               <p class="setting">
                 <label for="embosser-addr" data-t="addrLabel">Embosser address (IP)</label>
-                <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
+                <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="addr-help">
+                <span class="help" id="addr-help" data-t="addrHelp">Like 192.168.1.50</span>
               </p>
             </div>
             <p class="setting">
@@ -1069,6 +1070,7 @@ window.STRINGS = {
     printOverWifiBtn: "Print over Wi-Fi",
     printOnThisComputerBtn: "Print on this computer",
     addrLabel: "Embosser address (IP)",
+    addrHelp: "Like 192.168.1.50",
     printToolFailed: "The tool could not print it. Open Braille Setu Emboss Settings and check the printer.",
     findLabel: "Find in the result",
     findBtn: "Find",
@@ -1251,6 +1253,7 @@ window.STRINGS = {
     printOverWifiBtn: "वाई-फ़ाई से छापिए",
     printOnThisComputerBtn: "इस कंप्यूटर पर छापिए",
     addrLabel: "एम्बॉसर का पता (IP)",
+    addrHelp: "जैसे 192.168.1.50",
     printToolFailed: "टूल छाप नहीं पाया। ब्रेल सेतु एम्बॉस सेटिंग्स खोलकर प्रिंटर जाँचिए।",
     findLabel: "नतीजे में खोजिए",
     findBtn: "खोजिए",
