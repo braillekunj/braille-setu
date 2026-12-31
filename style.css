@@ -170,6 +170,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
    field-like ring. A soft marker says where focus is without looking typable. */
 .print-info:focus, .print-info:focus-visible{outline:none; box-shadow:inset 3px 0 0 var(--accent); padding-left:8px; border-radius:2px}
 .print-note{margin-top:6px; padding-left:8px; border-left:3px solid var(--line); }
+.print-last{margin-top:10px; padding-left:8px; border-left:3px solid var(--line); }
 .cellgrid{
   overflow-x:auto; overflow-y:hidden; max-width:100%; padding:10px; background:var(--surface-2);
   border-radius:12px; border:1px solid var(--line);

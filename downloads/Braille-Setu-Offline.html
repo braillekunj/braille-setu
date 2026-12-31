@@ -199,6 +199,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
    field-like ring. A soft marker says where focus is without looking typable. */
 .print-info:focus, .print-info:focus-visible{outline:none; box-shadow:inset 3px 0 0 var(--accent); padding-left:8px; border-radius:2px}
 .print-note{margin-top:6px; padding-left:8px; border-left:3px solid var(--line); }
+.print-last{margin-top:10px; padding-left:8px; border-left:3px solid var(--line); }
 .cellgrid{
   overflow-x:auto; overflow-y:hidden; max-width:100%; padding:10px; background:var(--surface-2);
   border-radius:12px; border:1px solid var(--line);
@@ -1097,9 +1098,10 @@ window.STRINGS = {
     printOnThisComputerBtn: "Print on this computer",
     addrLabel: "Embosser address (IP)",
     addrHelp: "Like 192.168.1.50",
-    lastPrintSent: "Last sent {time} to {to}: {pages} pages, {sheets} sheets.",
-    lastPrintReplied: "Last sent {time} to {to}: {pages} pages, {sheets} sheets. The embosser replied.",
-    lastPrintNoReply: "Last sent {time} to {to}: {pages} pages, {sheets} sheets. No reply came back, so the address may be wrong.",
+    lastPrintSent: "Last sent {time} to {to}: {paper}.",
+    lastPrintReplied: "Last sent {time} to {to}: {paper}. The tool sent it and the embosser replied.",
+    lastPrintNoReply: "Last sent {time} to {to}: {paper}. No reply came back, so the address may be wrong.",
+    lastPrintUnseen: "Last sent {time} to {to}: {paper}. The browser cannot see the embosser's reply, so check the sheet came out.",
     lastPrintComputer: "this computer",
 
     printToolFailed: "The tool could not print it. Open Braille Setu Emboss Settings and check the printer.",
@@ -1285,9 +1287,10 @@ window.STRINGS = {
     printOnThisComputerBtn: "इस कंप्यूटर पर छापिए",
     addrLabel: "एम्बॉसर का पता (IP)",
     addrHelp: "जैसे 192.168.1.50",
-    lastPrintSent: "पिछली बार {time} पर {to} को भेजा: {pages} पेज, {sheets} शीट।",
-    lastPrintReplied: "पिछली बार {time} पर {to} को भेजा: {pages} पेज, {sheets} शीट। एम्बॉसर ने जवाब दिया।",
-    lastPrintNoReply: "पिछली बार {time} पर {to} को भेजा: {pages} पेज, {sheets} शीट। कोई जवाब नहीं आया, पता ग़लत हो सकता है।",
+    lastPrintSent: "पिछली बार {time} पर {to} को भेजा: {paper}।",
+    lastPrintReplied: "पिछली बार {time} पर {to} को भेजा: {paper}। टूल ने भेजा और एम्बॉसर ने जवाब दिया।",
+    lastPrintNoReply: "पिछली बार {time} पर {to} को भेजा: {paper}। कोई जवाब नहीं आया, पता ग़लत हो सकता है।",
+    lastPrintUnseen: "पिछली बार {time} पर {to} को भेजा: {paper}। ब्राउज़र एम्बॉसर का जवाब नहीं देख सकता, इसलिए देख लें कि शीट निकली या नहीं।",
     lastPrintComputer: "यह कंप्यूटर",
 
     printToolFailed: "टूल छाप नहीं पाया। ब्रेल सेतु एम्बॉस सेटिंग्स खोलकर प्रिंटर जाँचिए।",
@@ -4737,6 +4740,7 @@ window.STRINGS = {
       }
     }).catch(function () {
       if (timer) clearTimeout(timer);
+      if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
       /* the tool is not there. That is a tool problem, not an address problem: say what is
          wrong and leave the address field alone. */
       status(S('printNoTool'), 'bad');
@@ -4805,8 +4809,11 @@ window.STRINGS = {
     } catch (e) {
       time = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     }
-    var key = rec.how === 'replied' ? 'lastPrintReplied' : (rec.how === 'noreply' ? 'lastPrintNoReply' : 'lastPrintSent');
-    line.textContent = S(key, { time: time, pages: rec.pages, sheets: rec.sheets, to: rec.to });
+    var key = rec.how === 'replied' ? 'lastPrintReplied'
+      : rec.how === 'noreply' ? 'lastPrintNoReply'
+      : rec.how === 'unseen' ? 'lastPrintUnseen' : 'lastPrintSent';
+    var paper = (rec.pages === 1 && rec.sheets === 1) ? S('paperOne') : S('paperLine', { pages: rec.pages, sheets: rec.sheets });
+    line.textContent = S(key, { time: time, paper: paper, to: rec.to });
     line.hidden = false;
   }
 
@@ -4833,7 +4840,9 @@ window.STRINGS = {
     form.action = 'http://' + address + PRINT_ENDPOINT;
     status(S('printing'), 'good');
     /* sent, and only sent: whether anything came back is decided by watchReply below */
-    notePrint(address, 'sent');
+    /* over Wi-Fi the browser cannot read the embosser's answer: a wrong address and a right
+       one look the same from here, so the line says only what is certain */
+    notePrint(address, 'unseen');
     try {
       form.submit();
     } catch (e) {
@@ -4869,20 +4878,17 @@ window.STRINGS = {
       if (closed) {
         clearInterval(tick);
         status(S('printSent', { name: embosserLabel() }), 'good');
-        if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
         return;
       }
       if (Date.now() - started > 15000) {
         clearInterval(tick);
         status(S('printNoReply'), 'bad');
-        if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
       }
     }, 400);
   }
 
   function replyArrived(win) {
     status(S('printSent', { name: embosserLabel() }), 'good');
-    if (lastPrintTo) notePrint(lastPrintTo, 'replied');
     /* a beat to read the reply, then the window goes and the page comes back */
     setTimeout(function () {
       var still = false;

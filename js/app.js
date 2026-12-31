@@ -1432,6 +1432,7 @@
       }
     }).catch(function () {
       if (timer) clearTimeout(timer);
+      if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
       /* the tool is not there. That is a tool problem, not an address problem: say what is
          wrong and leave the address field alone. */
       status(S('printNoTool'), 'bad');
@@ -1500,8 +1501,11 @@
     } catch (e) {
       time = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     }
-    var key = rec.how === 'replied' ? 'lastPrintReplied' : (rec.how === 'noreply' ? 'lastPrintNoReply' : 'lastPrintSent');
-    line.textContent = S(key, { time: time, pages: rec.pages, sheets: rec.sheets, to: rec.to });
+    var key = rec.how === 'replied' ? 'lastPrintReplied'
+      : rec.how === 'noreply' ? 'lastPrintNoReply'
+      : rec.how === 'unseen' ? 'lastPrintUnseen' : 'lastPrintSent';
+    var paper = (rec.pages === 1 && rec.sheets === 1) ? S('paperOne') : S('paperLine', { pages: rec.pages, sheets: rec.sheets });
+    line.textContent = S(key, { time: time, paper: paper, to: rec.to });
     line.hidden = false;
   }
 
@@ -1528,7 +1532,9 @@
     form.action = 'http://' + address + PRINT_ENDPOINT;
     status(S('printing'), 'good');
     /* sent, and only sent: whether anything came back is decided by watchReply below */
-    notePrint(address, 'sent');
+    /* over Wi-Fi the browser cannot read the embosser's answer: a wrong address and a right
+       one look the same from here, so the line says only what is certain */
+    notePrint(address, 'unseen');
     try {
       form.submit();
     } catch (e) {
@@ -1564,20 +1570,17 @@
       if (closed) {
         clearInterval(tick);
         status(S('printSent', { name: embosserLabel() }), 'good');
-        if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
         return;
       }
       if (Date.now() - started > 15000) {
         clearInterval(tick);
         status(S('printNoReply'), 'bad');
-        if (lastPrintTo) notePrint(lastPrintTo, 'noreply');
       }
     }, 400);
   }
 
   function replyArrived(win) {
     status(S('printSent', { name: embosserLabel() }), 'good');
-    if (lastPrintTo) notePrint(lastPrintTo, 'replied');
     /* a beat to read the reply, then the window goes and the page comes back */
     setTimeout(function () {
       var still = false;
