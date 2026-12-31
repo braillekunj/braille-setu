@@ -40,10 +40,9 @@
           <button type="button" class="btn" id="btn-settings" aria-expanded="false" aria-controls="settings-panel" data-t="wifiBtn">Wi-Fi printing</button>
           <button type="button" class="btn" id="btn-setup" aria-expanded="false" aria-controls="setup-panel" data-t="setupBtn">Embosser setup</button>
           <!-- The menu holds the two panels and this one line, and nothing else. The actions
-               on a result live beside the result, not here. The line says which way the sheet
-               goes, and the embosser's name when the Wi-Fi route is the one set; never the
-               address itself. -->
-          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Settings.</p>
+               on a result live beside the result, not here. The line says how the sheet gets
+               to the embosser, by name when it goes over Wi-Fi; never the address itself. -->
+          <p class="menu-addr-line" id="addr-line">No embosser address yet. Set it in Wi-Fi printing.</p>
           <button type="button" class="btn" id="btn-txt" data-t="txtBtn" disabled hidden>Download the text as .txt</button>
           <button type="button" class="btn" id="btn-share-txt" data-t="shareTxtBtn" data-t-aria="shareTxtAria" disabled hidden>Share the text as .txt</button>
           <button type="button" class="btn" id="btn-docx" data-t="docxBtn" disabled hidden>Download the text as .docx</button>
@@ -201,18 +200,18 @@
                 <label for="copies" data-t="copiesLabel">Copies</label>
                 <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric" aria-describedby="print-info">
               </p>
-              <!-- One route, the one Settings configures: the label says which before it is
-                   pressed, and the other route is not on the step at all. -->
+              <!-- The button that works here, named so it is known before it is pressed:
+                   over Wi-Fi when an address is saved, through the tool when it answers. -->
               <button type="button" class="btn primary" id="btn-send" data-t="printBtn" data-t-aria="printBtn" disabled>Print</button>
-            <!-- The other route, shown only when it works on this device too: the main button
-                 is the route chosen in Settings, and a route that works is never hidden. -->
+            <!-- The other way, shown only when it works on this device too: a way that works
+                 is never hidden, and one that cannot work never appears. -->
             <button type="button" class="btn" id="btn-send-alt" hidden disabled>Print</button>
               <!-- The Wi-Fi route's fallback: the printer's own page prints the same sheet when
                    the direct send does nothing on this firmware. Shown only on that route, and
                    only when an address is saved, because that page is the address. -->
-              <!-- On a phone or tablet the local route cannot work at all: the tool is not
-                 there. The step says so and offers the way to Settings instead of a button
-                 that would fail. -->
+              <!-- With no address saved and no tool answering, the step says what is missing and
+                 offers the way to the panel that fixes it, instead of a button that would
+                 fail. -->
             <button type="button" class="btn" id="btn-to-settings" data-t="wifiBtn" hidden>Wi-Fi printing</button>
             <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
             </div>
