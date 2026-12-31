@@ -1299,14 +1299,18 @@
      own page both belong on screen; on the local route the step is the tool's and neither is
      shown. The other route is never a second button on this step. */
   function updatePrintRoute() {
-    var direct = routeIsWifi() && !!embosserAddress();
-    var works = routeWorks();
+    var local = localAvailable(), wifi = wifiAvailable();
+    var primaryLocal = primaryIsLocal();
+    var both = local && wifi;
+    var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
     if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
-    if ($('btn-open-page')) $('btn-open-page').hidden = !direct;
-    /* a button that cannot print is not offered: the step says why and points at Settings */
-    if ($('btn-send')) $('btn-send').hidden = !works;
-    if ($('btn-to-settings')) $('btn-to-settings').hidden = works;
+    if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
+    /* the chosen route is the main button; the other route is offered beside it only when it
+       works too, so a route that works is never hidden and one that cannot work never appears */
+    if ($('btn-send')) $('btn-send').hidden = !(local || wifi);
+    if ($('btn-send-alt')) $('btn-send-alt').hidden = !both;
+    if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
     applyPrintLabels();
     updateAddrLine();
   }
@@ -1314,13 +1318,20 @@
      route, and on the local route the button says so in its own words. */
   function applyPrintLabels() {
     var btn = $('btn-send');
-    if (!btn) return;
-    if (routeIsWifi()) {
+    var alt = $('btn-send-alt');
+    var primaryLocal = primaryIsLocal();
+    var both = localAvailable() && wifiAvailable();
+    if (btn) {
       btn.textContent = S('printBtn');
-      btn.setAttribute('aria-label', S('printOverWifiAria', { name: embosserLabel() }));
-    } else {
-      btn.textContent = S('printBtn');
-      btn.setAttribute('aria-label', S('printViaToolAria'));
+      btn.setAttribute('aria-label', primaryLocal ? S('printViaToolAria')
+        : S('printOverWifiAria', { name: embosserLabel() }));
+    }
+    /* the second route, when both work: its own words, so the two buttons are told apart */
+    if (alt) {
+      alt.textContent = primaryLocal ? S('printViaWifiBtn') : S('printViaToolBtn');
+      alt.setAttribute('aria-label', primaryLocal ? S('printOverWifiAria', { name: embosserLabel() })
+        : S('printViaToolAria'));
+      alt.hidden = !both;
     }
   }
 
@@ -1399,11 +1410,17 @@
 
   function printResult() {
     if (!last) return;
-    if (!routeIsWifi()) { sendToTool(); return; }
+    if (primaryIsLocal()) { sendToTool(); return; }
     var address = embosserAddress();
     /* the Wi-Fi route without an address is said plainly, not quietly sent another way */
     if (!address) { status(S('printNoAddress'), 'bad'); return; }
     sendDirect(address);
+  }
+  /* the second button on the step: whichever route the main one is not */
+  function printResultAlt() {
+    if (!last) return;
+    if (primaryIsLocal()) { var address = embosserAddress(); if (address) sendDirect(address); return; }
+    sendToTool();
   }
 
   /* The .brf goes into the form's file field, named the same way a download is named. A
@@ -1928,8 +1945,7 @@
      place, keeps its own Back control, and Escape does the same thing. Nothing inside a
      panel opens anything else, and a hidden panel is out of the Tab order. */
   var PANELS = [
-    { panel: 'settings-panel', btn: 'btn-settings', head: 'settings-heading' },
-    { panel: 'setup-panel', btn: 'btn-setup', head: 'setup-heading' }
+    { panel: 'settings-panel', btn: 'btn-settings', head: 'settings-heading' }
   ];
   function openPanel(cfg) {
     var menu = $('more-menu'), panel = $(cfg.panel), btn = $(cfg.btn);
@@ -1961,7 +1977,7 @@
      field is not shown. Focus never stays behind on Print: it would leave Escape one level
      too high, closing the whole Menu instead of the step. */
   function focusPrintStep() {
-    if (!routeWorks()) { if ($('print-info')) $('print-info').focus(); return; }
+    if (!localAvailable() && !wifiAvailable()) { if ($('print-info')) $('print-info').focus(); return; }
     var row = $('copies-row');
     if (row && !row.hidden && $('copies')) { $('copies').focus(); return; }
     if ($('print-info')) $('print-info').focus();
@@ -1975,9 +1991,9 @@
     var text = pages === 1 ? S('onePage') : S('manyPages', { n: pages });
     /* the step says which embosser the sheet is going to, by name: it is the one thing the
        press depends on and the one thing a reader cannot see */
-    if (!routeWorks()) text += '. ' + S('printNeedsWifi');
-    else if (!routeIsWifi()) text += '. ' + S('printGoingTool');
-    else if (embosserAddress()) text += '. ' + S('printGoingTo', { name: embosserLabel() });
+    if (!localAvailable() && !wifiAvailable()) text += '. ' + S('printNoRoute');
+    else if (primaryIsLocal()) text += '. ' + S('printGoingTool');
+    else text += '. ' + S('printGoingTo', { name: embosserLabel() });
     $('print-info').textContent = text;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
@@ -1986,6 +2002,8 @@
     if (!last) return;
     var step = $('print-step');
     if (!step) return;
+    /* the tool may have been started or closed since the page loaded */
+    probeTool();
     updatePrintInfo();
     step.hidden = false;
     updatePrintRoute();
@@ -2035,16 +2053,40 @@
     try { return localStorage.getItem(ROUTE_KEY) === 'local' ? 'local' : 'wifi'; } catch (e) { return 'wifi'; }
   }
   function routeIsWifi() { return storedRoute() !== 'local'; }
-  /* A phone or a tablet cannot run the Emboss tool, so the local route cannot print from it.
-     iPadOS reports a Mac's user agent, so the touch count is what gives it away. */
-  function deviceHasNoTool() {
-    var ua = (navigator && navigator.userAgent) || '';
-    if (/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle|Windows Phone/i.test(ua)) return true;
-    if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return true;
-    return false;
+  /* Which routes this device can actually use. The local one exists only where the Emboss
+     tool is running, so the page asks it directly: the same loopback address it prints to, a
+     GET that carries no sheet. A refused connection means the tool is not there, which is
+     what a phone, a tablet or a laptop without the tool looks like. The Wi-Fi route exists
+     wherever an address is saved, on any device on the same network. */
+  var toolReady = null;   /* null = not asked yet, true = answered, false = refused */
+  function localAvailable() { return toolReady === true; }
+  function wifiAvailable() { return !!embosserAddress(); }
+  /* the route the step acts on first: the one chosen in Settings when it is available,
+     otherwise the only one that is */
+  function primaryIsLocal() {
+    if (!localAvailable()) return false;
+    if (!wifiAvailable()) return true;
+    return !routeIsWifi();
   }
-  /* the chosen route, if this device can actually print by it */
-  function routeWorks() { return routeIsWifi() || !deviceHasNoTool(); }
+  function probeTool() {
+    var tool = CFG.embossTool || {};
+    if (!tool.url || typeof fetch !== 'function') { toolReady = false; applyRoutes(); return; }
+    var ctl = null, timer = null;
+    try {
+      if (typeof AbortController === 'function') {
+        ctl = new AbortController();
+        timer = setTimeout(function () { ctl.abort(); }, 2500);
+      }
+    } catch (e) { ctl = null; }
+    fetch(tool.url, { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function () { toolReady = true; })
+      .catch(function () { toolReady = false; })
+      .then(function () { if (timer) clearTimeout(timer); applyRoutes(); });
+  }
+  /* everything on screen that depends on which routes exist */
+  function applyRoutes() {
+    updatePrintRoute();
+  }
   function setRoute(value) {
     var r = value === 'local' ? 'local' : 'wifi';
     try { localStorage.setItem(ROUTE_KEY, r); } catch (e) {}
@@ -2083,12 +2125,10 @@
   function updateAddrLine() {
     var line = $('addr-line');
     if (!line) return;
-    if (!routeIsWifi()) {
-      line.textContent = routeWorks() ? S('addrReadyLocal') : S('addrNeedsWifi');
-      return;
-    }
-    if (!embosserAddress()) line.textContent = S('addrNotSetLine');
-    else if (embosserName()) line.textContent = S('addrReadyLine', { name: embosserName() });
+    /* the line names the route this device will use, and says plainly when there is none */
+    if (!localAvailable() && !wifiAvailable()) { line.textContent = S('addrNoRoute'); return; }
+    if (primaryIsLocal()) { line.textContent = S('addrReadyLocal'); return; }
+    if (embosserName()) line.textContent = S('addrReadyLine', { name: embosserName() });
     else line.textContent = S('addrReadyPlain');
   }
 
@@ -2127,6 +2167,9 @@
         if (!el.checked) return;
         setRoute(el.value);
         applyRoute();
+    /* the first question is whether the Emboss tool is running here: until it answers, the
+       local route is treated as absent, and the Wi-Fi route alone is offered */
+    probeTool();
       });
     });
     /* removal is its own control: the field edits, this deletes. It puts the route back to
@@ -2181,13 +2224,14 @@
          opened it */
       for (var pi = 0; pi < PANELS.length; pi++) {
         (function (cfg) {
-          if ($(cfg.btn)) $(cfg.btn).addEventListener('click', function () { openPanel(cfg); });
+          if ($(cfg.btn)) $(cfg.btn).addEventListener('click', function () { openPanel(cfg); if (cfg.panel === 'settings-panel') probeTool(); });
           if ($(cfg.btn + '-back')) $(cfg.btn + '-back').addEventListener('click', function () { closePanel(cfg, true); });
         })(PANELS[pi]);
       }
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
 
+      if ($('btn-send-alt')) $('btn-send-alt').addEventListener('click', function () { printResultAlt(); });
       if ($('btn-to-settings')) $('btn-to-settings').addEventListener('click', function (ev) {
         /* the click that opens the menu must not also be the click that closes it: the
            document's outside-click handler would see a press outside the menu */
