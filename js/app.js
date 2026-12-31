@@ -1367,7 +1367,7 @@
     if ($('btn-to-settings')) $('btn-to-settings').hidden = true;
     /* nothing can print here: the step says what is missing and offers the one thing that
        fixes it, in the same place the button would have been */
-    if ($('print-tool')) $('print-tool').hidden = canPrint;
+    if ($('print-tool')) $('print-tool').hidden = false;
     if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
     /* The way to get the tool, offered only where the tool is not answering: on the
        computer it runs on it is already there, so the offer would be noise. */
@@ -1479,11 +1479,12 @@
 
   /* Nothing could leave: this is the only place the one line and the one file are shown. */
   function offerTheFile() {
-    if ($('print-tool')) $('print-tool').hidden = false;
+    /* one line, in place: what is missing and where it is. The file itself is in Settings,
+       not on the page. */
+    var line = $('print-needs');
+    if (line) { line.textContent = S('printNothingLeft'); line.hidden = false; }
     status(S('printNothingLeft'), 'bad');
-    if ($('print-tool')) {
-      try { $('print-tool').focus(); } catch (e) {}
-    }
+    if (line) { try { line.focus(); } catch (e) {} }
   }
 
   function printResult() {

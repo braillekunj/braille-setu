@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231113341">
+<link rel="stylesheet" href="style.css?v=20261231113410">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -72,6 +72,12 @@
         <div class="more-menu" id="more-menu" hidden>
           <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="menuBtn">Settings</h2>
           <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
+
+          <!-- The one file lives here, for whoever needs it, and never sits on the page. -->
+          <p class="print-tool" id="print-tool">
+            <a class="link-strong" id="tool-download" href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
+            <span class="print-tool-what" data-t="toolWhat">Open the one file inside. It finds the embosser by itself and starts itself; there is nothing to set up.</span>
+          </p>
 
           <div class="menu-settings" role="group" aria-labelledby="settings-heading">
             <!-- The address field is always here, empty until there is one: a reader with no
@@ -278,13 +284,10 @@
               <!-- What happened last time, kept until the next print: for a reader who is not
                    in the room with the embosser. Sent is only sent; replied only when a reply
                    actually came back. -->
+              <p class="print-needs" id="print-needs" role="status" aria-live="polite" hidden></p>
               <p class="print-last" id="print-last" hidden></p>
               <!-- The answer to the problem in front of him: with no tool answering on this
                    computer, the way to get it. Hidden the moment the tool is there. -->
-              <p class="print-tool" id="print-tool" hidden>
-                <a class="link-strong" id="tool-download" href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
-                <span class="print-tool-what" data-t="toolWhat">Open the one file inside. It finds the embosser by itself and starts itself; there is nothing to set up.</span>
-              </p>
             </div>
 
     <div class="find-row">
@@ -691,7 +694,7 @@ window.STRINGS = {
     embosserWord: "the embosser",
     printGoingTo: "Printing over Wi-Fi to {name}.",
     printGoingTool: "Printing from the computer running the Emboss tool.",
-    printNothingLeft: "This browser will not send the sheet to the embosser. Download this one file, open it once, then press Print.",
+    printNothingLeft: "This browser will not send the sheet to the embosser. The one file that fixes it is in Settings.",
     printNoRoute: "Printing needs the one file below running on this computer, or the embosser address in Settings.",
     printViaWifiBtn: "Print over Wi-Fi",
     printViaToolBtn: "Print from the computer running the Emboss tool",
@@ -891,7 +894,7 @@ window.STRINGS = {
     embosserWord: "एम्बॉसर",
     printGoingTo: "{name} पर वाई-फ़ाई से छप रही है।",
     printGoingTool: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छप रही है।",
-    printNothingLeft: "यह ब्राउज़र शीट एम्बॉसर को नहीं भेज सकता। यह एक फ़ाइल डाउनलोड कीजिए, उसे एक बार खोलिए, फिर प्रिंट दबाइए।",
+    printNothingLeft: "यह ब्राउज़र शीट एम्बॉसर को नहीं भेज सकता। जो एक फ़ाइल इसे ठीक करती है, वह सेटिंग्स में है।",
     printNoRoute: "छपाई के लिए नीचे दी एक फ़ाइल इस कंप्यूटर पर चलनी चाहिए, या सेटिंग्स में एम्बॉसर का पता होना चाहिए।",
     printViaWifiBtn: "वाई-फ़ाई से छापिए",
     printViaToolBtn: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छापिए",
@@ -4295,7 +4298,7 @@ window.STRINGS = {
     if ($('btn-to-settings')) $('btn-to-settings').hidden = true;
     /* nothing can print here: the step says what is missing and offers the one thing that
        fixes it, in the same place the button would have been */
-    if ($('print-tool')) $('print-tool').hidden = canPrint;
+    if ($('print-tool')) $('print-tool').hidden = false;
     if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
     /* The way to get the tool, offered only where the tool is not answering: on the
        computer it runs on it is already there, so the offer would be noise. */
@@ -4407,11 +4410,12 @@ window.STRINGS = {
 
   /* Nothing could leave: this is the only place the one line and the one file are shown. */
   function offerTheFile() {
-    if ($('print-tool')) $('print-tool').hidden = false;
+    /* one line, in place: what is missing and where it is. The file itself is in Settings,
+       not on the page. */
+    var line = $('print-needs');
+    if (line) { line.textContent = S('printNothingLeft'); line.hidden = false; }
     status(S('printNothingLeft'), 'bad');
-    if ($('print-tool')) {
-      try { $('print-tool').focus(); } catch (e) {}
-    }
+    if (line) { try { line.focus(); } catch (e) {} }
   }
 
   function printResult() {
