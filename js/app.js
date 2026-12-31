@@ -1461,6 +1461,18 @@
       status(S('printDirectNoFile'), 'bad');
       return;
     }
+    /* The reply opens in a window this page holds the handle to, so it can be closed again
+       once the sheet is on its way. The window is opened here, inside the press, because a
+       popup opened later than the click is refused. If the browser refuses it, the form opens
+       the reply the old way and the reader is told where it is. */
+    var replyWin = null;
+    try {
+      replyWin = window.open('', 'brailleSetuReply');
+      /* only trust a window this page can still reach: if the browser handed back something
+         it will not let us close, the reply goes to an ordinary tab as it does today */
+      if (replyWin && (replyWin.closed || replyWin.location.href !== 'about:blank')) replyWin = null;
+    } catch (e) { replyWin = null; }
+    form.target = replyWin ? 'brailleSetuReply' : '_blank';
     form.action = 'http://' + address + PRINT_ENDPOINT;
     status(S('printing'), 'good');
     try {
@@ -1470,8 +1482,24 @@
       return;
     }
     /* said after the press, and honest about what is known: the sheet left this page, and the
-       printer's own reply is what the new tab shows */
+       printer's own reply is what the reply tab shows */
     status(S('printSent', { name: embosserLabel() }), 'good');
+    if (replyWin) {
+      /* the reply needs time to arrive and to be read: the window is closed only after that,
+         and never before, because closing it early can cut the upload off */
+      setTimeout(function () {
+        var still = false;
+        try {
+          if (replyWin && !replyWin.closed) replyWin.close();
+          still = !!(replyWin && !replyWin.closed);
+        } catch (e) {
+          still = true;
+        }
+        try { if (window.focus) window.focus(); } catch (e) {}
+        if (still) status(S('printSentOtherTab', { name: embosserLabel() }), 'good');
+        else if ($('result-title')) $('result-title').focus();
+      }, 6000);
+    }
   }
 
   function openPrinterPage() {
