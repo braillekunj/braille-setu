@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231104424">
+<link rel="stylesheet" href="style.css?v=20261231105421">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -658,7 +658,7 @@ window.STRINGS = {
     copiesLabel: "Copies",
     printNoTool: "The Braille Setu Emboss tool is not running. Start it, then press Print again.",
     toolDownload: "Download the braille printer program",
-    toolWhat: "Open the one file inside. It finds the embosser by itself and starts itself; there is nothing to set up.",
+    toolWhat: "This browser will not send the sheet to the embosser directly. Download this one file, open it once, then press Print.",
     printOpensPage: "The embosser's page is open. Choose the file there.",
     printBlocked: "The browser blocked the embosser's page. Allow pop-ups for this site.",
     printEdgePage: "This browser will not send the sheet straight to the embosser, so the sheet is opened on the embosser's page. Choose the file there.",
@@ -854,7 +854,7 @@ window.STRINGS = {
     copiesLabel: "प्रतियाँ",
     printNoTool: "Braille Setu Emboss टूल चालू नहीं है। उसे चालू कीजिए, फिर Print दबाइए।",
     toolDownload: "ब्रेल प्रिंटर प्रोग्राम डाउनलोड कीजिए",
-    toolWhat: "अंदर की एक फ़ाइल खोलिए। वह खुद एम्बॉसर ढूँढ लेता है और खुद चालू हो जाता है; कुछ सेट नहीं करना है।",
+    toolWhat: "यह ब्राउज़र शीट सीधे एम्बॉसर को नहीं भेजता। यह एक फ़ाइल डाउनलोड कीजिए, उसे एक बार खोलिए, फिर प्रिंट दबाइए।",
     printOpensPage: "एम्बॉसर का पेज खुल गया। वहाँ फ़ाइल चुनिए।",
     printBlocked: "ब्राउज़र ने एम्बॉसर का पेज नहीं खोला। इस साइट के लिए पॉप-अप की अनुमति दीजिए।",
     printDirectNote: "Print शीट सीधे वाई-फ़ाई से एम्बॉसर को भेजता है, उसका पेज खोले बिना। Safari चेतावनी देगा कि यह असुरक्षित फ़ॉर्म है। Continue दबाइए।",
@@ -4255,7 +4255,12 @@ window.STRINGS = {
     /* One print button, and it is the one that works on this computer: the tool when it
        answers, the saved address when it does not. The second route and the embosser's own
        page are machinery, not choices: they are never on screen. */
-    var canPrint = local || wifi;
+    /* Chromium will not carry a form post from an https page to a private http address, so on
+       those browsers the direct send is not offered as a button that cannot work. The step says
+       the one thing that fixes it, in the same place, and the fix is one file. */
+    var chromium = !!window.chrome && /Chrome\/|Chromium|Edg\//.test(navigator.userAgent || '');
+    var directBlocked = !!embosserAddress() && location.protocol === 'https:' && chromium && !local;
+    var canPrint = (local || wifi) && !directBlocked;
     if ($('btn-send')) $('btn-send').hidden = !canPrint;
     if ($('btn-send-alt')) $('btn-send-alt').hidden = true;
     if ($('btn-open-page')) $('btn-open-page').hidden = true;

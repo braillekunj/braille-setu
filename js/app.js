@@ -1346,7 +1346,12 @@
     /* One print button, and it is the one that works on this computer: the tool when it
        answers, the saved address when it does not. The second route and the embosser's own
        page are machinery, not choices: they are never on screen. */
-    var canPrint = local || wifi;
+    /* Chromium will not carry a form post from an https page to a private http address, so on
+       those browsers the direct send is not offered as a button that cannot work. The step says
+       the one thing that fixes it, in the same place, and the fix is one file. */
+    var chromium = !!window.chrome && /Chrome\/|Chromium|Edg\//.test(navigator.userAgent || '');
+    var directBlocked = !!embosserAddress() && location.protocol === 'https:' && chromium && !local;
+    var canPrint = (local || wifi) && !directBlocked;
     if ($('btn-send')) $('btn-send').hidden = !canPrint;
     if ($('btn-send-alt')) $('btn-send-alt').hidden = true;
     if ($('btn-open-page')) $('btn-open-page').hidden = true;
