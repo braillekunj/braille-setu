@@ -1481,25 +1481,53 @@
       status(S('printDirectFailed'), 'bad');
       return;
     }
-    /* said after the press, and honest about what is known: the sheet left this page, and the
-       printer's own reply is what the reply tab shows */
-    status(S('printSent', { name: embosserLabel() }), 'good');
+    /* What he hears now depends on what the reply window does. With a window this page holds,
+       the reply is watched: it has arrived when that window is no longer about:blank (reading
+       its address from here throws once it is on the printer's own page, which is the signal).
+       Nothing is claimed as sent before that. */
     if (replyWin) {
-      /* the reply needs time to arrive and to be read: the window is closed only after that,
-         and never before, because closing it early can cut the upload off */
-      setTimeout(function () {
-        var still = false;
-        try {
-          if (replyWin && !replyWin.closed) replyWin.close();
-          still = !!(replyWin && !replyWin.closed);
-        } catch (e) {
-          still = true;
-        }
-        try { if (window.focus) window.focus(); } catch (e) {}
-        if (still) status(S('printSentOtherTab', { name: embosserLabel() }), 'good');
-        else if ($('result-title')) $('result-title').focus();
-      }, 6000);
+      watchReply(replyWin);
+      return;
     }
+    /* no window to watch (the browser refused the popup): the reply is in an ordinary tab, and
+       the old wording is the honest one */
+    status(S('printSent', { name: embosserLabel() }), 'good');
+  }
+
+  /* The reply window is watched until it says something, then closed and focus comes back.
+     If nothing ever comes back, that is said too, rather than leaving him waiting. */
+  function watchReply(win) {
+    var started = Date.now();
+    var tick = setInterval(function () {
+      var arrived = false, closed = false;
+      try {
+        if (win.closed) closed = true;
+        else arrived = (win.location.href !== 'about:blank');
+      } catch (e) {
+        arrived = true;   /* another origin: the printer's page is loaded */
+      }
+      if (arrived) { clearInterval(tick); replyArrived(win); return; }
+      if (closed) { clearInterval(tick); status(S('printSent', { name: embosserLabel() }), 'good'); return; }
+      if (Date.now() - started > 15000) {
+        clearInterval(tick);
+        status(S('printNoReply'), 'bad');
+      }
+    }, 400);
+  }
+
+  function replyArrived(win) {
+    status(S('printSent', { name: embosserLabel() }), 'good');
+    /* a beat to read the reply, then the window goes and the page comes back */
+    setTimeout(function () {
+      var still = false;
+      try {
+        if (win && !win.closed) win.close();
+        still = !!(win && !win.closed);
+      } catch (e) { still = true; }
+      try { if (window.focus) window.focus(); } catch (e) {}
+      if (still) { status(S('printSentOtherTab', { name: embosserLabel() }), 'good'); return; }
+      if ($('result-title')) $('result-title').focus();
+    }, 1400);
   }
 
   function openPrinterPage() {
