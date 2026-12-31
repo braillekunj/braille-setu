@@ -91,8 +91,7 @@ both languages) and used only in the wordmark and the page title.
   instead: "Embosser ready: <name>" when an address is saved (never the address), or a line
   saying no address is set yet and where to set it. The name is typed once, prefilled with
   "Index Everest-D V5", because a browser cannot read a printer's name; an empty name falls
-  back to the plain word. The panel says in one sentence how to check an address: press
-  "Open the embosser's page", and if that page opens the address is right.
+  back to the plain word. The panel holds the two labelled fields and nothing else.
 - A file settles its own language. On upload the page reads the script, sets Input language
   to Hindi or English to match, and says which one it picked, on screen and out loud, so it
   can be changed if the guess is wrong. It never waits on an answer.

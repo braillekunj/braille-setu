@@ -1653,6 +1653,9 @@
        reader stays on the cell they were on */
     if (last) renderPage(pageIndex, focusIndex, false);
     renderText();
+    /* the print step's own line is not a data-t node, so it is rebuilt here: a language switch
+       with the step open used to leave the page count in the language it was opened in */
+    updatePrintInfo();
     if (lastOutcome && lastOutcome.key === 'ready') announceReady();
     else if (lastOutcome) status(S(lastOutcome.key), lastOutcome.kind);
   }
