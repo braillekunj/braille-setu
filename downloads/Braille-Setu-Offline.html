@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231095946">
+<link rel="stylesheet" href="style.css?v=20261231100139">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -4248,15 +4248,6 @@ window.STRINGS = {
     var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
     if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
-    /* on Edge the direct send is not offered at all: the page route is the main button, and
-       the line above it says what is about to happen */
-    var pageOnly = edgeNeedsPageRoute() && !local;
-    if (pageOnly && $('btn-send')) $('btn-send').hidden = true;
-    if (pageOnly && $('print-direct-note')) {
-      $('print-direct-note').hidden = false;
-      $('print-direct-note').textContent = S('printEdgePage');
-    }
-    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
@@ -4268,6 +4259,18 @@ window.STRINGS = {
     if ($('print-tool')) $('print-tool').hidden = local;
     applyPrintLabels();
     updateAddrLine();
+    /* Last, after the lines above have shown what exists: on Edge the direct send is not
+       offered at all. The embosser's page is the main button, and the line above it says what
+       is about to happen, in the same place the direct note sits on the other browsers. */
+    var pageOnly = edgeNeedsPageRoute() && !local;
+    if ($('btn-send')) $('btn-send').hidden = pageOnly ? true : $('btn-send').hidden;
+    if ($('print-direct-note')) {
+      if (pageOnly) {
+        $('print-direct-note').hidden = false;
+        $('print-direct-note').textContent = S('printEdgePage');
+      }
+    }
+    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
   }
   /* A reader who only hears the button must hear which way it prints: the label names the
      route, and on the local route the button says so in its own words. */

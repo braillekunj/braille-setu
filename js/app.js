@@ -1340,15 +1340,6 @@
     var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
     if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
-    /* on Edge the direct send is not offered at all: the page route is the main button, and
-       the line above it says what is about to happen */
-    var pageOnly = edgeNeedsPageRoute() && !local;
-    if (pageOnly && $('btn-send')) $('btn-send').hidden = true;
-    if (pageOnly && $('print-direct-note')) {
-      $('print-direct-note').hidden = false;
-      $('print-direct-note').textContent = S('printEdgePage');
-    }
-    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
@@ -1360,6 +1351,18 @@
     if ($('print-tool')) $('print-tool').hidden = local;
     applyPrintLabels();
     updateAddrLine();
+    /* Last, after the lines above have shown what exists: on Edge the direct send is not
+       offered at all. The embosser's page is the main button, and the line above it says what
+       is about to happen, in the same place the direct note sits on the other browsers. */
+    var pageOnly = edgeNeedsPageRoute() && !local;
+    if ($('btn-send')) $('btn-send').hidden = pageOnly ? true : $('btn-send').hidden;
+    if ($('print-direct-note')) {
+      if (pageOnly) {
+        $('print-direct-note').hidden = false;
+        $('print-direct-note').textContent = S('printEdgePage');
+      }
+    }
+    if ($('btn-open-page')) $('btn-open-page').classList.toggle('primary', pageOnly);
   }
   /* A reader who only hears the button must hear which way it prints: the label names the
      route, and on the local route the button says so in its own words. */
