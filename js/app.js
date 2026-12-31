@@ -1252,7 +1252,7 @@
       b.hidden = !on;
       b.disabled = !on;
     });
-    var shares = { 'btn-share-txt': 'txt', 'btn-share-docx': 'docx' };
+    var shares = { 'btn-share-txt': 'txt', 'btn-share-docx': 'docx' };   /* never shown */
     Object.keys(shares).forEach(function (id) {
       var b = $(id);
       if (!b) return;
@@ -1339,7 +1339,8 @@
     var both = local && wifi;
     var direct = wifi && !primaryLocal;
     updateCopiesVisibility();
-    if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
+    /* one button, one outcome: the note that explained which way it would go is gone */
+    if ($('print-direct-note')) $('print-direct-note').hidden = true;
     if ($('btn-open-page')) $('btn-open-page').hidden = !wifi;
     /* the chosen route is the main button; the other route is offered beside it only when it
        works too, so a route that works is never hidden and one that cannot work never appears */
@@ -2283,8 +2284,7 @@
        press depends on and the one thing a reader cannot see */
     /* the count of sheets, and one plain line saying which way the sheet is about to go: the
        route is chosen here, not by him */
-    if (wifiAvailable()) text += '. ' + S('printGoingTo', { name: embosserLabel() });
-    else if (localAvailable()) text += '. ' + S('printGoingTool');
+
     $('print-info').textContent = text;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
@@ -2319,11 +2319,10 @@
       var b = $(id);
       if (b) b.disabled = !on;
     });
-    if ($('btn-share')) {
-      var share = !!on && canShareFile(brfFile());
-      $('btn-share').hidden = !share;
-      $('btn-share').disabled = !share;
-    }
+    /* sharing is not part of printing, so there is no Share button on the page at all */
+    if ($('btn-share')) $('btn-share').hidden = true;
+    if ($('btn-share-txt')) $('btn-share-txt').hidden = true;
+    if ($('btn-share-docx')) $('btn-share-docx').hidden = true;
     if ($('btn-send')) $('btn-send').disabled = !on;
     if ($('btn-open-page')) $('btn-open-page').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
