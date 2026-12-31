@@ -18,10 +18,10 @@ window.STRINGS = {
     /* input */
     textLabel: "Text",
     textFieldLabel: "Source text",
-    fileOne: "Choose a file",
+    fileOne: "Convert a file to braille",
     fileHelp: "Text, .docx or .ePub.",
     brfHeading: "Braille back to text",
-    brfUpload: "Choose a file",
+    brfUpload: "Read a braille file as text",
     mainHeading: "Text to braille",
     fileHeading: "A file to braille",
     sideTitle: "On this page",
@@ -31,7 +31,8 @@ window.STRINGS = {
     sideResult: "Result",
     sideSettings: "Settings",
     pageTitle: "Text into braille for printing or saving, and braille files back into text.",
-    fileBadType: "That file is not a .txt, a .docx, an .epub or a .brf.",
+    fileBadType: "That file is not a .txt, a .docx or an .ePub.",
+    brfBadType: "That file is not a .brf.",
     fileLangPicked: "File read as {lang}.",
 
     /* settings */
@@ -229,10 +230,10 @@ window.STRINGS = {
 
     textLabel: "टेक्स्ट",
     textFieldLabel: "मूल टेक्स्ट",
-    fileOne: "फ़ाइल चुनिए",
+    fileOne: "फ़ाइल को ब्रेल में बदलिए",
     fileHelp: "टेक्स्ट, .docx या .ePub।",
     brfHeading: "ब्रेल से वापस टेक्स्ट",
-    brfUpload: "फ़ाइल चुनिए",
+    brfUpload: "ब्रेल फ़ाइल को टेक्स्ट में पढ़िए",
     mainHeading: "टेक्स्ट से ब्रेल",
     fileHeading: "फ़ाइल से ब्रेल",
     sideTitle: "इस पेज पर",
@@ -242,7 +243,8 @@ window.STRINGS = {
     sideResult: "नतीजा",
     sideSettings: "सेटिंग्स",
     pageTitle: "टेक्स्ट से ब्रेल — छापने या सेव करने के लिए, और ब्रेल फ़ाइल से वापस टेक्स्ट।",
-    fileBadType: "यह फ़ाइल .txt, .docx, .epub या .brf नहीं है।",
+    fileBadType: "यह फ़ाइल .txt, .docx या .ePub नहीं है।",
+    brfBadType: "यह फ़ाइल .brf नहीं है।",
     fileLangPicked: "फ़ाइल {lang} में पढ़ी गई।",
 
     backToText: "टेक्स्ट पर वापस जाइए",

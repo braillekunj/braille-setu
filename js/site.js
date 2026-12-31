@@ -63,6 +63,9 @@
   }
 
   function headerHTML() {
+    /* the same three things in the same places as the home page: the name, the one line of
+       what it does, and the one button into Settings. The name is a link here because this
+       page is not the tool; on the home page it is the heading of the tool itself. */
     return '<div class="top-row">' +
         '<div class="brand-block">' +
           '<p class="brand">' +
@@ -70,10 +73,10 @@
               '<span class="wordmark-text" data-site-name></span>' +
             '</a>' +
           '</p>' +
-          '<p class="tagline" data-site-tagline></p>' +
         '</div>' +
+        '<p class="what" data-site-tagline></p>' +
         '<div class="top-actions">' +
-          '<a class="btn" href="index.html#btn-more">Settings</a>' +
+          '<a class="btn" href="index.html#btn-more" data-settings-link>Settings</a>' +
         '</div>' +
       '</div>';
   }
@@ -109,6 +112,7 @@
     var name = NAME[isHi ? 'hi' : 'en'] || NAME.en || '';
     fill('[data-site-name]', name);
     fill('[data-site-tagline]', TAGLINE[isHi ? 'hi' : 'en'] || TAGLINE.en || '');
+    fill('[data-settings-link]', isHi ? 'सेटिंग्स' : 'Settings');
     var navs = document.querySelectorAll('[data-nav]');
     for (var k = 0; k < navs.length; k++) {
       var key = navs[k].getAttribute('data-nav'), item = null;

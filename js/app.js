@@ -2707,7 +2707,7 @@
       if (!/\.brf$/i.test(String(file.name || ''))) {
         if ($('brf-name')) $('brf-name').textContent = '';
         this.value = '';
-        fileFail('file-brf', S('fileBadType'));
+        fileFail('file-brf', S('brfBadType'));
         return;
       }
       if ($('brf-name')) $('brf-name').textContent = file.name;

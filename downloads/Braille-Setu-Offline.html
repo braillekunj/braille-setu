@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharti Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231134635">
+<link rel="stylesheet" href="style.css?v=20261231135031">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -294,7 +294,7 @@
   <section class="card more" aria-labelledby="file-heading">
     <h2 id="file-heading" data-t="fileHeading">File</h2>
     <div class="file-row">
-      <label class="btn file" for="file-one"><span data-t="fileOne">Choose a file</span></label>
+      <label class="btn file" for="file-one"><span data-t="fileOne">Convert a file to braille</span></label>
       <input type="file" id="file-one" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
       <p class="file-name" id="file-name"></p>
     </div>
@@ -304,7 +304,7 @@
   <section class="card more" aria-labelledby="brf-heading">
     <h2 id="brf-heading" data-t="brfHeading">BRF to text</h2>
     <div class="file-row">
-      <label class="btn file" for="file-brf"><span data-t="brfUpload">Choose a file</span></label>
+      <label class="btn file" for="file-brf"><span data-t="brfUpload">Read a braille file as text</span></label>
       <input type="file" id="file-brf" accept=".brf" class="visually-hidden">
       <p class="file-name" id="brf-name"></p>
     </div>
@@ -491,6 +491,9 @@ window.PORTAL = {
   }
 
   function headerHTML() {
+    /* the same three things in the same places as the home page: the name, the one line of
+       what it does, and the one button into Settings. The name is a link here because this
+       page is not the tool; on the home page it is the heading of the tool itself. */
     return '<div class="top-row">' +
         '<div class="brand-block">' +
           '<p class="brand">' +
@@ -498,10 +501,10 @@ window.PORTAL = {
               '<span class="wordmark-text" data-site-name></span>' +
             '</a>' +
           '</p>' +
-          '<p class="tagline" data-site-tagline></p>' +
         '</div>' +
+        '<p class="what" data-site-tagline></p>' +
         '<div class="top-actions">' +
-          '<a class="btn" href="index.html#btn-more">Settings</a>' +
+          '<a class="btn" href="index.html#btn-more" data-settings-link>Settings</a>' +
         '</div>' +
       '</div>';
   }
@@ -537,6 +540,7 @@ window.PORTAL = {
     var name = NAME[isHi ? 'hi' : 'en'] || NAME.en || '';
     fill('[data-site-name]', name);
     fill('[data-site-tagline]', TAGLINE[isHi ? 'hi' : 'en'] || TAGLINE.en || '');
+    fill('[data-settings-link]', isHi ? 'सेटिंग्स' : 'Settings');
     var navs = document.querySelectorAll('[data-nav]');
     for (var k = 0; k < navs.length; k++) {
       var key = navs[k].getAttribute('data-nav'), item = null;
@@ -596,10 +600,10 @@ window.STRINGS = {
     /* input */
     textLabel: "Text",
     textFieldLabel: "Source text",
-    fileOne: "Choose a file",
+    fileOne: "Convert a file to braille",
     fileHelp: "Text, .docx or .ePub.",
     brfHeading: "Braille back to text",
-    brfUpload: "Choose a file",
+    brfUpload: "Read a braille file as text",
     mainHeading: "Text to braille",
     fileHeading: "A file to braille",
     sideTitle: "On this page",
@@ -609,7 +613,8 @@ window.STRINGS = {
     sideResult: "Result",
     sideSettings: "Settings",
     pageTitle: "Text into braille for printing or saving, and braille files back into text.",
-    fileBadType: "That file is not a .txt, a .docx, an .epub or a .brf.",
+    fileBadType: "That file is not a .txt, a .docx or an .ePub.",
+    brfBadType: "That file is not a .brf.",
     fileLangPicked: "File read as {lang}.",
 
     /* settings */
@@ -807,10 +812,10 @@ window.STRINGS = {
 
     textLabel: "टेक्स्ट",
     textFieldLabel: "मूल टेक्स्ट",
-    fileOne: "फ़ाइल चुनिए",
+    fileOne: "फ़ाइल को ब्रेल में बदलिए",
     fileHelp: "टेक्स्ट, .docx या .ePub।",
     brfHeading: "ब्रेल से वापस टेक्स्ट",
-    brfUpload: "फ़ाइल चुनिए",
+    brfUpload: "ब्रेल फ़ाइल को टेक्स्ट में पढ़िए",
     mainHeading: "टेक्स्ट से ब्रेल",
     fileHeading: "फ़ाइल से ब्रेल",
     sideTitle: "इस पेज पर",
@@ -820,7 +825,8 @@ window.STRINGS = {
     sideResult: "नतीजा",
     sideSettings: "सेटिंग्स",
     pageTitle: "टेक्स्ट से ब्रेल — छापने या सेव करने के लिए, और ब्रेल फ़ाइल से वापस टेक्स्ट।",
-    fileBadType: "यह फ़ाइल .txt, .docx, .epub या .brf नहीं है।",
+    fileBadType: "यह फ़ाइल .txt, .docx या .ePub नहीं है।",
+    brfBadType: "यह फ़ाइल .brf नहीं है।",
     fileLangPicked: "फ़ाइल {lang} में पढ़ी गई।",
 
     backToText: "टेक्स्ट पर वापस जाइए",
@@ -5640,7 +5646,7 @@ window.STRINGS = {
       if (!/\.brf$/i.test(String(file.name || ''))) {
         if ($('brf-name')) $('brf-name').textContent = '';
         this.value = '';
-        fileFail('file-brf', S('fileBadType'));
+        fileFail('file-brf', S('brfBadType'));
         return;
       }
       if ($('brf-name')) $('brf-name').textContent = file.name;
