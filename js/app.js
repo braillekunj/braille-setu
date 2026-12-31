@@ -1470,6 +1470,65 @@
     }
   }
 
+  /* ---------- can this computer see the embosser at all ---------- */
+  /* One press asks the saved address for its front page and nothing else. A request that
+     answers is the whole test; a request that does not is not a claim about the embosser,
+     so the line says what was asked, how long it waited, and what to check. */
+  var CHECK_WAIT_MS = 6000;
+  var checkState = null;   /* { kind: 'none' | 'checking' | 'yes' | 'no', to: '', ms: 0 } */
+
+  function secondsText(ms) {
+    var s = ms / 1000;
+    if (s < 1) return (Math.round(s * 10) / 10).toFixed(1);
+    if (s < 10) return String(Math.round(s * 10) / 10);
+    return String(Math.round(s));
+  }
+
+  function renderCheckLine() {
+    var line = $('check-addr-line');
+    if (!line) return;
+    if (!checkState) { line.hidden = true; line.textContent = ''; return; }
+    var text;
+    if (checkState.kind === 'none') text = S('checkAddrNoAddress');
+    else if (checkState.kind === 'checking') text = S('checkAddrChecking', { to: checkState.to });
+    else if (checkState.kind === 'yes') text = S('checkAddrYes', { to: checkState.to, t: secondsText(checkState.ms) });
+    else text = S('checkAddrNo', { to: checkState.to, n: secondsText(checkState.ms) });
+    line.textContent = text;
+    line.hidden = false;
+  }
+
+  function checkEmbosser() {
+    var address = embosserAddress();
+    var button = $('btn-check-addr');
+    if (!address) {
+      checkState = { kind: 'none' };
+      renderCheckLine();
+      return;
+    }
+    if (button) button.disabled = true;
+    checkState = { kind: 'checking', to: address };
+    renderCheckLine();
+    var started = Date.now();
+    var settled = false;
+    var finish = function (answered, ms) {
+      if (settled) return;
+      settled = true;
+      checkState = { kind: answered ? 'yes' : 'no', to: address, ms: ms };
+      renderCheckLine();
+      if (button) button.disabled = false;
+    };
+    var ctl = null, timer = null;
+    try {
+      if (typeof AbortController === 'function') {
+        ctl = new AbortController();
+        timer = setTimeout(function () { ctl.abort(); }, CHECK_WAIT_MS);
+      }
+    } catch (e) { ctl = null; }
+    fetch('http://' + address + '/', { mode: 'no-cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function () { if (timer) clearTimeout(timer); finish(true, Date.now() - started); })
+      .catch(function () { if (timer) clearTimeout(timer); finish(false, Math.min(CHECK_WAIT_MS, Date.now() - started)); });
+  }
+
   /* ---------- what happened last time ---------- */
   /* One line, kept until the next print, for the reader who is not in the room with the
      embosser. It says "sent" for the moment the request left, and "replied" only when a reply
@@ -1847,6 +1906,7 @@
     /* the Print button's name depends on which route it takes, not only on the language */
     applyPrintLabels();
     updateAddrLine();
+    renderCheckLine();
     var grid = $('cellgrid');
     if (grid) grid.setAttribute('aria-label', S('cellGridLabel'));
 
@@ -2341,6 +2401,7 @@
       addr.addEventListener('change', saveAddr);
       addr.addEventListener('blur', saveAddr);
     }
+    if ($('btn-check-addr')) $('btn-check-addr').addEventListener('click', checkEmbosser);
     /* removal is its own control: the field edits, this deletes. The control goes with the
        field it clears, so focus lands on the field, where an address would be typed again. */
     if ($('btn-remove-addr')) $('btn-remove-addr').addEventListener('click', function () {

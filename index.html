@@ -86,6 +86,13 @@
                 <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="addr-help">
                 <span class="help" id="addr-help">Like 192.168.1.50</span>
               </p>
+              <!-- Beside the address: one press asks the address itself whether it is there at
+                   all, and the answer appears in the line under it. Nothing opens, nothing
+                   else moves: a machine that cannot see the embosser is told so here. -->
+              <p class="setting">
+                <button type="button" class="btn" id="btn-check-addr" data-t="checkAddrBtn">Check the embosser</button>
+                <span class="help" id="check-addr-line" role="status" aria-live="polite" hidden></span>
+              </p>
             </div>
             <p class="setting">
               <label for="embosser-name" data-t="nameLabel">Embosser name</label>
