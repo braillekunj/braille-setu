@@ -91,9 +91,11 @@
           <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="wifiHead">Wi-Fi printing</h2>
           <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
           <div class="menu-settings" role="group" aria-labelledby="settings-heading">
-            <div id="wifi-fields" hidden>
+            <!-- The address field is always here, empty until there is one: a reader with no
+                 address saved is exactly the reader who needs to type one. -->
+            <div id="wifi-fields">
               <p class="setting">
-                <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
+                <label for="embosser-addr" data-t="addrLabel">Embosser address (IP)</label>
                 <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
               </p>
             </div>

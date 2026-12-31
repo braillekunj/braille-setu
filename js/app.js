@@ -2216,7 +2216,11 @@
   /* the panel is the Wi-Fi route's own: with no address saved there is nothing to remove */
   function applyRoute() {
     var saved = !!embosserAddress();
-    if ($('wifi-fields')) $('wifi-fields').hidden = !saved;
+    /* the field stays, always: only removing an address needs one to exist. The field also
+       shows the saved address, so a wrong one is corrected in place instead of retyped. */
+    if ($('embosser-addr') && document.activeElement !== $('embosser-addr')) {
+      $('embosser-addr').value = embosserAddress();
+    }
     if ($('wifi-remove')) $('wifi-remove').hidden = !saved;
     updatePrintRoute();
   }

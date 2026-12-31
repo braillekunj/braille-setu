@@ -506,9 +506,11 @@ a{color:var(--accent)}
           <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="wifiHead">Wi-Fi printing</h2>
           <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
           <div class="menu-settings" role="group" aria-labelledby="settings-heading">
-            <div id="wifi-fields" hidden>
+            <!-- The address field is always here, empty until there is one: a reader with no
+                 address saved is exactly the reader who needs to type one. -->
+            <div id="wifi-fields">
               <p class="setting">
-                <label for="embosser-addr" data-t="addrLabel">Embosser address</label>
+                <label for="embosser-addr" data-t="addrLabel">Embosser address (IP)</label>
                 <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
               </p>
             </div>
@@ -1076,7 +1078,7 @@ window.STRINGS = {
     printViaToolBtn: "Print from the computer running the Emboss tool",
     printOverWifiBtn: "Print over Wi-Fi",
     printOnThisComputerBtn: "Print on this computer",
-    addrLabel: "Embosser address",
+    addrLabel: "Embosser address (IP)",
     printToolFailed: "The tool could not print it. Open Braille Setu Emboss Settings and check the printer.",
     findLabel: "Find in the result",
     findBtn: "Find",
@@ -1258,7 +1260,7 @@ window.STRINGS = {
     printViaToolBtn: "जिस कंप्यूटर पर एम्बॉस टूल चल रहा है, उससे छापिए",
     printOverWifiBtn: "वाई-फ़ाई से छापिए",
     printOnThisComputerBtn: "इस कंप्यूटर पर छापिए",
-    addrLabel: "एम्बॉसर का पता",
+    addrLabel: "एम्बॉसर का पता (IP)",
     printToolFailed: "टूल छाप नहीं पाया। ब्रेल सेतु एम्बॉस सेटिंग्स खोलकर प्रिंटर जाँचिए।",
     findLabel: "नतीजे में खोजिए",
     findBtn: "खोजिए",
@@ -5490,7 +5492,11 @@ window.STRINGS = {
   /* the panel is the Wi-Fi route's own: with no address saved there is nothing to remove */
   function applyRoute() {
     var saved = !!embosserAddress();
-    if ($('wifi-fields')) $('wifi-fields').hidden = !saved;
+    /* the field stays, always: only removing an address needs one to exist. The field also
+       shows the saved address, so a wrong one is corrected in place instead of retyped. */
+    if ($('embosser-addr') && document.activeElement !== $('embosser-addr')) {
+      $('embosser-addr').value = embosserAddress();
+    }
     if ($('wifi-remove')) $('wifi-remove').hidden = !saved;
     updatePrintRoute();
   }
