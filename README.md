@@ -74,8 +74,16 @@ both languages) and used only in the wordmark and the page title.
   at all; under Automatic it follows the script of the text, so it is never present and
   ignored.
 - Print asks how many copies. The tool prints that many of the same file and says which
-  copy it is on. The copies field is not shown when an embosser address is saved, because
-  the embosser's own page asks for copies on that route.
+  copy it is on. The copies field is not shown when an embosser address is saved: on that
+  route the sheet goes straight to the printer with its own settings, one copy, so copies
+  are chosen on the embosser's page if that page is used instead.
+- With an embosser address saved, Print sends the `.brf` straight to the printer's own
+  upload endpoint as a real form POST in a new tab (`http://<address>/cgi-bin/print/idb`,
+  multipart, fields `file0` and `additionalParameters0`), so the paper comes out without the
+  printer's page in the way. A form submission is a navigation, not a subresource, so the
+  https page may still send it and the printer needs no CORS; Safari asks once whether to
+  continue to an insecure form. The old route stays on the same step as "Open the
+  embosser's page", for a firmware that ignores the endpoint.
 - A file settles its own language. On upload the page reads the script, sets Input language
   to Hindi or English to match, and says which one it picked, on screen and out loud, so it
   can be changed if the guess is wrong. It never waits on an answer.

@@ -1251,15 +1251,20 @@
      the .brf's own structure is lost before the driver sees it. Two routes reach the embosser,
      and this device says which one it uses.
 
-     With an embosser address set (a phone, or a computer without the tool): Print opens the
-     embosser's own page in a new tab, where the downloaded file is chosen and embossed. The
-     address is kept on this device and never asked for again.
+     With an embosser address set (a phone, or a computer without the tool): Print submits the
+     .brf straight to the embosser's own upload endpoint as a real form POST in a new tab, so
+     the paper comes out without its page in the way. A page on https may not fetch or frame a
+     plain-http address, but a form submission is a navigation, not a subresource: the browser
+     lets it through (Safari asks once whether to continue to an insecure form) and the printer
+     needs no CORS. The old route stays one Tab away as "Open the embosser's page", for a
+     firmware that ignores the endpoint: there the same file is chosen by hand.
 
      With no address set (a computer running the Braille Setu Emboss tool): Print hands the
      .brf to the tool at 127.0.0.1, which sends the bytes to the embosser unchanged. The tool
      answers only this site's origin, and the browser asks once, the first time, whether the
      page may reach the local network. */
   var ADDRESS_KEY = 'bp.embosser';
+  var PRINT_ENDPOINT = '/cgi-bin/print/idb';
 
   function embosserAddress() {
     try {
@@ -1288,6 +1293,15 @@
     var row = $('copies-row');
     if (!row) return;
     row.hidden = !!embosserAddress();
+  }
+  /* Which route this device prints by, said on the step itself: with an address the sheet
+     goes straight over Wi-Fi, so the Safari warning and the way back to the printer's page
+     both belong on screen; without one the step is the tool's and neither is shown. */
+  function updatePrintRoute() {
+    updateCopiesVisibility();
+    var direct = !!embosserAddress();
+    if ($('print-direct-note')) $('print-direct-note').hidden = !direct;
+    if ($('btn-open-page')) $('btn-open-page').hidden = !direct;
   }
 
   function setEmbosserAddress(value) {
@@ -1366,12 +1380,52 @@
   function printResult() {
     if (!last) return;
     var address = embosserAddress();
-    if (address) {
-      if (openEmbosserPage(address)) status(S('printOpensPage'), 'good');
-      else status(S('printBlocked'), 'bad');
+    if (address) { sendDirect(address); return; }
+    sendToTool();
+  }
+
+  /* The .brf goes into the form's file field, named the same way a download is named. A
+     browser that will not take a file this way says so by leaving the field empty, and that
+     is the one case the reader hears about: the sheet is not sent half-built. */
+  function attachSheet(input, text, name) {
+    if (typeof window.DataTransfer !== 'function' || typeof window.File !== 'function') return false;
+    try {
+      var sheet = new File([text], name, { type: 'text/plain' });
+      var box = new DataTransfer();
+      box.items.add(sheet);
+      input.files = box.files;
+      return !!(input.files && input.files.length === 1);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function sendDirect(address) {
+    var form = $('print-form'), input = $('print-file');
+    if (!form || !input || !last || !last.brf) { status(S('printDirectFailed'), 'bad'); return; }
+    var name = brfName(last.brf.cols, last.brf.rows);
+    if (!attachSheet(input, String(last.brf.text || ''), name)) {
+      status(S('printDirectNoFile'), 'bad');
       return;
     }
-    sendToTool();
+    form.action = 'http://' + address + PRINT_ENDPOINT;
+    status(S('printing'), 'good');
+    try {
+      form.submit();
+    } catch (e) {
+      status(S('printDirectFailed'), 'bad');
+      return;
+    }
+    /* said after the press, and honest about what is known: the sheet left this page, and the
+       printer's own reply is what the new tab shows */
+    status(S('printSent'), 'good');
+  }
+
+  function openPrinterPage() {
+    var address = embosserAddress();
+    if (!address) { status(S('printNoAddress'), 'bad'); return; }
+    if (openEmbosserPage(address)) status(S('printOpensPage'), 'good');
+    else status(S('printBlocked'), 'bad');
   }
 
   function clearAll() {
@@ -1864,7 +1918,7 @@
     if (!step) return;
     updatePrintInfo();
     step.hidden = false;
-    updateCopiesVisibility();
+    updatePrintRoute();
     focusPrintStep();
   }
   function closePrintStep() {
@@ -1902,6 +1956,7 @@
       $('btn-share').disabled = !share;
     }
     if ($('btn-send')) $('btn-send').disabled = !on;
+    if ($('btn-open-page')) $('btn-open-page').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
   }
 
@@ -1929,7 +1984,7 @@
         /* saving an address takes the copies field away; if the cursor is in it, focus moves
            into the step rather than falling to the page */
         var copiesHadFocus = !!($('copies') && document.activeElement === $('copies'));
-        updateCopiesVisibility();
+        updatePrintRoute();
         if (copiesHadFocus && $('copies-row') && $('copies-row').hidden) focusPrintStep();
       };
       addr.addEventListener('change', saveAddr);
@@ -1945,7 +2000,7 @@
         rememberCopies(n);
       });
     }
-    updateCopiesVisibility();
+    updatePrintRoute();
     if ($('btn-more')) {
       var moreWrap = $('more-wrap');
       $('btn-more').addEventListener('click', function () { if (moreOpen()) closeMore(true); else openMore(); });
@@ -1972,6 +2027,7 @@
       });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { closeMore(true); printResult(); });
+      if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { closeMore(true); openPrinterPage(); });
       document.addEventListener('keydown', function (ev) {
         if (!moreOpen()) return;
         if (ev.key === 'Tab') {
