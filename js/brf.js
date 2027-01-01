@@ -112,10 +112,11 @@
          and never directly under the text. */
       for (k = 0; k < topMargin; k++) out += "\r\n";
       for (k = 0; k < pages[i].length; k++) out += indent + lineText(pages[i][k]) + "\r\n";
-      if (numbered) {
-        for (k = pages[i].length; k < textRows; k++) out += "\r\n";
-        out += pageNumberLine(i + 1, cols) + "\r\n";
-      }
+      /* Every page is filled to the last line of the page whether or not it is numbered: an
+         embosser needs a whole page, and a short file leaves it waiting for lines that never
+         come. The number line is the only part that depends on the number being wanted. */
+      for (k = pages[i].length; k < textRows; k++) out += "\r\n";
+      if (numbered) out += pageNumberLine(i + 1, cols) + "\r\n";
       out += "\f";
     }
     return { text: out, pages: pages, pageCount: pages.length, lines: lines.length, cols: cols, rows: rows, numbered: numbered, topMargin: topMargin, leftMargin: leftMargin, usableCols: usable };
