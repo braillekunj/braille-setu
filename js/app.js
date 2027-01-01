@@ -5077,7 +5077,13 @@
   }
 
   function bookTitle(part) {
-    var clean = String((part && part.name) || '').replace(/\.[^.]+$/, '');
+    /* a file name is not a title: "chapter-one" reads as "chapter one" on the contents page,
+       and the reader can rename the file if the chapter has a better name */
+    var clean = String((part && part.name) || '')
+      .replace(/\.[^.]+$/, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     return clean || S('bookHeading');
   }
 
