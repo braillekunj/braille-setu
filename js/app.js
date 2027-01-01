@@ -3587,7 +3587,7 @@
      of dots on A4. The page is said in words first, because it is meant for fingers; the
      drawing beside those words is for anyone watching. A photograph has nothing to feel, so
      it is refused rather than turned into a page of noise. */
-  var TAC = { items: [], out: null, pages: [], bytes: null, printUrl: '' };
+  var TAC = { items: [], out: null, pages: [], bytes: null, printUrl: '', more: 0, pageCount: 1 };
   var TAC_SIDE = 1400;          /* a bigger picture is read at this, not at its full size */
   var TAC_PT = 72 / 25.4;
 
@@ -3630,6 +3630,15 @@
 
   function tacWasFitted(out) {
     return !!(out && typeof out.scale === 'number' && out.scale < 0.999);
+  }
+
+  /* What is left of the page he is on, said plainly so he can decide before adding more. */
+  function tacCapacity() {
+    var pages = TAC.pageCount || 1;
+    if (TAC.more > 0) {
+      return TAC.more === 1 ? S('tacRoomOne', { page: pages }) : S('tacRoom', { n: TAC.more, page: pages });
+    }
+    return pages === 1 ? S('tacFullOne') : S('tacFull', { page: pages, pages: pages });
   }
 
   function tacWords(pagesIn) {
@@ -4005,6 +4014,20 @@
       }
       return true;
     }
+    function spotIn(rects, bl) {
+      var step = 2;
+      for (var y = area.y + area.h - bl.h; y >= area.y; y -= step) {
+        for (var x = area.x; x <= area.x + area.w - bl.w; x += step) {
+          var r = { x: x, y: y, w: bl.w, h: bl.h };
+          var ok = true;
+          for (var i = 0; i < rects.length; i++) {
+            if (!apart(rects[i], r, 2)) { ok = false; break; }
+          }
+          if (ok) return r;
+        }
+      }
+      return null;
+    }
     function spot(page, bl) {
       var step = 2;
       for (var y = area.y + area.h - bl.h; y >= area.y; y -= step) {
@@ -4070,6 +4093,20 @@
       }
     }
 
+    /* how much room is left on the page he is on, in pictures of the size he last used */
+    var lastRects = pages[pages.length - 1].rects;
+    var unit = blocks[blocks.length - 1];
+    var more = 0;
+    var probe = lastRects.slice();
+    for (var e = 0; e < 9; e++) {
+      var rE = spotIn(probe, unit);
+      if (!rE) break;
+      probe.push(rE);
+      more++;
+    }
+    TAC.more = more;
+    TAC.pageCount = pages.length;
+
     /* the dots, page by page: each picture at its place, its own label above it */
     var pageOuts = [];
     var totalShapes = 0, totalRemoved = 0, widest = 0, tallest = 0, anyFitted = false;
@@ -4129,7 +4166,12 @@
     if ($('tactile-result')) $('tactile-result').hidden = false;
     tacRender();
     tacDraw();
-    tacStatus(S('tactileReady') + ' ' + tacWords(pageOuts), 'good');
+    var capWords = tacCapacity();
+    if ($('tactile-capacity')) {
+      $('tactile-capacity').hidden = false;
+      $('tactile-capacity').textContent = capWords;
+    }
+    tacStatus(S('tactileReady') + ' ' + tacWords(pageOuts) + ' ' + capWords, 'good');
     applyPrintAvailability();
     if (fresh && $('tactile-preview-head')) {
       try { $('tactile-preview-head').focus(); } catch (e) {}
