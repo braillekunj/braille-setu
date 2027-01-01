@@ -2252,6 +2252,7 @@
        reader stays on the cell they were on */
     if (last) renderPage(pageIndex, focusIndex, false);
     renderText();
+    tacRender();
     /* the print step's own line is not a data-t node, so it is rebuilt here: a language switch
        with the step open used to leave the page count in the language it was opened in */
     updatePrintInfo();
@@ -3459,6 +3460,226 @@
        does what it says: it lands on this page with Settings open and the focus inside it. */
     if (location.hash === '#btn-more') openMore();
   }
+
+
+  /* ---------- tactile graphics ---------- */
+  /* The picture is read here, cleaned and redrawn by js/tactile.js, and comes back as a page
+     of dots on A4. The page is said in words first, because it is meant for fingers; the
+     drawing beside those words is for anyone watching. A photograph has nothing to feel, so
+     it is refused rather than turned into a page of noise. */
+  var TAC = { name: '', base: '', gray: null, w: 0, h: 0, colour: 0, out: null, bytes: null };
+  var TAC_SIDE = 1400;          /* a bigger picture is read at this, not at its full size */
+  var TAC_PT = 72 / 25.4;
+
+  function tacStatus(text, kind) {
+    var el = $('tactile-status');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  /* A refusal is said once, on the status line, and the control that caused it takes the
+     focus and the invalid state. The file leaves the control, so the next attempt starts
+     clean and the screen reader does not read a rejected name beside the refusal. */
+  function tacRefuse(text) {
+    tacStatus(text, 'bad');
+    if ($('tactile-name')) $('tactile-name').textContent = '';
+    TAC.out = null; TAC.bytes = null;
+    if ($('tactile-result')) $('tactile-result').hidden = true;
+    var lab = document.querySelector('label[for="file-tactile"]');
+    if (lab) lab.classList.add('bad');
+    var input = $('file-tactile');
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  function tacClear() {
+    var lab = document.querySelector('label[for="file-tactile"]');
+    if (lab) lab.classList.remove('bad');
+    var input = $('file-tactile');
+    if (input) input.removeAttribute('aria-invalid');
+  }
+
+  function tacRemovedText(out) {
+    if (!out.removed) return S('tacNothingRemoved');
+    return out.removed === 1 ? S('tacPartOne') : S('tacRemoved', { n: out.removed });
+  }
+
+  function tacWords(out) {
+    return [
+      out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }),
+      S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }),
+      tacRemovedText(out)
+    ].join('. ') + '.';
+  }
+
+  /* The same three lines the page shows, in the language on screen: a language switch
+     rebuilds them, like every other word on the page. */
+  function tacRender() {
+    if (!TAC.out) return;
+    var out = TAC.out;
+    if ($('tactile-shapes')) $('tactile-shapes').textContent = out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes });
+    if ($('tactile-size')) $('tactile-size').textContent = S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) });
+    if ($('tactile-removed')) $('tactile-removed').textContent = tacRemovedText(out);
+  }
+
+  /* the dot page, drawn at the sheet's own proportions: what the sighted reader sees is
+     exactly the dots the PDF carries, from the same list of places */
+  function tacDraw() {
+    var cv = $('tactile-canvas');
+    if (!cv || !TAC.out || !window.TACTILE) return;
+    var spots = TACTILE.places(TAC.out);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var mm = TACTILE.A4;
+    var w = Math.round(595 * dpr), h = Math.round(842 * dpr);
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#1b1a26';
+    var sx = w / (mm.w * TAC_PT), sy = h / (mm.h * TAC_PT);
+    var rad = (mm.dot / 2) * TAC_PT * Math.min(sx, sy);
+    var i, p;
+    for (i = 0; i < spots.length; i++) {
+      p = spots[i];
+      ctx.beginPath();
+      ctx.arc(p.x * TAC_PT * sx, h - p.y * TAC_PT * sy, rad, 0, 6.283185307);
+      ctx.fill();
+    }
+  }
+
+  function tacBuild(fresh) {
+    if (!TAC.gray) return;
+    if (!window.TACTILE) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    var opts = {
+      pitch: parseFloat((($('tactile-pitch') || {}).value) || '1.6'),
+      detail: (($('tactile-detail') || {}).value) || 'medium',
+      thickness: (($('tactile-thickness') || {}).value) || 'medium',
+      colour: TAC.colour
+    };
+    var out;
+    try {
+      out = TACTILE.page(TAC.gray, TAC.w, TAC.h, opts);
+    } catch (e) {
+      out = null;
+    }
+    if (!out) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    if (!out.ok) {
+      TAC.out = null; TAC.bytes = null;
+      if ($('tactile-result')) $('tactile-result').hidden = true;
+      tacRefuse(out.reason === 'photo' ? S('tactileRefusedPhoto')
+        : out.reason === 'detail' ? S('tactileRefusedDetail') : S('tactileRefusedEmpty'));
+      return;
+    }
+    TAC.out = out;
+    TAC.bytes = TACTILE.pdf(out, 'Braille Setu tactile page');
+    if (!TAC.bytes) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    tacClear();
+    if ($('tactile-result')) $('tactile-result').hidden = false;
+    tacRender();
+    tacDraw();
+    tacStatus(S('tactileReady') + ' ' + tacWords(out), 'good');
+    /* the page is the result, so the focus goes to it: the three lines follow the heading,
+       and a reader who cannot see the drawing hears what it holds on the way in */
+    if (fresh && $('tactile-preview-head')) {
+      try { $('tactile-preview-head').focus(); } catch (e) {}
+    }
+  }
+
+  /* The picture is drawn on a canvas at a size the page can work with, then read back as
+     tones. Nothing is uploaded: the file never leaves the browser. */
+  function tacRead(file) {
+    tacClear();
+    if (!file) return;
+    var name = String(file.name || '');
+    if (!/^image\//.test(file.type || '') && !/\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(name)) {
+      tacRefuse(S('tactileBadType'));
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var ow = img.naturalWidth || img.width, oh = img.naturalHeight || img.height;
+      var k = Math.min(1, TAC_SIDE / Math.max(ow, oh));
+      var cw = Math.max(1, Math.round(ow * k)), ch = Math.max(1, Math.round(oh * k));
+      var cv = document.createElement('canvas');
+      cv.width = cw; cv.height = ch;
+      var ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, cw, ch);
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      var data;
+      try { data = ctx.getImageData(0, 0, cw, ch).data; } catch (e) { tacRefuse(S('tactileNoRead')); return; }
+      var gray = new Uint8Array(cw * ch);
+      var sat = 0, i, p, r, g, b, mx, mn;
+      for (i = 0, p = 0; i < gray.length; i++, p += 4) {
+        r = data[p]; g = data[p + 1]; b = data[p + 2];
+        gray[i] = (r * 299 + g * 587 + b * 114) / 1000 | 0;
+        mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        if (mx > 0) sat += (mx - mn) / mx;
+      }
+      TAC.w = cw; TAC.h = ch; TAC.gray = gray;
+      TAC.colour = sat / gray.length;
+      TAC.name = name;
+      TAC.base = name.replace(/\.[^.]+$/, '');
+      TAC.out = null; TAC.bytes = null;
+      if ($('tactile-name')) $('tactile-name').textContent = S('tactileFileLine', { name: name, w: ow, h: oh });
+      tacBuild(true);
+    };
+    img.onerror = function () {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      tacRefuse(S('tactileNoRead'));
+    };
+    img.src = url;
+  }
+
+  function tacPdfName() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var stamp = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+      '-' + p(d.getHours()) + p(d.getMinutes());
+    var base = nameSafe(latinBase(TAC.base || ''));
+    if (!base) base = 'tactile';
+    var pitch = (TAC.out && TAC.out.pitch) || 1.6;
+    return base + '-tactile-' + String(pitch).replace('.', '-') + 'mm-' + stamp + '.pdf';
+  }
+
+  function tacSavePdf() {
+    if (!TAC.bytes) return;
+    var name = tacPdfName();
+    saveBlob(new Blob([TAC.bytes], { type: 'application/pdf' }), name);
+    tacStatus(S('pdfSaved', { name: name }), 'good');
+  }
+
+  /* A control that changes says what it now is, and when a page is already there it says
+     what the page now holds, so the change is heard without going back to the preview. */
+  function tacChanged(which) {
+    if (TAC.gray) { tacBuild(false); return; }
+    var el = $(which);
+    var names = { 'tactile-thickness': 'thicknessLabel', 'tactile-detail': 'detailLabel', 'tactile-pitch': 'pitchLabel' };
+    if (!el) return;
+    var text = el.options && el.options[el.selectedIndex] ? el.options[el.selectedIndex].textContent : el.value;
+    tacStatus(S('tactileChanged', { field: S(names[which] || ''), value: text }));
+  }
+
+  function initTactile() {
+    if (!$('file-tactile')) return;
+    $('file-tactile').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (file) tacRead(file);
+    });
+    ['tactile-thickness', 'tactile-detail', 'tactile-pitch'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('change', function () { tacChanged(id); });
+    });
+    if ($('btn-tactile-pdf')) $('btn-tactile-pdf').addEventListener('click', tacSavePdf);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTactile);
+  else initTactile();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();

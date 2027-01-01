@@ -468,3 +468,6 @@ h3{font-size:var(--step-2);}
 .printer-list{list-style:none; padding:0; margin:0 0 .6rem}
 .printer-list li{margin:.25rem 0}
 .printer-one.is-chosen{font-weight:700}
+
+.tactile-page{margin:14px 0 0; max-width:34rem}
+.tactile-page canvas{display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line-strong); border-radius:6px}

@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@id":"https://accesstantra.com/#organization"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270101085524">
+<link rel="stylesheet" href="style.css?v=20270101090124">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -219,7 +219,7 @@
     </div>
             <div class="print-step" id="print-step" hidden>
               <div class="pstep" id="step-printer" hidden>
-                <h3 class="pstep-head" id="step-printer-head" tabindex="-1" data-t="stepPrinterTitle">Select printer</h3>
+                <h3 class="pstep-head" id="step-printer-head" tabindex="-1" data-t="stepPrinterTitle">Select embosser</h3>
                 <label class="visually-hidden" for="embosser-select" data-t="stepPrinterTitle">Select embosser</label>
                 <select id="embosser-select"></select>
                 <p class="help" id="printer-line" role="status" aria-live="polite"></p>
@@ -292,6 +292,55 @@
     <p class="status" id="file-status" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="card" id="tactile" aria-labelledby="tactile-heading">
+    <h2 id="tactile-heading" data-t="tactileHeading">Tactile graphics</h2>
+
+    <div class="file-row">
+      <label class="btn file" for="file-tactile"><span data-t="tactileUpload">Upload image</span></label>
+      <input type="file" id="file-tactile" accept="image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp" class="visually-hidden">
+      <p class="file-name" id="tactile-name"></p>
+    </div>
+
+    <p class="setting">
+      <label for="tactile-thickness" data-t="thicknessLabel">Line thickness</label>
+      <select id="tactile-thickness">
+        <option value="thin" data-t="thicknessThin">Thin</option>
+        <option value="medium" data-t="thicknessMedium" selected>Medium</option>
+        <option value="thick" data-t="thicknessThick">Thick</option>
+      </select>
+    </p>
+
+    <p class="setting">
+      <label for="tactile-detail" data-t="detailLabel">Detail</label>
+      <select id="tactile-detail">
+        <option value="low" data-t="detailLow">Low</option>
+        <option value="medium" data-t="detailMedium" selected>Medium</option>
+        <option value="high" data-t="detailHigh">High</option>
+      </select>
+    </p>
+
+    <p class="setting">
+      <label for="tactile-pitch" data-t="pitchLabel">Dot pitch</label>
+      <select id="tactile-pitch">
+        <option value="1.6" data-t="pitch16">1.6 mm</option>
+        <option value="0.5" data-t="pitch05">0.5 mm</option>
+      </select>
+    </p>
+
+    <p class="status" id="tactile-status" role="status" aria-live="polite"></p>
+
+    <div id="tactile-result" hidden>
+      <h3 class="pstep-head" id="tactile-preview-head" tabindex="-1" data-t="tactilePreviewHead">Preview</h3>
+      <p class="paper-line" id="tactile-shapes"></p>
+      <p class="paper-line" id="tactile-size"></p>
+      <p class="paper-line" id="tactile-removed"></p>
+      <div class="tactile-page"><canvas id="tactile-canvas" width="595" height="842" aria-hidden="true"></canvas></div>
+      <div class="result-actions">
+        <button type="button" class="btn primary" id="btn-tactile-pdf" data-t="pdfBtn">Download PDF</button>
+      </div>
+    </div>
+  </section>
+
   <section class="card more quiet" aria-labelledby="brf-heading">
     <h2 id="brf-heading" data-t="brfHeading">BRF to text</h2>
     <div class="file-row">
@@ -320,20 +369,21 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270101085524"></script>
-<script src="js/min/config.js?v=20270101085524"></script>
-<script src="js/min/site.js?v=20270101085524"></script>
-<script src="js/min/strings.js?v=20270101085524"></script>
-<script src="js/min/hindi.js?v=20270101085524"></script>
-<script src="js/min/english.js?v=20270101085524"></script>
-<script src="js/min/english2.js?v=20270101085524"></script>
-<script src="js/min/mixed.js?v=20270101085524"></script>
-<script src="js/min/brf.js?v=20270101085524"></script>
-<script src="js/min/docx.js?v=20270101085524"></script>
-<script src="js/min/zip.js?v=20270101085524"></script>
-<script src="js/min/epub.js?v=20270101085524"></script>
-<script src="js/min/docxout.js?v=20270101085524"></script>
-<script src="js/min/brfread.js?v=20270101085524"></script>
-<script src="js/min/app.js?v=20270101085524"></script>
+<script src="js/min/fresh.js?v=20270101090124"></script>
+<script src="js/min/config.js?v=20270101090124"></script>
+<script src="js/min/site.js?v=20270101090124"></script>
+<script src="js/min/strings.js?v=20270101090124"></script>
+<script src="js/min/hindi.js?v=20270101090124"></script>
+<script src="js/min/english.js?v=20270101090124"></script>
+<script src="js/min/english2.js?v=20270101090124"></script>
+<script src="js/min/mixed.js?v=20270101090124"></script>
+<script src="js/min/brf.js?v=20270101090124"></script>
+<script src="js/min/docx.js?v=20270101090124"></script>
+<script src="js/min/zip.js?v=20270101090124"></script>
+<script src="js/min/epub.js?v=20270101090124"></script>
+<script src="js/min/docxout.js?v=20270101090124"></script>
+<script src="js/min/brfread.js?v=20270101090124"></script>
+<script src="js/min/tactile.js?v=20270101090124"></script>
+<script src="js/min/app.js?v=20270101090124"></script>
 </body>
 </html>

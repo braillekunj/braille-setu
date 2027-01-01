@@ -51,6 +51,25 @@ both languages) and used only in the wordmark and the page title.
     (Bharati Braille has no capitals, and its dot 6 is a visarga inside a word), and a cell
     the English reader cannot read at all means Hindi. The page says which one it read, and
     changing the choice reads the file again.
+- Tactile graphics: an image becomes a page that is felt. Upload a line drawing, a map
+  outline, a chart or a diagram; the page reads it, cleans it for touch and redraws it on the
+  embosser's dot grid at the size of the sheet, never shrunk onto it. Lines are a dot wide
+  (or two or three, from the Line thickness control), separate parts are kept at least 3 mm
+  apart, anything smaller than 6 mm square or shorter than 12.5 mm is taken out and counted,
+  and a part that crowds another is dropped rather than merged into it. The detail control
+  decides how much survives, and the page says how many parts went.
+  - A photograph is refused outright, and so is an image with no contrast: one short line,
+    and no page. That is a refusal, not a warning, because a page of noise cannot be felt.
+  - The preview is words first: how many separate shapes, the overall size in millimetres,
+    and whether anything was removed. Beside it, the same dots are drawn for anyone watching.
+  - The result is a PDF, A4, in millimetres through the page's own units, nothing inside the
+    10 mm margin, dots on a 1.6 mm grid (0.5 mm for fine work). Print it at 100% through the
+    Index printer driver with graphics on. The direct emboss route carries a .brf, which is
+    text at the embosser's own line pitch and cannot carry a dot grid, so this page has no
+    Print button: the PDF is the route.
+  - The engine is `js/tactile.js`, plain code with no DOM and no library: it takes tones in
+    and gives a dot grid and the PDF bytes out, which is why it can be tested outside a
+    browser.
 - Share: both outputs go to the phone's own share sheet, where the browser has one — the
   `.brf`, and the text taken out of a `.brf` as `.txt` or `.docx` — so WhatsApp, Telegram,
   mail and Files are all in the list. Where there is no share sheet the same item downloads
@@ -159,7 +178,10 @@ both languages) and used only in the wordmark and the page title.
   removed and one line says why; Grade 1 English and Hindi still work.
 - Hindi has no contractions in Bharati Braille, so Grade 1 is correct for Hindi.
 - `₹` has no braille sign in either table, so the page writes "Rs.".
-- No pictures, tables or maths.
+- No tables or maths in the text translator.
+- Tactile graphics are for line drawings, maps, charts and diagrams: a photograph, a painting or
+  a picture with no clear lines is refused. Text inside a picture is not read; it is too small
+  to feel and is taken out with the other small parts.
 
 ## Files
 
@@ -175,6 +197,7 @@ js/liblouis/    our liblouis 3.40.0 build: glue, .wasm, and the English Grade 2 
 js/mixed.js     script-run splitter: one table per run
 js/brf.js       BRF writer: wrap, paginate, page numbers, form feed
 js/docx.js      .docx text extraction in the page
+js/tactile.js   tactile graphics: image to dot grid to PDF, no DOM, no library
 js/app.js       the interface, and the settings that stay
 js/fresh.js     unregisters any old service worker and clears its caches
 manifest.webmanifest  name, colours and icons for installing it as an app
