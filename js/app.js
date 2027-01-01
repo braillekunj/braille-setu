@@ -3627,6 +3627,10 @@
       var cv = document.createElement('canvas');
       cv.width = cw; cv.height = ch;
       var ctx = cv.getContext('2d');
+      /* white paper first: an SVG or a PNG with a see-through background would otherwise read
+         as one solid black block */
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, cw, ch);
       ctx.drawImage(img, 0, 0, cw, ch);
       try { URL.revokeObjectURL(url); } catch (e) {}
       var data;
