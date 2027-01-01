@@ -3920,7 +3920,11 @@
       totalRemoved += out.removed;
       if (blk.w > widest) widest = blk.w;
       if (blk.h > tallest) tallest = blk.h;
-      if (out.scale < 0.999) anyFitted = true;
+      /* the line is for a picture that really came out smaller than the size he asked for:
+         either the sheet had less room than that, or the dots were too fine to reach it */
+      var capMm = want ? Math.min(want, room) : room;
+      if (want && room < want - 0.5) anyFitted = true;
+      if (out.scale < 0.999 && Math.max(blk.w, blk.h) < capMm - 1) anyFitted = true;
       placed.push({ w: blk.w, h: blk.h, pos: posWords[i2] });
     }
     var pageOut = {
