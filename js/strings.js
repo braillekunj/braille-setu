@@ -127,6 +127,7 @@ window.STRINGS = {
     printSentCopies: "Sent {copies} copies to {name}.",
     printNoAnswer: "No answer from {addr}.",
     printNoAnswerCheck: "No answer from {addr}. Check the embosser.",
+    printSentCheck: "Sent. Check the embosser.",
     addrNotReachable: "The address is not reachable.",
     printLooking: "No answer. Looking for the embosser…",
     printMovedSent: "The embosser moved to {addr}. Sent.",

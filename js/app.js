@@ -1800,7 +1800,7 @@
     }
     notePrint(address, 'unseen');
     status(S('printing'), 'good');
-    if (location.protocol === 'https:') { postViaFrame(address, moved); return; }
+    if (location.protocol === 'https:') { postViaFrame(address, moved, true); return; }
     probePrinter(address,
       function () { postViaFrame(address, moved); },
       function (elapsed) {
@@ -1837,7 +1837,7 @@
      printer: the browser refused it, or nothing answered. A frame that moved is another
      origin answering, and the page cannot read more than that, so it says the sheet was sent
      and nothing else. */
-  function postViaFrame(address, moved) {
+  function postViaFrame(address, moved, unverified) {
     var form = $('print-form'), frame = $('print-frame');
     if (!form || !frame) { status(S('notSent'), 'bad'); return; }
     var count = copiesValue();
@@ -1855,6 +1855,7 @@
         recoverPrint(address);
         return;
       }
+      if (unverified) { status(S('printSentCheck'), 'good'); return; }
       var line = moved === 'found' ? S('printFoundSent', { addr: address })
         : moved ? S('printMovedSent', { addr: address })
         : (count > 1 ? S('printSentCopies', { copies: count, name: embosserLabel() })
