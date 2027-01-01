@@ -3484,7 +3484,7 @@
      of dots on A4. The page is said in words first, because it is meant for fingers; the
      drawing beside those words is for anyone watching. A photograph has nothing to feel, so
      it is refused rather than turned into a page of noise. */
-  var TAC = { name: '', base: '', gray: null, w: 0, h: 0, colour: 0, out: null, bytes: null };
+  var TAC = { name: '', base: '', gray: null, w: 0, h: 0, colour: 0, out: null, bytes: null, printUrl: '' };
   var TAC_SIDE = 1400;          /* a bigger picture is read at this, not at its full size */
   var TAC_PT = 72 / 25.4;
 
@@ -3565,6 +3565,21 @@
       ctx.beginPath();
       ctx.arc(p.x * TAC_PT * sx, h - p.y * TAC_PT * sy, rad, 0, 6.283185307);
       ctx.fill();
+    }
+    tacPreparePrint();
+  }
+
+  /* The print image is made now, while he is still reading the preview, and not when he presses
+     Print: iOS Safari only opens its print dialog when window.print() runs straight from the
+     press, so the press itself must do nothing but hand over a picture that is already there. */
+  function tacPreparePrint() {
+    var cv = $('tactile-canvas'), img = $('print-tactile-img');
+    if (!cv || !img) return;
+    try {
+      TAC.printUrl = cv.toDataURL('image/png');
+      img.src = TAC.printUrl;
+    } catch (e) {
+      TAC.printUrl = '';
     }
   }
 
@@ -3675,34 +3690,34 @@
   }
 
   /* Print opens the browser's own dialog with the tactile page ready: AirPrint on a phone, with
-     its paper and copies choices, and the system dialog on a computer. The page itself is what
-     is printed, so what he sees on screen is what leaves. */
+     its paper and copies choices, and the system dialog on a computer. Everything the dialog
+     needs was prepared when the page was made, so this handler only swaps the picture in and
+     calls print() in the same tick: no await, no timeout, no promise before it. */
   function tacPrint() {
-    var cv = $('tactile-canvas'), img = $('print-tactile-img');
-    if (!cv || !img || !TAC.out) return;
-    try {
-      img.src = cv.toDataURL('image/png');
-    } catch (e) {
-      tacStatus(S('printNoDialog'), 'bad');
-      return;
-    }
+    var img = $('print-tactile-img');
+    if (!img || !TAC.printUrl) { tacStatus(S('printNoDialog'), 'bad'); return; }
+    if (img.getAttribute('src') !== TAC.printUrl) img.src = TAC.printUrl;
     document.body.classList.add('printing-tactile');
+    /* reading a layout value forces the print styles to apply before the dialog opens */
+    void document.body.offsetHeight;
     tacStatus(S('printDialogOpened'), 'good');
-    var closed = function () {
-      document.body.classList.remove('printing-tactile');
-      window.removeEventListener('afterprint', closed);
-      tacStatus(S('printDialogClosed'), 'good');
-    };
-    window.addEventListener('afterprint', closed);
+    window.addEventListener('afterprint', tacPrintClosed);
     try {
       window.print();
     } catch (e) {
       document.body.classList.remove('printing-tactile');
+      window.removeEventListener('afterprint', tacPrintClosed);
       tacStatus(S('printNoDialog'), 'bad');
       return;
     }
     /* a browser that never sends afterprint still must not leave the page in print mode */
-    setTimeout(function () { if (document.body.classList.contains('printing-tactile')) closed(); }, 1500);
+    setTimeout(function () { if (document.body.classList.contains('printing-tactile')) tacPrintClosed(); }, 1500);
+  }
+
+  function tacPrintClosed() {
+    document.body.classList.remove('printing-tactile');
+    window.removeEventListener('afterprint', tacPrintClosed);
+    tacStatus(S('printDialogClosed'), 'good');
   }
 
   function tacSavePdf() {
