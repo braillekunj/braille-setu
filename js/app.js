@@ -1558,6 +1558,11 @@
     if (pre.textContent !== text) pre.textContent = text;
   }
 
+  /* When the direct route gives up and the browser's own dialog takes over, the reason must
+     ride along with the dialog's own line: a reader who hears only "printed from the dialog"
+     has not been told that the embosser never answered. */
+  var printNote = '';
+
   function printWithBrowser() {
     var pre = $('print-sheet-pre');
     if (!pre) { status(S('notSent'), 'bad'); return; }
@@ -1565,7 +1570,8 @@
     document.body.classList.add('printing-sheet');
     /* reading a layout value forces the print styles to apply before the dialog opens */
     void document.body.offsetHeight;
-    status(S('printBrowserSent'), 'good');
+    status((printNote ? printNote + ' ' : '') + S('printBrowserSent'), printNote ? 'bad' : 'good');
+    printNote = '';
     watchPrintOpened();
     window.addEventListener('afterprint', printSheetClosed);
     try {
@@ -1608,7 +1614,10 @@
         }
         printWithBrowser();
       })
-      .catch(function () { printWithBrowser(); });
+      .catch(function () {
+        printNote = S('printNoAnswerCheck', { addr: oldAddr });
+        printWithBrowser();
+      });
   }
 
   function printResult() {
@@ -1861,7 +1870,8 @@
       printWithBrowser();
       return;
     }
-    notePrint(address, 'unseen');
+    /* the sheet is only noted as sent once a post really goes: an address that never answers
+       must not leave "last sent" behind it */
     status(S('printing'), 'good');
     if (location.protocol === 'https:') { postViaFrame(address, moved, true); return; }
     probePrinter(address,
@@ -1945,6 +1955,7 @@
     }
     form.target = 'brailleSetuReply';
     form.action = 'http://' + address + PRINT_ENDPOINT;
+    notePrint(address, 'unseen');
     var sent = 0;
     var posting = function () {
       sent++;
@@ -1999,6 +2010,7 @@
     frame.addEventListener('load', onLoad);
     form.target = frame.getAttribute('name') || 'brailleSetuFrame';
     form.action = 'http://' + address + PRINT_ENDPOINT;
+    notePrint(address, 'unseen');
     /* the embosser's own form has no copies field this page can trust, so the sheet is sent
        once per copy, each post finishing before the next starts */
     var sent = 0;
@@ -2098,7 +2110,12 @@
         }
         printWithBrowser();
       })
-      .catch(function () { printWithBrowser(); });
+      .catch(function () {
+        /* neither the embosser nor the tool answered: the browser's own dialog is the way out,
+           and it says why it was needed */
+        printNote = S('printNoAnswerCheck', { addr: oldAddr });
+        printWithBrowser();
+      });
   }
 
 
@@ -3121,6 +3138,9 @@
     var step = $('print-step');
     if (step) step.hidden = true;
     showAfterFlow();
+    /* a book or a table that was standing in as the print target gives the page its own result
+       back the moment the step closes */
+    if (printTargetSaved) { last = printTargetSaved; printTargetSaved = null; }
     if ($('btn-print') && last) $('btn-print').hidden = false;
   }
   function printStepOpen() {
@@ -4629,6 +4649,9 @@
     try { check = tacCheckWords([page]); } catch (e) { check = ''; }
     if ($('tactile-check')) { $('tactile-check').hidden = !check; $('tactile-check').textContent = check; }
     if (typeof announce === 'function') announce(check);
+    /* the page lands on the result, the way Translate does: a reader who pressed Make page
+       should not have to go looking for what it made */
+    if ($('tactile-preview-head')) $('tactile-preview-head').focus();
   }
 
   /* ---------- maths templates ---------- */
@@ -4732,6 +4755,7 @@
         (built.tooWide ? ' ' + S('tableWide') : '');
     }
     if ($('table-result')) $('table-result').hidden = false;
+    if ($('table-line')) $('table-line').focus();
     tableStatus(built.tooWide ? S('tableWide') : S('tableReady', { rows: built.rows, cols: built.columns }),
       built.tooWide ? 'bad' : 'good');
   }
@@ -5210,6 +5234,9 @@
   /* The print routes read the result that is on the page. A book is a result too, so its .brf
      stands in for the length of one press and the page's own result comes back afterwards:
      the routes themselves are untouched, and nothing is copied. */
+  /* the page's own result, put back when a book's or a table's print step closes */
+  var printTargetSaved = null;
+
   function withPrintTarget(brf, run) {
     var saved = last;
     last = { brf: brf };
@@ -5242,9 +5269,9 @@
       topMargin: 0, leftMargin: 0
     } };
     if ($('book-line')) {
-      $('book-line').textContent = S('bookMade', {
-        n: built.chapters.length, pages: bookPagesText(built.pageCount)
-      });
+      $('book-line').textContent = built.chapters.length === 1
+        ? S('bookMadeOne', { pages: bookPagesText(built.pageCount) })
+        : S('bookMade', { n: built.chapters.length, pages: bookPagesText(built.pageCount) });
     }
     if ($('book-toc-line')) {
       var parts = [];
@@ -5254,6 +5281,7 @@
       $('book-toc-line').textContent = parts.length ? S('bookToc', { list: parts.join(', ') }) : '';
     }
     if ($('book-result')) $('book-result').hidden = false;
+    if ($('book-line')) $('book-line').focus();
     if ($('btn-book-share')) $('btn-book-share').hidden = typeof navigator.share !== 'function';
     bookStatus(S('bookReady'), 'good');
   }
@@ -5278,7 +5306,11 @@
 
   function sheetEmboss() {
     if (!SHEET || !SHEET.brf) return;
-    withPrintTarget(SHEET.brf, function () { printResult(); });
+    /* the sheet stands in for the page's result for as long as the print step is open, so the
+       step's own Send button prints the book and not whatever was last translated */
+    if (!printTargetSaved) printTargetSaved = last;
+    last = { brf: SHEET.brf };
+    openPrintStep();
   }
 
   function wireBook() {
