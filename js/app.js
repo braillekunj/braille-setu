@@ -1554,6 +1554,51 @@
     line.hidden = false;
   }
 
+  /* ---------- finding the embosser ---------- */
+  /* A page cannot look around a network; the tool on this computer can. One press asks it, and
+     what it answers is saved here as the address, so nothing has to be typed or read off a
+     printer's screen. The scan takes a few seconds, so the line says it is looking. */
+  var FIND_WAIT_MS = 90000;
+  function findLine(text) {
+    var line = $('find-embosser-line');
+    if (!line) return;
+    line.textContent = text || '';
+  }
+  function findEmbosser() {
+    var tool = CFG.embossTool || {};
+    var btn = $('btn-find-embosser');
+    if (!tool.url || typeof fetch !== 'function') { findLine(S('findNoTool')); return; }
+    var url = String(tool.url).replace(/\/emboss$/, '/find');
+    var done = function (text) { findLine(text); if (btn) btn.disabled = false; };
+    findLine(S('finding'));
+    if (btn) btn.disabled = true;
+    var ctl = null, timer = null;
+    try {
+      if (typeof AbortController === 'function') {
+        ctl = new AbortController();
+        timer = setTimeout(function () { ctl.abort(); }, FIND_WAIT_MS);
+      }
+    } catch (e) { ctl = null; }
+    fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (timer) clearTimeout(timer);
+        if (j && j.ok && j.address) {
+          var a = setEmbosserAddress(j.address);
+          if ($('embosser-addr')) $('embosser-addr').value = a;
+          applyRoute();
+          updatePrintRoute();
+          done(S('foundAt', { addr: a }));
+        } else {
+          done(S('findNone'));
+        }
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        done(S('findNoTool'));
+      });
+  }
+
   function checkEmbosser() {
     var address = embosserAddress();
     var button = $('btn-check-addr');
@@ -2635,9 +2680,8 @@
     /* The page prints straight to the embosser, so the address is the route. The tool is the
        fallback for a browser that cannot put the file into the form, and it is offered only
        there: on every other browser it would be a second way to do the same thing. */
-    var fallback = !canAttachSheet();
-    if ($('tool-start-row')) $('tool-start-row').hidden = !fallback;
-    if ($('btn-get-tool')) $('btn-get-tool').hidden = !(fallback && toolAskedMissing);
+    if ($('tool-start-row')) $('tool-start-row').hidden = localAvailable();
+    if ($('btn-get-tool')) $('btn-get-tool').hidden = !toolAskedMissing;
     if (!wifiAvailable()) { line.textContent = S('addrNoRoute'); return; }
     if (embosserName()) line.textContent = S('addrReadyLine', { name: embosserName() });
     else line.textContent = S('addrReadyPlain');
@@ -2685,7 +2729,7 @@
         renderAddrSaved();
       });
     }
-    if ($('btn-check-addr')) $('btn-check-addr').addEventListener('click', checkEmbosser);
+    if ($('btn-find-embosser')) $('btn-find-embosser').addEventListener('click', findEmbosser);
     /* removal is its own control: the field edits, this deletes. The control goes with the
        field it clears, so focus lands on the field, where an address would be typed again. */
     if ($('btn-remove-addr')) $('btn-remove-addr').addEventListener('click', function () {

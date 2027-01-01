@@ -22,6 +22,7 @@ $PrinterFile = Join-Path $Home2 'printer.txt'
 $AddrFile = Join-Path $Home2 'address.txt'
 $Port = 8741
 $Path = '/emboss'
+$FindPath = '/find'
 $AllowedOrigin = 'https://braillekunj.github.io'
 $MaxPayload = 4MB
 
@@ -49,6 +50,95 @@ function Find-Printer {
 	if ($saved -and ($printers -contains $saved)) { return $saved }
 	foreach ($p in $printers) { if ($p -match 'Index|Everest|Braille|Embo') { return $p } }
 	if ($printers.Count -eq 1) { return $printers[0] }
+	return ''
+}
+
+# ---------------------------------------------------------------- finding the embosser on this network
+# A browser cannot scan a network; this can. Every host on the subnet this computer is on is
+# asked whether the printer's port answers, and the ones that do are asked what they are. Only
+# a device that calls itself an embosser is taken: another web device on the same network is
+# not it. The scan is quiet, takes a few seconds, and changes nothing.
+$ScanPort = 80
+function Get-LocalPrefixes {
+	$out = @()
+	$ips = @()
+	try { $ips = @([Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) | Where-Object { $_.AddressFamily -eq 'InterNetwork' }) } catch { }
+	if ($ips.Count -eq 0) {
+		try {
+			$ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.IPAddress -notlike '127.*' } | ForEach-Object { [Net.IPAddress]::Parse($_.IPAddress) })
+		} catch { }
+	}
+	foreach ($ip in $ips) {
+		$b = $ip.GetAddressBytes()
+		if ($b[0] -eq 127) { continue }
+		if ($b[0] -eq 169 -and $b[1] -eq 254) { continue }
+		$out += ("{0}.{1}.{2}" -f $b[0], $b[1], $b[2])
+	}
+	return @($out | Select-Object -Unique)
+}
+function Get-OpenHosts([string]$prefix) {
+	$pending = New-Object System.Collections.ArrayList
+	for ($i = 1; $i -le 254; $i++) {
+		$h = "$prefix.$i"
+		try {
+			$c = New-Object Net.Sockets.TcpClient
+			$t = $c.ConnectAsync($h, $ScanPort)
+			[void]$pending.Add([pscustomobject]@{ Client = $c; Task = $t; Host = $h })
+		} catch { }
+	}
+	$tasks = @()
+	foreach ($p in $pending) { $tasks += $p.Task }
+	try { [void][Threading.Tasks.Task]::WaitAll($tasks, 2000) } catch { }
+	$open = @()
+	foreach ($p in $pending) {
+		$ok = $false
+		try { $ok = ($p.Task.Status -eq 'RanToCompletion') } catch { }
+		if ($ok) { $open += $p.Host }
+		try { $p.Client.Close() } catch { }
+	}
+	return ,$open
+}
+function Test-EmbosserAt([string]$hostIp) {
+	$client = New-Object Net.Sockets.TcpClient
+	try {
+		$t = $client.ConnectAsync($hostIp, $ScanPort)
+		if (-not $t.Wait(1500)) { return '' }
+		if ($t.Status -ne 'RanToCompletion') { return '' }
+		$s = $client.GetStream()
+		$s.ReadTimeout = 2500
+		$s.WriteTimeout = 2500
+		$req = "GET / HTTP/1.0`r`nHost: $hostIp`r`nConnection: close`r`n`r`n"
+		$bytes = [Text.Encoding]::ASCII.GetBytes($req)
+		$s.Write($bytes, 0, $bytes.Length)
+		# read a little of what it sends back, in more than one piece: the headers and the body
+		# of a small page often arrive separately, and the name of the device is in the body
+		$buf = New-Object byte[] 4096
+		$text = ''
+		$total = 0
+		while ($total -lt 16384) {
+			$n = 0
+			try { $n = $s.Read($buf, 0, $buf.Length) } catch { $n = 0 }
+			if ($n -le 0) { break }
+			$total += $n
+			$text += [Text.Encoding]::UTF8.GetString($buf, 0, $n)
+			if ($text -match '(?i)index|everest|braille|emboss|idb') { return $hostIp }
+		}
+		return ''
+	} catch { return '' } finally { try { $client.Close() } catch { } }
+}
+function Find-Embosser {
+	# the address that worked last time is asked first: a second, so the usual case is instant
+	if ($savedAddr) { if (Test-EmbosserAt $savedAddr) { Write-Log ('find: the saved address answers: ' + $savedAddr); return $savedAddr } }
+	$prefixes = @(Get-LocalPrefixes)
+	Write-Log ('find: subnets ' + ($prefixes -join ', '))
+	foreach ($prefix in $prefixes) {
+		$open = @(Get-OpenHosts $prefix)
+		Write-Log ('find: ' + $prefix + '.x answered on ' + $open.Count + ' host(s)')
+		foreach ($h in $open) {
+			$hit = Test-EmbosserAt $h
+			if ($hit) { Write-Log ('find: the embosser is at ' + $hit); return $hit }
+		}
+	}
 	return ''
 }
 
@@ -175,7 +265,7 @@ function Write-Reply($stream, [int]$code, [string]$reason, [string]$body) {
 		"Content-Length: $($bytes.Length)`r`n" +
 		"Access-Control-Allow-Origin: $AllowedOrigin`r`n" +
 		"Vary: Origin`r`n" +
-		"Access-Control-Allow-Methods: POST, OPTIONS`r`n" +
+		"Access-Control-Allow-Methods: GET, POST, OPTIONS`r`n" +
 		"Access-Control-Allow-Headers: content-type`r`n" +
 		"Access-Control-Allow-Private-Network: true`r`n" +
 		"Access-Control-Max-Age: 600`r`n" +
@@ -229,11 +319,26 @@ function Serve-One($listener, [string]$printer) {
 		$origin = ''
 		if ($req.Headers.ContainsKey('origin')) { $origin = $req.Headers['origin'] }
 		if ($origin -ne $AllowedOrigin) { Write-Reply $req.Stream 403 'Forbidden' '{"ok":false,"error":"origin"}'; return }
-		if ($req.Method -ne 'POST') { Write-Reply $req.Stream 405 'Method Not Allowed' '{"ok":false,"error":"method"}'; return }
 		$target = $req.Target
 		$query = ''
 		$q = $target.IndexOf('?')
 		if ($q -ge 0) { $query = $target.Substring($q + 1); $target = $target.Substring(0, $q) }
+		# the page asks this one for the address, because a page cannot look for itself
+		if ($target -eq $FindPath) {
+			if ($req.Method -ne 'GET') { Write-Reply $req.Stream 405 'Method Not Allowed' '{"ok":false,"error":"method"}'; return }
+			Write-Log 'find: asked by the page'
+			$found = Find-Embosser
+			if ($found) {
+				try { [IO.File]::WriteAllText($AddrFile, $found) } catch { }
+				Say ('The embosser is at ' + $found + '.')
+				Write-Reply $req.Stream 200 'OK' (@{ ok = $true; address = $found } | ConvertTo-Json -Compress)
+			} else {
+				Say 'No embosser answered on this network. Check that it is switched on and joined to this Wi-Fi.'
+				Write-Reply $req.Stream 200 'OK' '{"ok":false,"error":"none"}'
+			}
+			return
+		}
+		if ($req.Method -ne 'POST') { Write-Reply $req.Stream 405 'Method Not Allowed' '{"ok":false,"error":"method"}'; return }
 		if ($target -ne $Path) { Write-Reply $req.Stream 404 'Not Found' '{"ok":false,"error":"path"}'; return }
 		if ($req.Length -gt $MaxPayload) { Write-Reply $req.Stream 413 'Too Large' '{"ok":false,"error":"too large"}'; return }
 		if ($req.Length -ne $req.Body.Length) { Write-Reply $req.Stream 400 'Bad Request' '{"ok":false,"error":"short body"}'; return }
