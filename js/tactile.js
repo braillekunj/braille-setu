@@ -577,6 +577,29 @@
     };
   }
 
+  /* One picture's dots in millimetres, measured from its own bottom-left corner, so several
+     pictures can be placed on the sheet without overlapping. */
+  function block(pageOut) {
+    var pitch = pageOut.pitch, cols = pageOut.cols, rows = pageOut.rows;
+    var minC = cols, maxC = -1, minR = rows, maxR = -1;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        if (!pageOut.grid[r * cols + c]) continue;
+        if (c < minC) minC = c; if (c > maxC) maxC = c;
+        if (r < minR) minR = r; if (r > maxR) maxR = r;
+      }
+    }
+    if (maxC < 0) return { spots: [], w: 0, h: 0 };
+    var spots = [];
+    for (var y = minR; y <= maxR; y++) {
+      for (var x = minC; x <= maxC; x++) {
+        if (!pageOut.grid[y * cols + x]) continue;
+        spots.push({ x: (x - minC + 0.5) * pitch, y: (maxR - y + 0.5) * pitch });
+      }
+    }
+    return { spots: spots, w: (maxC - minC + 1) * pitch, h: (maxR - minR + 1) * pitch };
+  }
+
   /* ---------- where every dot sits on the sheet ---------- */
   /* Millimetres from the bottom left corner, the block of dots centred on A4 and never
      inside the 10 mm margin. The PDF and the on-screen drawing both come from here, so what
@@ -672,6 +695,7 @@
     pdf: pdf,
     sheet: sheet,
     places: places,
+    block: block,
     A4: { w: A4W, h: A4H, edge: EDGE, dot: DOT_MM }
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;

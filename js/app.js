@@ -3587,7 +3587,7 @@
      of dots on A4. The page is said in words first, because it is meant for fingers; the
      drawing beside those words is for anyone watching. A photograph has nothing to feel, so
      it is refused rather than turned into a page of noise. */
-  var TAC = { name: '', base: '', gray: null, w: 0, h: 0, colour: 0, out: null, bytes: null, printUrl: '' };
+  var TAC = { items: [], out: null, bytes: null, printUrl: '' };
   var TAC_SIDE = 1400;          /* a bigger picture is read at this, not at its full size */
   var TAC_PT = 72 / 25.4;
 
@@ -3636,14 +3636,26 @@
     var parts = [];
     var label = tacLabelText();
     if (label) parts.push(S('tacLabelSaid', { text: label }));
-    parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
-    parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
+    var n = TAC.items.length;
+    if (n > 1 && out.placed && out.placed.length) {
+      /* where each picture landed, and how big it is, so the page can be judged before it is
+         printed */
+      parts.push(S('tacPictures', { n: n }));
+      for (var i = 0; i < out.placed.length; i++) {
+        var place = i === 0 ? S('tacFirst') : (i === 1 ? S('tacSecond') : S('tacThird'));
+        parts.push(S('tacWhere', { place: place, w: Math.round(out.placed[i].w), h: Math.round(out.placed[i].h) }));
+      }
+    } else {
+      parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
+      parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
+    }
     var sizeWord = tacSizeWord();
     if (sizeWord) parts.push(S('tacSizeWord', { size: sizeWord }));
     if (tacWasFitted(out)) parts.push(String(S('tacFit')).replace(/\.$/, ''));
     parts.push(tacRemovedText(out));
     return parts.join('. ') + '.';
   }
+
 
   /* The same three lines the page shows, in the language on screen: a language switch
      rebuilds them, like every other word on the page. */
@@ -3763,53 +3775,105 @@
   }
 
   function tacBuild(fresh) {
-    if (!TAC.gray) return;
+    if (!TAC.items.length) return;
     if (!window.TACTILE) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
-    var opts = {
+    var base = {
       pitch: parseFloat((($('tactile-pitch') || {}).value) || '1.6'),
       detail: (($('tactile-detail') || {}).value) || 'medium',
-      thickness: (($('tactile-thickness') || {}).value) || 'medium',
-      colour: TAC.colour,
-      maxMm: tacSizeMm()
+      thickness: (($('tactile-thickness') || {}).value) || 'medium'
     };
-    var out;
-    try {
-      var lab = tacLabelSpots();
-      opts.topReserve = lab.height;
-      opts.extra = lab.spots;
-      out = TACTILE.page(TAC.gray, TAC.w, TAC.h, opts);
-    } catch (e) {
-      out = null;
+    var lab = tacLabelSpots();
+    var mm = TACTILE.A4;
+    var n = TAC.items.length;
+    var gap = 8;
+    var availH = mm.h - mm.edge * 2 - lab.height;
+    var regionH = (availH - gap * (n - 1)) / n;
+    var spots = lab.spots.slice();
+    var totalShapes = 0, totalRemoved = 0, widest = 0, tallest = 0, anyFitted = false;
+    var placed = [];
+    for (var i = 0; i < n; i++) {
+      var it = TAC.items[i];
+      var opts = {};
+      for (var k in base) opts[k] = base[k];
+      opts.colour = it.colour;
+      /* each picture keeps its own shape and is capped by the chosen size and by the room its
+         region gives it, so nothing overlaps and nothing is cut */
+      var want = tacSizeMm();
+      var room = Math.min(regionH, mm.w - mm.edge * 2);
+      opts.maxMm = want ? Math.min(want, room) : room;
+      var out = null;
+      try { out = TACTILE.page(it.gray, it.w, it.h, opts); } catch (e) { out = null; }
+      if (!out) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+      if (!out.ok) {
+        TAC.out = null; TAC.bytes = null;
+        if ($('tactile-result')) $('tactile-result').hidden = true;
+        tacRefuse(out.reason === 'photo' ? S('tactileRefusedPhoto')
+          : out.reason === 'detail' ? S('tactileRefusedDetail') : S('tactileRefusedEmpty'));
+        return;
+      }
+      var blk = TACTILE.block(out);
+      var regionTop = mm.h - mm.edge - lab.height - i * (regionH + gap);
+      var regionBottom = regionTop - regionH;
+      var dx = (mm.w - blk.w) / 2;
+      var dy = regionBottom + Math.max(0, (regionH - blk.h) / 2);
+      for (var s2 = 0; s2 < blk.spots.length; s2++) {
+        spots.push({ x: blk.spots[s2].x + dx, y: blk.spots[s2].y + dy });
+      }
+      totalShapes += out.shapes;
+      totalRemoved += out.removed;
+      if (blk.w > widest) widest = blk.w;
+      if (blk.h > tallest) tallest = blk.h;
+      if (out.scale < 0.999) anyFitted = true;
+      placed.push({ w: blk.w, h: blk.h });
     }
-    if (!out) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
-    if (!out.ok) {
-      TAC.out = null; TAC.bytes = null;
-      if ($('tactile-result')) $('tactile-result').hidden = true;
-      tacRefuse(out.reason === 'photo' ? S('tactileRefusedPhoto')
-        : out.reason === 'detail' ? S('tactileRefusedDetail') : S('tactileRefusedEmpty'));
-      return;
-    }
-    TAC.out = out;
-    TAC.bytes = TACTILE.pdf(out, 'Braille Setu tactile page');
+    var pageOut = {
+      ok: true,
+      pitch: base.pitch,
+      cols: 0, rows: 0,
+      grid: new Uint8Array(0),
+      extra: spots,
+      shapes: totalShapes,
+      removed: totalRemoved,
+      wmm: widest,
+      hmm: tallest,
+      scale: anyFitted ? 0.5 : 1,
+      placed: placed,
+      topReserve: 0
+    };
+    TAC.out = pageOut;
+    TAC.bytes = TACTILE.pdf(pageOut, 'Braille Setu tactile page');
     if (!TAC.bytes) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
     tacClear();
     if ($('tactile-result')) $('tactile-result').hidden = false;
     tacRender();
     tacDraw();
-    tacStatus(S('tactileReady') + ' ' + tacWords(out), 'good');
-    /* the page is the result, so the focus goes to it: the three lines follow the heading,
-       and a reader who cannot see the drawing hears what it holds on the way in */
+    tacStatus(S('tactileReady') + ' ' + tacWords(pageOut), 'good');
     applyPrintAvailability();
     if (fresh && $('tactile-preview-head')) {
       try { $('tactile-preview-head').focus(); } catch (e) {}
     }
   }
 
+  /* Up to three pictures, read one after another so a big one does not freeze the page. */
+  function tacReadFiles(list) {
+    tacClear();
+    var files = [];
+    for (var i = 0; i < list.length && files.length < 3; i++) files.push(list[i]);
+    if (!files.length) return;
+    TAC.items = [];
+    tacStatus(S('tactileWorking'), 'good');
+    var idx = 0;
+    function next() {
+      if (idx >= files.length) { tacBuild(true); return; }
+      tacReadOne(files[idx++], next);
+    }
+    next();
+  }
+
   /* The picture is drawn on a canvas at a size the page can work with, then read back as
      tones. Nothing is uploaded: the file never leaves the browser. */
-  function tacRead(file) {
-    tacClear();
-    if (!file) return;
+  function tacReadOne(file, done) {
+    if (!file) { done(); return; }
     var name = String(file.name || '');
     var ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
     var known = /^(png|jpe?g|gif|webp|bmp|avif|svg|heic|heif)$/.test(ext);
@@ -3845,13 +3909,9 @@
         mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
         if (mx > 0) sat += (mx - mn) / mx;
       }
-      TAC.w = cw; TAC.h = ch; TAC.gray = gray;
-      TAC.colour = sat / gray.length;
-      TAC.name = name;
-      TAC.base = name.replace(/\.[^.]+$/, '');
-      TAC.out = null; TAC.bytes = null;
-      if ($('tactile-name')) $('tactile-name').textContent = S('tactileFileLine', { name: name, w: ow, h: oh });
-      tacBuild(true);
+      TAC.items.push({ gray: gray, w: cw, h: ch, colour: sat / gray.length, name: name });
+      if ($('tactile-name')) $('tactile-name').textContent = TAC.items.map(function (it) { return it.name; }).join(', ');
+      done();
     };
     img.onerror = function () {
       try { URL.revokeObjectURL(url); } catch (e) {}
@@ -3915,7 +3975,7 @@
   /* A control that changes says what it now is, and when a page is already there it says
      what the page now holds, so the change is heard without going back to the preview. */
   function tacChanged(which) {
-    if (TAC.gray) { tacStatus(S('tactileWorking'), 'good'); tacBuild(false); return; }
+    if (TAC.items.length) { tacStatus(S('tactileWorking'), 'good'); tacBuild(false); return; }
     var el = $(which);
     var names = { 'tactile-thickness': 'thicknessLabel', 'tactile-detail': 'detailLabel', 'tactile-pitch': 'pitchLabel' };
     if (!el) return;
@@ -3926,8 +3986,8 @@
   function initTactile() {
     if (!$('file-tactile')) return;
     $('file-tactile').addEventListener('change', function () {
-      var file = this.files && this.files[0];
-      if (file) tacRead(file);
+      var files = this.files;
+      if (files && files.length) tacReadFiles(files);
     });
     if ($('tactile-label')) $('tactile-label').addEventListener('change', function () { tacChanged('tactile-label'); });
     ['tactile-thickness', 'tactile-detail', 'tactile-pitch', 'tactile-size'].forEach(function (id) {
