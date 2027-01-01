@@ -4596,7 +4596,7 @@
       ok: true, pitch: 1.6, cols: 0, rows: 0, grid: new Uint8Array(0),
       extra: built.spots, shapes: 0, removed: 0, wmm: 0, hmm: 0, scale: 1,
       placed: [], labelsCut: false, topReserve: 0, pageLabelBox: null,
-      modelOnly: true, mathEls: built.els
+      modelOnly: true, mathEls: built.els, regions: !!built.regions
     };
     TAC.pages = [page];
     TAC.out = page;
@@ -4647,6 +4647,31 @@
   function mathStatus(text, kind) {
     var el = $('math-status');
     if (el) el.textContent = text || '';
+  }
+
+  /* ---------- the map ---------- */
+  /* The boundaries are Natural Earth's, public domain, and live in js/india.js; js/map.js
+     turns them into dots. North is up and the country is not stretched sideways. */
+  function mapStatus(text, kind) {
+    var el = $('map-status');
+    if (el) el.textContent = text || '';
+  }
+
+  function mapMake() {
+    if (!window.TACTILE) { mapStatus(S('tactileNoEngine'), 'bad'); return; }
+    if (!window.MapPage || !window.India) { mapStatus(S('picNoEngine'), 'bad'); return; }
+    var built = null;
+    try {
+      built = window.MapPage.build({
+        data: window.India, a4: TACTILE.A4, title: S('mapTitle'),
+        translate: function (text) { return tacBookLines(text, 40)[0] || []; }
+      });
+    } catch (e) { built = null; }
+    if (!built || !built.spots.length) { mapStatus(S('picNoEngine'), 'bad'); return; }
+    showModelPage(built, function (check) {
+      var small = built.skipped ? ' ' + S('mapSmall', { n: built.skipped }) : '';
+      mapStatus(S('mapReady') + small + (check ? ' ' + check : ''), 'good');
+    });
   }
 
   /* ---------- the shelf of ready pictures ---------- */
@@ -4765,7 +4790,10 @@
     if (small === 1e9) small = 0;
     out.smallest = Math.round(small);
     var best = 1e9, bi = -1, bj = -1;
-    for (i = 0; i < els.length; i++) {
+    /* two regions that share a border touch by design: on a map the gap rule would report
+       every neighbour as a fault */
+    var checkGaps = !pageOut.regions;
+    for (i = 0; checkGaps && i < els.length; i++) {
       /* a label's distance is its own rule, and an axis is a reference line things touch */
       if (els[i].kind === 'axis' || els[i].kind === 'label') continue;
       for (j = i + 1; j < els.length; j++) {
@@ -5338,6 +5366,7 @@
     });
     if ($('math-make')) on('math-make', 'click', mathMake);
     on('pic-make', 'click', picMake);
+    on('map-make', 'click', mapMake);
     if ($('btn-tactile-pdf')) on('btn-tactile-pdf', 'click', tacSavePdf);
     if ($('btn-tactile-print')) on('btn-tactile-print', 'click', tacPrint);
   }
