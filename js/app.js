@@ -3681,12 +3681,12 @@
 
   /* The size he chooses caps the longest side of the drawing, in millimetres. Full page is
      the old behaviour: as large as the sheet allows. */
-  var TAC_SIZES = { small: 80, medium: 120, large: 160, full: 0 };
+  var TAC_SIZES = { '10': 100, '15': 150, '20': 200, full: 0 };
 
   function tacSizeMm() {
     var sel = $('tactile-size');
-    var key = sel ? String(sel.value || 'medium') : 'medium';
-    return TAC_SIZES[key] === undefined ? 120 : TAC_SIZES[key];
+    var key = sel ? String(sel.value || '15') : '15';
+    return TAC_SIZES[key] === undefined ? 150 : TAC_SIZES[key];
   }
 
   function tacSizeWord() {
