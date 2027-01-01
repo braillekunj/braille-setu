@@ -3862,6 +3862,7 @@
         }
         used[key] = true;
       }
+      var cells = [], keys = [];
       for (i = 0; i < n; i++) {
         key = TAC.items[i].pos && TAC.items[i].pos !== 'auto' ? TAC.items[i].pos : '';
         if (!key) {
@@ -3869,11 +3870,56 @@
             if (!used[TAC_AUTO_ORDER[z]]) { key = TAC_AUTO_ORDER[z]; used[key] = true; break; }
           }
         }
-        var cell = TAC_CELLS[key] || [1, 1];
-        var cx = mm.edge + cell[1] * cellW;
-        var cy = mm.h - mm.edge - lab.height - (cell[0] + 1) * cellH;
-        regions.push({ x: cx, y: cy, w: cellW, h: cellH });
+        keys.push(key);
+        cells.push(TAC_CELLS[key] || [1, 1]);
         posWords.push(tacPosWord(key));
+      }
+      /* A picture alone in its row or its column may use that whole row or column, so a real
+         size still fits; where that would bring two pictures together, both stay in their
+         own ninth of the sheet. */
+      /* the sheet's own y runs up from the foot of the page, so the top margin line is the
+         largest y and row 0 sits against it */
+      var yTop = mm.h - mm.edge - lab.height;
+      var yFoot = yTop - availH;
+      /* a hair of air round each ninth, so two pictures in neighbouring ninths cannot touch
+         even when the dots round up to the next pitch */
+      var INSET = 1.5;
+      var rowCount = {}, colCount = {};
+      for (i = 0; i < n; i++) {
+        rowCount[cells[i][0]] = (rowCount[cells[i][0]] || 0) + 1;
+        colCount[cells[i][1]] = (colCount[cells[i][1]] || 0) + 1;
+      }
+      var base = [], wide = [];
+      for (i = 0; i < n; i++) {
+        base.push({
+          x: mm.edge + cells[i][1] * cellW + INSET,
+          y: yTop - (cells[i][0] + 1) * cellH + INSET,
+          w: cellW - INSET * 2, h: cellH - INSET * 2
+        });
+        var r = { x: base[i].x, y: base[i].y, w: base[i].w, h: base[i].h };
+        if (rowCount[cells[i][0]] === 1) { r.x = mm.edge + INSET; r.w = mm.w - (mm.edge + INSET) * 2; }
+        if (colCount[cells[i][1]] === 1) { r.y = yFoot + INSET; r.h = availH - INSET * 2; }
+        wide.push(r);
+      }
+      function tacApart(a, b) {
+        return a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 ||
+               a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5;
+      }
+      for (var pass = 0; pass < 2; pass++) {
+        for (var p1 = 0; p1 < n; p1++) {
+          for (var p2 = p1 + 1; p2 < n; p2++) {
+            if (!tacApart(wide[p1], wide[p2])) { wide[p1] = base[p1]; wide[p2] = base[p2]; }
+          }
+        }
+      }
+      for (i = 0; i < n; i++) {
+        var reg = wide[i];
+        var kk = keys[i];
+        reg.ah = kk === 'left' || kk === 'topLeft' || kk === 'bottomLeft' ? 'left'
+          : kk === 'right' || kk === 'topRight' || kk === 'bottomRight' ? 'right' : 'centre';
+        reg.av = kk === 'top' || kk === 'topLeft' || kk === 'topRight' ? 'top'
+          : kk === 'bottom' || kk === 'bottomLeft' || kk === 'bottomRight' ? 'bottom' : 'centre';
+        regions.push(reg);
       }
     } else {
       var gap = 8;
@@ -3911,8 +3957,15 @@
         return;
       }
       var blk = TACTILE.block(out);
-      var dx = reg.x + (reg.w - blk.w) / 2;
-      var dy = reg.y + Math.max(0, (reg.h - blk.h) / 2);
+      /* the named place is where the picture sits: against that edge or corner of its room */
+      var dx = reg.ah === 'left' ? reg.x
+        : reg.ah === 'right' ? reg.x + reg.w - blk.w
+        : reg.x + (reg.w - blk.w) / 2;
+      var dy = reg.av === 'top' ? reg.y + reg.h - blk.h
+        : reg.av === 'bottom' ? reg.y
+        : reg.y + Math.max(0, (reg.h - blk.h) / 2);
+      dx = Math.max(reg.x, Math.min(dx, reg.x + reg.w - blk.w));
+      dy = Math.max(reg.y, Math.min(dy, reg.y + reg.h - blk.h));
       for (var s2 = 0; s2 < blk.spots.length; s2++) {
         spots.push({ x: blk.spots[s2].x + dx, y: blk.spots[s2].y + dy });
       }
