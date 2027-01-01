@@ -1537,11 +1537,16 @@
   }
 
   function applyPrintAvailability() {
-    var can = printDialogPossible();
+    /* AirPrint hands the embosser a PDF, and the embosser does not print a PDF: on a phone the
+       dialog route is a dead end, so the phone is never offered it. */
+    var can = printDialogPossible() && !isPhone();
+    if ($('tactile-phone-line')) $('tactile-phone-line').hidden = !isPhone();
     if ($('btn-print-dialog')) $('btn-print-dialog').hidden = !can;
-    if ($('print-here-line')) $('print-here-line').hidden = can;
     if ($('btn-tactile-print')) $('btn-tactile-print').hidden = !can;
-    if ($('tactile-print-line')) $('tactile-print-line').hidden = can;
+    /* one line at most, and on a phone it is the phone's own line */
+    if ($('print-here-line')) $('print-here-line').hidden = can || isPhone();
+    if ($('tactile-print-line')) $('tactile-print-line').hidden = can || isPhone();
+    if ($('tactile-phone-line')) $('tactile-phone-line').hidden = !isPhone();
   }
 
   /* The braille sheet is filled when the result is made, and the press does nothing but put it
@@ -1615,7 +1620,7 @@
        which no browser stops from an https page. Only a phone with no address saved falls back
        to its own print dialog, because a phone cannot go looking for a printer. */
     if (address) { sendDirectToPrinter(address); return; }
-    if (isPhone()) { printWithBrowser(); return; }
+    if (isPhone()) { status(S('phoneNeedsAddress'), 'bad'); return; }
     findThenPrint();
   }
   /* the second button on the step, when both routes are on offer */
