@@ -3587,7 +3587,7 @@
      of dots on A4. The page is said in words first, because it is meant for fingers; the
      drawing beside those words is for anyone watching. A photograph has nothing to feel, so
      it is refused rather than turned into a page of noise. */
-  var TAC = { items: [], out: null, pages: [], bytes: null, printUrl: '', more: 0, pageCount: 1, note: '' };
+  var TAC = { items: [], out: null, pages: [], bytes: null, printUrl: '', more: 0, pageCount: 1, note: '', model: [] };
   var TAC_SIDE = 1400;          /* a bigger picture is read at this, not at its full size */
   var TAC_PT = 72 / 25.4;
 
@@ -4028,6 +4028,7 @@
       thickness: (($('tactile-thickness') || {}).value) || 'medium'
     };
     var lab = tacLabelSpots();
+    TAC.model = [];
     var mm = TACTILE.A4;
     var n = TAC.items.length;
     var want = tacSizeMm();
@@ -4243,6 +4244,27 @@
           } : null
         });
       }
+      /* the page as a list of elements: the same model the check, the editor and the
+         catalogue will all read */
+      for (var mi = 0; mi < placed.length; mi++) {
+        TAC.model.push({
+          page: q2 + 1,
+          kind: 'image',
+          x: Math.round(placed[mi].picBox.x * 10) / 10,
+          y: Math.round(placed[mi].picBox.y * 10) / 10,
+          w: Math.round(placed[mi].picBox.w * 10) / 10,
+          h: Math.round(placed[mi].picBox.h * 10) / 10,
+          texture: 'picture',
+          place: placed[mi].pos || '',
+          label: placed[mi].label || '',
+          labelBox: placed[mi].labBox ? {
+            x: Math.round(placed[mi].labBox.x * 10) / 10,
+            y: Math.round(placed[mi].labBox.y * 10) / 10,
+            w: Math.round(placed[mi].labBox.w * 10) / 10,
+            h: Math.round(placed[mi].labBox.h * 10) / 10
+          } : null
+        });
+      }
       pageOuts.push({
         ok: true,
         pageLabelBox: (q2 === 0 && lab.height) ? {
@@ -4346,6 +4368,7 @@
 
   async function tacBuildBook(blocks) {
     if (!window.TACTILE) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    TAC.model = [];
     var mm = TACTILE.A4;
     var base = {
       pitch: parseFloat((($('tactile-pitch') || {}).value) || '1.6'),
@@ -4373,6 +4396,10 @@
           var page = cur();
           var dots = tacLineDots(lines[L], area.x, topY - page.used - BOOK_LINE_MM + BOOK_LINE_MM);
           for (var d = 0; d < dots.length; d++) page.spots.push(dots[d]);
+          if (!page.textBox) {
+            page.textBox = { x: area.x, y: topY - page.used - BOOK_LINE_MM, w: area.w, h: 0, page: pages.length };
+          }
+          page.textBox.h = (topY - page.used - BOOK_LINE_MM) - page.textBox.y + BOOK_LINE_MM;
           page.used += BOOK_LINE_MM;
           page.lines++;
         }
@@ -4426,9 +4453,41 @@
         pg.used += need;
         pg.pictures++;
         pg.placed.push({ w: pb.w, h: pb.h, pos: '', label: String(blk.label || ''), cut: !!labSpots.cut });
+        TAC.model.push({
+          page: pages.length,
+          kind: 'image',
+          x: Math.round(left * 10) / 10,
+          y: Math.round(bottom * 10) / 10,
+          w: Math.round(pb.w * 10) / 10,
+          h: Math.round(pb.h * 10) / 10,
+          texture: 'picture',
+          place: '',
+          label: String(blk.label || ''),
+          labelBox: labSpots.height ? {
+            x: Math.round((left + (pb.w - (labSpots.width || 0)) / 2) * 10) / 10,
+            y: Math.round((bottom + pb.h + LABEL_GAP_MM) * 10) / 10,
+            w: Math.round((labSpots.width || 0) * 10) / 10,
+            h: Math.round((labSpots.height - LABEL_GAP_MM) * 10) / 10
+          } : null
+        });
       }
     }
 
+    for (var tq = 0; tq < pages.length; tq++) {
+      if (pages[tq].textBox) {
+        TAC.model.push({
+          page: tq + 1,
+          kind: 'text',
+          x: Math.round(pages[tq].textBox.x * 10) / 10,
+          y: Math.round(pages[tq].textBox.y * 10) / 10,
+          w: Math.round(pages[tq].textBox.w * 10) / 10,
+          h: Math.round(pages[tq].textBox.h * 10) / 10,
+          texture: 'braille text',
+          place: '',
+          label: ''
+        });
+      }
+    }
     var pageOuts = [];
     for (var q = 0; q < pages.length; q++) {
       pageOuts.push({
@@ -4527,7 +4586,25 @@
   }
 
   function tacCheckPage(pageOut, pageNo) {
+    /* an element is a thing the finger can tell apart, so the dots decide it; the model
+       says which picture each one belongs to */
     var els = tacElements(pageOut);
+    if (TAC.model && TAC.model.length && els.length) {
+      for (var m0 = 0; m0 < els.length; m0++) {
+        for (var m2 = 0; m2 < TAC.model.length; m2++) {
+          var em0 = TAC.model[m2];
+          if (em0.page !== (pageNo + 1)) continue;
+          if (els[m0].x >= em0.x - 1 && els[m0].y >= em0.y - 1 &&
+              els[m0].x + els[m0].w <= em0.x + em0.w + 1 &&
+              els[m0].y + els[m0].h <= em0.y + em0.h + 1) {
+            els[m0].kind = em0.kind;
+            els[m0].texture = em0.texture;
+            els[m0].of = m2 + 1;
+            break;
+          }
+        }
+      }
+    }
     var out = { elements: els.length, smallest: 0, gap: 0, gapPair: '', labels: [], breaks: [], where: '' };
     if (!els.length) return out;
     var i, j, small = 1e9, smallAt = 0;
@@ -4551,6 +4628,15 @@
     for (i = 0; i < placed.length; i++) {
       if (!placed[i].labBox || !placed[i].picBox) continue;
       var d = tacGap(placed[i].labBox, placed[i].picBox);
+      if (TAC.model && TAC.model.length) {
+        for (var m1 = 0; m1 < TAC.model.length; m1++) {
+          var em = TAC.model[m1];
+          if (em.page === (pageNo + 1) && em.kind === 'image' && em.labelBox) {
+            d = tacGap(em.labelBox, { x: em.x, y: em.y, w: em.w, h: em.h });
+            break;
+          }
+        }
+      }
       out.labels.push({ n: i + 1, d: Math.round(d * 10) / 10 });
       if (d < MIN_LABEL_GAP_MM - 0.5) out.breaks.push(S('ruleLabelNear', { n: i + 1, d: Math.round(d) }));
       if (d > MAX_LABEL_GAP_MM + 0.5) out.breaks.push(S('ruleLabelFar', { n: i + 1, d: Math.round(d) }));
