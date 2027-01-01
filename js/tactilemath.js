@@ -75,8 +75,8 @@
       var vals = values.slice().sort(function (a, b) { return a - b; });
       var y = mm.h * 0.5;
       var x0 = area.x + 10, x1 = area.x + area.w - 10;
-      line(x0, y, x1, y, 2);
-      var axisEl = el('axis', x0, y - 6, x1 - x0, 12, { texture: 'solid line' });
+      line(x0, y, x1, y, 1);
+      var axisEl = el('axis', x0, y - 6, x1 - x0, 12, { texture: 'solid line', tex: 'tacTexSolidLine', rows: 1 });
       var lo = vals[0], hi = vals[vals.length - 1];
       var span = hi - lo || 1;
       for (var i = 0; i < vals.length; i++) {
@@ -97,28 +97,52 @@
       var x = area.x + gap;
       for (var j = 0; j < values.length; j++) {
         var h = (values[j] / max) * (topY - baseY);
-        for (var yy = baseY; yy <= baseY + h; yy += PITCH) {
-          for (var xx = 0; xx < barW; xx += PITCH) dot(x + xx, yy);
+        /* a value of nothing is a bar of nothing: it is not drawn, and it is not an element
+           too small to feel, because there is nothing there to feel */
+        var barEl = null;
+        if (h >= 2) {
+          for (var yy = baseY; yy <= baseY + h; yy += PITCH) {
+            for (var xx = 0; xx < barW; xx += PITCH) dot(x + xx, yy);
+          }
+          barEl = el('bar', x, baseY, barW, h, { texture: 'solid', tex: 'tacTexSolid', rows: 0, value: values[j] });
         }
-        var barEl = el('bar', x, baseY, barW, h, { texture: 'solid', value: values[j] });
         var name = (labels && labels[j]) || String(values[j]);
         var w = text(name, x + barW / 2, baseY - 7);
-        el('label', x + barW / 2 - w / 2, baseY - 7 - 10, w, 10, { near: barEl, text: name });
+        el('label', x + barW / 2 - w / 2, baseY - 7 - 10, w, 10,
+          { near: barEl || { x: x, y: baseY, w: barW, h: 2 }, text: name });
         x += barW + gap;
       }
-      line(area.x + 4, baseY, x - gap / 2, baseY, 2);
-      el('axis', area.x + 4, baseY - 1, x - gap / 2 - area.x - 4, 2, { texture: 'solid line' });
+      line(area.x + 4, baseY, x - gap / 2, baseY, 1);
+      el('axis', area.x + 4, baseY - 1, x - gap / 2 - area.x - 4, 2, { texture: 'solid line', tex: 'tacTexSolidLine', rows: 1 });
     }
 
     function axes() {
       var x0 = area.x + 20, y0 = area.y + 20;
       var x1 = area.x + area.w - 10, y1 = area.y + area.h - 20;
-      line(x0, y0, x1, y0, 2);
-      line(x0, y0, x0, y1, 2);
+      line(x0, y0, x1, y0, 1);
+      line(x0, y0, x0, y1, 1);
       for (var x = x0; x <= x1; x += 30) line(x, y0 - 6, x, y0 + 6, 1);
       for (var y = y0; y <= y1; y += 30) line(x0 - 6, y, x0 + 6, y, 1);
-      el('axis', x0, y0, x1 - x0, y1 - y0, { texture: 'solid lines' });
+      el('axis', x0, y0, x1 - x0, y1 - y0, { texture: 'solid lines', tex: 'tacTexSolidLines', rows: 1 });
       text("0", x0, y0 - 6 - 7);
+      /* the numbers as points: each pair is one x and one y, drawn as a 4 x 4 block of dots
+         (6.4 mm across, the smallest mark a finger finds) with 3 mm of clear paper around it */
+      var pts = [];
+      for (var pi = 0; pi + 1 < values.length; pi += 2) pts.push([values[pi], values[pi + 1]]);
+      var maxV = 10;
+      for (var pj = 0; pj < pts.length; pj++) {
+        maxV = Math.max(maxV, Math.abs(pts[pj][0]), Math.abs(pts[pj][1]));
+      }
+      var unit = Math.min((x1 - x0 - 20) / maxV, (y1 - y0 - 20) / maxV);
+      for (var pk = 0; pk < pts.length; pk++) {
+        var px = x0 + pts[pk][0] * unit, py = y0 + pts[pk][1] * unit;
+        if (px > x1 - 4 || py > y1 - 4) continue;
+        for (var ax = 0; ax < 4; ax++) {
+          for (var ay = 0; ay < 4; ay++) dot(px + ax * PITCH, py - ay * PITCH);
+        }
+        el('point', px - PITCH / 2, py - 3 * PITCH - PITCH / 2, 4 * PITCH, 4 * PITCH,
+          { texture: 'solid dot', tex: 'tacTexPoint', rows: 0, at: pts[pk][0] + ', ' + pts[pk][1] });
+      }
       for (var k = 0; k < values.length; k++) {
         var vx = x0 + (k + 1) * 30, vy = y0 + (k + 1) * 30;
         if (vx < x1) {
@@ -138,7 +162,7 @@
       var total = 0, i;
       for (i = 0; i < values.length; i++) total += Math.abs(values[i]);
       if (!total) total = 1;
-      var circle = el('shape', cx - r, cy - r, r * 2, r * 2, { texture: 'circle outline' });
+      var circle = el('shape', cx - r, cy - r, r * 2, r * 2, { texture: 'circle outline', tex: 'tacTexCircle', rows: 2 });
       var steps = Math.ceil(2 * Math.PI * r / PITCH);
       for (i = 0; i <= steps; i++) {
         var a = i / steps * Math.PI * 2;
@@ -169,8 +193,8 @@
       var max = 1, i;
       for (i = 0; i < values.length; i++) if (values[i] > max) max = values[i];
       var x = area.x + 10;
-      var baseline = el('axis', area.x + 6, baseY - 1, barW * n + 8, 2, { texture: 'solid line' });
-      var dist = el('shape', x, baseY, barW * n, topY - baseY, { texture: 'solid, one distribution' });
+      var baseline = el('axis', area.x + 6, baseY - 1, barW * n + 8, 2, { texture: 'solid line', tex: 'tacTexSolidLine', rows: 1 });
+      var dist = el('shape', x, baseY, barW * n, topY - baseY, { texture: 'solid, one distribution', tex: 'tacTexDistribution', rows: 0 });
       for (i = 0; i < values.length; i++) {
         var h = (values[i] / max) * (topY - baseY);
         for (var yy = baseY; yy <= baseY + h; yy += PITCH) {
@@ -182,7 +206,7 @@
         }
         x += barW;
       }
-      line(area.x + 6, baseY, x + 2, baseY, 2);
+      line(area.x + 6, baseY, x + 2, baseY, 1);
     }
   }
 

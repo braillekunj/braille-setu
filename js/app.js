@@ -4771,6 +4771,40 @@
         : S('checkLabel', { n: labels[l].n, mm: labels[l].d }));
     }
     if (where) parts.push(where);
+    /* The guidelines ask for at most four textures and four line styles in one picture, and
+       for the levels to be told apart: the axis the weakest line, the data the strongest.
+       What each texture shows is said in words, because the reader cannot look at the page. */
+    var texSeen = {}, texList = [], rowSeen = {}, rowN = 0, thick = null, thickRows = -1;
+    var axisEl = null, dataEl = null;
+    for (var p2 = 0; p2 < pageOuts.length; p2++) {
+      var ml = pageOuts[p2].mathEls || [];
+      for (var q2 = 0; q2 < ml.length; q2++) {
+        var e2 = ml[q2];
+        if (e2.texture && !texSeen[e2.texture]) { texSeen[e2.texture] = 1; texList.push(e2); }
+        if (typeof e2.rows === 'number') {
+          if (!rowSeen[e2.rows]) { rowSeen[e2.rows] = 1; rowN++; }
+          /* a solid fill is the strongest level there is, stronger than any number of rows */
+          var strength = e2.rows === 0 ? 2 : e2.rows;
+          if (strength > thickRows) { thickRows = strength; thick = e2; }
+          if (e2.rows === 1 && e2.kind === 'axis' && !axisEl) axisEl = e2;
+          if (e2.rows === 0 && !dataEl) dataEl = e2;
+        }
+      }
+    }
+    if (texList.length) {
+      parts.push(texList.length === 1 ? S('checkTexOne') : S('checkTex', { n: texList.length }));
+      if (rowN) parts.push(rowN === 1 ? S('checkStyleOne') : S('checkStyle', { n: rowN }));
+      for (var t2 = 0; t2 < texList.length && t2 < 4; t2++) {
+        var said = texList[t2].tex ? S(texList[t2].tex) : '';
+        if (said && said !== texList[t2].tex) parts.push(said);
+      }
+      if (texList.length > 4) allBreaks.push(S('ruleKinds', { n: texList.length, kind: S('texWord') }));
+    }
+    if (thick && thick.tex) {
+      var thickWord = S(thick.tex);
+      if (thickWord && thickWord !== thick.tex) parts.push(S('checkThick', { what: thickWord }));
+    }
+    if (axisEl && dataEl) parts.push(S('checkLevels', { ratio: 2 }));
     for (var q = 0; q < allBreaks.length; q++) parts.push(S('ruleBroken', { what: allBreaks[q] }));
     if (!allBreaks.length) parts.push(S('checkClean'));
     return parts.join(' ');
