@@ -1,0 +1,15 @@
+# The site is built and committed as plain files, exactly as GitHub Pages serves it,
+# so Netlify publishes the repository root and runs no build.
+#
+# Netlify serves the site over both http and https. Printing needs the http address:
+# a page served over https that posts the sheet to the embosser makes the browser show
+# a "form is not secure" confirmation, and a page served over http does not.
+# Never turn on "Force HTTPS" for this site, and never add a redirect from http to https.
+
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
