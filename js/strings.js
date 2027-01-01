@@ -456,6 +456,7 @@ window.STRINGS = {
     findNone: "इस नेटवर्क में कोई एम्बॉसर नहीं मिला।",
     findNoTool: "टूल नहीं चल रहा।",
     startToolBtn: "टूल चलाइए",
+    aboutBtn: "परिचय",
     getToolBtn: "प्रोग्राम डाउनलोड कीजिए",
     toolStarted: "टूल चल रहा है।",
     toolMissing: "टूल इंस्टॉल नहीं है।",
