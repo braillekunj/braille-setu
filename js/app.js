@@ -4521,137 +4521,11 @@
   }
 
   /* ---------- maths templates ---------- */
-  /* The tool draws these itself, so it knows which line is an axis and which is a grid, and the
-     rules for ticks, bar widths and labels can be applied and then checked on the same page. */
-  var MATH_PITCH = 1.6;
-
-  function mathPage(build) {
-    var mm = TACTILE.A4;
-    var area = { x: mm.edge + 4, y: mm.edge + 4, w: mm.w - (mm.edge + 4) * 2, h: mm.h - (mm.edge + 4) * 2 };
-    var spots = [];
-    var els = [];
-    var api = {
-      area: area,
-      els: els,
-      el: function (kind, x, y, w, h, extra) {
-        var e = { kind: kind, x: x, y: y, w: w, h: h };
-        if (extra) for (var k in extra) e[k] = extra[k];
-        els.push(e);
-        return e;
-      },
-      dot: function (x, y) { spots.push({ x: x, y: y }); },
-      line: function (x1, y1, x2, y2, rows) {
-        rows = rows || 1;
-        var dx = x2 - x1, dy = y2 - y1;
-        var len = Math.sqrt(dx * dx + dy * dy);
-        if (!len) return;
-        var steps = Math.ceil(len / MATH_PITCH);
-        for (var i = 0; i <= steps; i++) {
-          var x = x1 + dx * i / steps, y = y1 + dy * i / steps;
-          for (var r0 = 0; r0 < rows; r0++) {
-            var off = (r0 - (rows - 1) / 2) * MATH_PITCH;
-            if (Math.abs(dx) >= Math.abs(dy)) api.dot(x, y + off);
-            else api.dot(x + off, y);
-          }
-        }
-      },
-      square: function (cx, cy, size) {
-        var n = Math.max(2, Math.round(size / MATH_PITCH));
-        var half = (n - 1) / 2;
-        for (var i = 0; i < n; i++) {
-          for (var j = 0; j < n; j++) {
-            api.dot(cx + (i - half) * MATH_PITCH, cy + (j - half) * MATH_PITCH);
-          }
-        }
-      },
-      text: function (str, cx, topY) {
-        var lines = tacBookLines(String(str), 40);
-        if (!lines.length) return 0;
-        var cells = lines[0];
-        var width = cells.length * BRAILLE_CELL_MM;
-        var dots = tacLineDots(cells, cx - width / 2, topY);
-        for (var i = 0; i < dots.length; i++) spots.push(dots[i]);
-        return width;
-      }
-    };
-    build(api);
-    return { spots: spots, els: els };
-  }
-
-  function mathNumberLine(values) {
-    var mm = TACTILE.A4;
-    var vals = values.slice().sort(function (a, b) { return a - b; });
-    return mathPage(function (p) {
-      var y = mm.h * 0.5;
-      var x0 = p.area.x + 10, x1 = p.area.x + p.area.w - 10;
-      p.line(x0, y, x1, y, 2);
-      var axisEl = p.el('axis', x0, y - 6, x1 - x0, 12, { texture: 'solid line' });
-      var lo = vals[0], hi = vals[vals.length - 1];
-      var span = hi - lo || 1;
-      for (var i = 0; i < vals.length; i++) {
-        var x = x0 + (vals[i] - lo) / span * (x1 - x0);
-        p.line(x, y - 6, x, y + 6, 1);
-        var wLab = p.text(String(vals[i]), x, y - 6 - 7);
-        p.el('label', x - wLab / 2, y - 6 - 7 - 10, wLab, 10, { near: axisEl, text: String(vals[i]) });
-      }
-    });
-  }
-
-  function mathBars(values, labels) {
-    var mm = TACTILE.A4;
-    return mathPage(function (p) {
-      var baseY = p.area.y + 40;
-      var topY = p.area.y + p.area.h - 20;
-      var n = values.length || 1;
-      var gap = 10, barW = Math.min(25, Math.max(10, (p.area.w - gap * (n + 1)) / n));
-      var max = 1;
-      for (var i = 0; i < values.length; i++) if (values[i] > max) max = values[i];
-      var x = p.area.x + gap;
-      for (var j = 0; j < values.length; j++) {
-        var h = (values[j] / max) * (topY - baseY);
-        /* a bar is a filled column of dots, its own element, with air round it */
-        for (var yy = baseY; yy <= baseY + h; yy += MATH_PITCH) {
-          for (var xx = 0; xx < barW; xx += MATH_PITCH) p.dot(x + xx, yy);
-        }
-        var barEl = p.el('bar', x, baseY, barW, h, { texture: 'solid', value: values[j] });
-        var name = labels[j] || String(values[j]);
-        var wN = p.text(name, x + barW / 2, baseY - 7);
-        p.el('label', x + barW / 2 - wN / 2, baseY - 7 - 10, wN, 10, { near: barEl, text: name });
-        x += barW + gap;
-      }
-      p.line(p.area.x + 4, baseY, x - gap / 2, baseY, 2);
-      p.el('axis', p.area.x + 4, baseY - 1, x - gap / 2 - p.area.x - 4, 2, { texture: 'solid line' });
-    });
-  }
-
-  function mathAxes(values) {
-    var mm = TACTILE.A4;
-    return mathPage(function (p) {
-      var x0 = p.area.x + 20, y0 = p.area.y + 20;
-      var x1 = p.area.x + p.area.w - 10, y1 = p.area.y + p.area.h - 20;
-      p.line(x0, y0, x1, y0, 2);
-      p.line(x0, y0, x0, y1, 2);
-      for (var x = x0; x <= x1; x += 20) p.line(x, y0 - 6, x, y0 + 6, 1);
-      for (var y = y0; y <= y1; y += 20) p.line(x0 - 6, y, x0 + 6, y, 1);
-      /* the numbers sit clear of the ticks: x under its tick, y to the left of its tick */
-      p.el('axis', x0, y0, x1 - x0, y1 - y0, { texture: 'solid lines' });
-      p.text("0", x0, y0 - 6 - 7);
-      for (var k = 0; k < values.length; k++) {
-        var vx = x0 + (k + 1) * 20, vy = y0 + (k + 1) * 20;
-        if (vx < x1) {
-          var w1 = p.text(String((k + 1) * 10), vx, y0 - 6 - 7);
-          p.el('label', vx - w1 / 2, y0 - 6 - 7 - 10, w1, 10, { near: { x: vx - 0.8, y: y0 - 6, w: 1.6, h: 12 } });
-        }
-        if (vy < y1) {
-          var w2 = p.text(String((k + 1) * 10), x0 - 6 - 7 - 4, vy);
-          p.el('label', x0 - 6 - 7 - w2, vy - 5, w2, 10, { near: { x: x0 - 6, y: vy - 0.8, w: 12, h: 1.6 } });
-        }
-      }
-    });
-  }
-
+  /* The builder itself lives in js/tactilemath.js, a module with no page in it, so the app can
+     load the very same file. Here it is only wired to the page. */
   function mathMake() {
     if (!window.TACTILE) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    if (!window.TactileMath) { tacStatus(S('mathNoEngine'), 'bad'); return; }
     var kind = $('math-kind') ? $('math-kind').value : 'numberline';
     var raw = $('math-values') ? String($('math-values').value || '') : '';
     var names = $('math-labels') ? String($('math-labels').value || '').split(',') : [];
@@ -4661,15 +4535,15 @@
       var v = parseFloat(parts[i]);
       if (!isNaN(v)) values.push(v);
     }
+    for (var nm = 0; nm < names.length; nm++) names[nm] = String(names[nm] || '').trim();
     if (!values.length) { mathStatus(S('mathNoNumbers'), 'bad'); return; }
-    var built;
-    if (kind === 'bars') built = mathBars(values, names);
-    else if (kind === 'axes') built = mathAxes(values);
-    else built = mathNumberLine(values);
-    var spots = built.spots;
+    var built = TactileMath.build(kind, values, names, {
+      a4: TACTILE.A4,
+      translate: function (text) { return tacBookLines(text, 40)[0] || []; }
+    });
     var page = {
       ok: true, pitch: 1.6, cols: 0, rows: 0, grid: new Uint8Array(0),
-      extra: spots, shapes: 0, removed: 0, wmm: 0, hmm: 0, scale: 1,
+      extra: built.spots, shapes: 0, removed: 0, wmm: 0, hmm: 0, scale: 1,
       placed: [], labelsCut: false, topReserve: 0, pageLabelBox: null,
       modelOnly: true, mathEls: built.els
     };
@@ -4794,9 +4668,10 @@
     out.smallest = Math.round(small);
     var best = 1e9, bi = -1, bj = -1;
     for (i = 0; i < els.length; i++) {
-      if (els[i].kind === 'axis') continue;
+      /* a label's distance is its own rule, and an axis is a reference line things touch */
+      if (els[i].kind === 'axis' || els[i].kind === 'label') continue;
       for (j = i + 1; j < els.length; j++) {
-        if (els[j].kind === 'axis') continue;
+        if (els[j].kind === 'axis' || els[j].kind === 'label') continue;
         var g = tacGap(els[i], els[j]);
         if (g < best) { best = g; bi = i; bj = j; }
       }
@@ -4809,10 +4684,14 @@
       for (i = 0; i < pageOut.mathEls.length; i++) {
         var le = pageOut.mathEls[i];
         if (le.kind !== 'label' || !le.near) continue;
-        var dl = tacGap(le, le.near);
+        var dl = le.circle
+          ? Math.max(0, Math.sqrt(Math.pow((le.x + le.w / 2) - le.circle.cx, 2) + Math.pow((le.y + le.h / 2) - le.circle.cy, 2)) - le.circle.r)
+          : tacGap(le, le.near);
+        var lo = typeof le.minGap === 'number' ? le.minGap : MIN_LABEL_GAP_MM;
+        var hi = typeof le.maxGap === 'number' ? le.maxGap : MAX_LABEL_GAP_MM;
         out.labels.push({ n: out.labels.length + 1, d: Math.round(dl * 10) / 10, math: true });
-        if (dl < MIN_LABEL_GAP_MM - 0.5) out.breaks.push(S('ruleLabelNear', { n: out.labels.length, d: Math.round(dl) }));
-        if (dl > MAX_LABEL_GAP_MM + 0.5) out.breaks.push(S('ruleLabelFar', { n: out.labels.length, d: Math.round(dl) }));
+        if (dl < lo - 0.5) out.breaks.push(S('ruleLabelNear', { n: out.labels.length, d: Math.round(dl) }));
+        if (dl > hi + 0.5) out.breaks.push(S('ruleLabelFar', { n: out.labels.length, d: Math.round(dl) }));
       }
     }
     var placed = pageOut.placed || [];
