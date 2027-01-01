@@ -74,16 +74,14 @@
     return new Array(cols - s.length + 1).join(" ") + s;
   }
 
-  /* blocks: array of cell arrays, one per source line. */
-  function build(blocks, opts, breaks) {
+  /* blocks: array of cell arrays, one per source line. layout() stops at the pages, so a
+     book can put its contents page in front of a chapter and number the whole thing once;
+     write() turns finished pages into the file an embosser reads. */
+  function layout(blocks, opts, breaks) {
     opts = opts || {};
     var cols = Math.max(10, Math.min(100, opts.cols || 40));
     var rows = Math.max(4, Math.min(60, opts.rows || 25));
     var numbered = opts.pageNumbers !== false;
-    /* Margins are carried in the file itself: a top margin is blank lines at the top of
-       every page, a left margin is blank cells before every line. The cells per line stay the
-       usable width, so a 40-cell page with a 4-cell left margin wraps at 36 and the text never
-       runs past the right edge. */
     var topMargin = Math.max(0, Math.min(rows - 2, parseInt(opts.topMargin, 10) || 0));
     var leftMargin = Math.max(0, Math.min(cols - 5, parseInt(opts.leftMargin, 10) || 0));
     var usable = cols - leftMargin;
@@ -103,24 +101,94 @@
       if (cur.length === textRows) { pages.push(cur); cur = []; }
     }
     if (cur.length) pages.push(cur);
-
-    var out = "";
-    for (i = 0; i < pages.length; i++) {
-      /* the page number sits on the bottom line, right aligned, the way an embossed page
-         is usually numbered. A short page is filled with genuinely empty lines (no spaces,
-         which would emboss blank cells) so the number lands on the last line of the page
-         and never directly under the text. */
-      for (k = 0; k < topMargin; k++) out += "\r\n";
-      for (k = 0; k < pages[i].length; k++) out += indent + lineText(pages[i][k]) + "\r\n";
-      /* Every page is filled to the last line of the page whether or not it is numbered: an
-         embosser needs a whole page, and a short file leaves it waiting for lines that never
-         come. The number line is the only part that depends on the number being wanted. */
-      for (k = pages[i].length; k < textRows; k++) out += "\r\n";
-      if (numbered) out += pageNumberLine(i + 1, cols) + "\r\n";
-      out += "\f";
-    }
-    return { text: out, pages: pages, pageCount: pages.length, lines: lines.length, cols: cols, rows: rows, numbered: numbered, topMargin: topMargin, leftMargin: leftMargin, usableCols: usable };
+    return {
+      pages: pages, lines: lines.length, cols: cols, rows: rows, numbered: numbered,
+      topMargin: topMargin, leftMargin: leftMargin, usableCols: usable, textRows: textRows,
+      indent: indent
+    };
   }
 
-  return { build: build, wrapLine: wrapLine, lineText: lineText, charFor: charFor, MAP: MAP };
+  /* The file itself: one page after another, every page filled to its last line, the number
+     on the bottom line, a form feed between pages. startAt numbers the first page. */
+  function write(pages, opts, startAt) {
+    opts = opts || {};
+    var cols = Math.max(10, Math.min(100, opts.cols || 40));
+    var rows = Math.max(4, Math.min(60, opts.rows || 25));
+    var numbered = opts.pageNumbers !== false;
+    var topMargin = Math.max(0, Math.min(rows - 2, parseInt(opts.topMargin, 10) || 0));
+    var leftMargin = Math.max(0, Math.min(cols - 5, parseInt(opts.leftMargin, 10) || 0));
+    var indent = new Array(leftMargin + 1).join(" ");
+    var textRows = rows - (numbered ? 1 : 0) - topMargin;
+    if (textRows < 1) textRows = 1;
+    var first = parseInt(startAt, 10);
+    if (!(first > 0)) first = 1;
+    var out = "", i, k;
+    for (i = 0; i < pages.length; i++) {
+      for (k = 0; k < topMargin; k++) out += "\r\n";
+      for (k = 0; k < pages[i].length; k++) out += indent + lineText(pages[i][k]) + "\r\n";
+      for (k = pages[i].length; k < textRows; k++) out += "\r\n";
+      if (numbered) out += pageNumberLine(first + i, cols) + "\r\n";
+      out += "\f";
+    }
+    return out;
+  }
+
+  function build(blocks, opts, breaks) {
+    var laid = layout(blocks, opts, breaks);
+    return {
+      text: write(laid.pages, opts),
+      pages: laid.pages, pageCount: laid.pages.length, lines: laid.lines,
+      cols: laid.cols, rows: laid.rows, numbered: laid.numbered,
+      topMargin: laid.topMargin, leftMargin: laid.leftMargin, usableCols: laid.usableCols
+    };
+  }
+
+  /* ---------- what a book needs ---------- */
+  /* In braille a new paragraph starts two blank cells in. That is the rule, not an option, so
+     the two cells are in the .brf itself and therefore on the embossed page. A paragraph
+     starts where the text starts one: a new line, a blank line, or a new sentence after a
+     full stop inside a long run. Where it is not clear, nothing is indented: a wrong indent
+     in the middle of a sentence is worse than a missing one. The book and the single page
+     share this, so a chapter and a page of text indent the same way. */
+  var SENT_MARK = { "256": 1, "236": 1, "235": 1 };
+
+  function paragraphBlocks(result, opts) {
+    var indent = opts.indent || 0;
+    var blankBetween = !!opts.blankBetween;
+    var lines = result.lines || [], brks = result.breaks || [];
+    var blocks = [], breaks = [], paraSeen = false;
+    lines.forEach(function (line, li) {
+      var src = brks[li] || [];
+      var cuts = [], i;
+      for (i = 0; i < line.length; i++) {
+        if (!SENT_MARK[line[i]]) continue;
+        var j = i + 1, blanks = 0;
+        while (j < line.length && line[j] === "0") { j++; blanks++; }
+        if (blanks > 0 && j < line.length) { cuts.push(j); i = j - 1; }
+      }
+      var from = 0;
+      cuts.push(line.length);
+      for (var c = 0; c < cuts.length; c++) {
+        var to = cuts[c];
+        var piece = line.slice(from, to);
+        var pbrk = src.slice(from, to);
+        from = to;
+        if (!piece.length) { blocks.push([]); breaks.push([]); continue; }
+        if (blankBetween && paraSeen) { blocks.push([]); breaks.push([]); }
+        var head = [];
+        if (indent > 0 && !(piece.length === 1 && piece[0] === "0")) {
+          for (var k = 0; k < indent; k++) { head.push("0"); pbrk.unshift(false); }
+        }
+        blocks.push(head.concat(piece));
+        breaks.push(pbrk);
+        paraSeen = true;
+      }
+    });
+    return { blocks: blocks, breaks: breaks };
+  }
+
+  return {
+    build: build, layout: layout, write: write, paragraphBlocks: paragraphBlocks,
+    wrapLine: wrapLine, lineText: lineText, charFor: charFor, MAP: MAP
+  };
 }));

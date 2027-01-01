@@ -15,6 +15,7 @@
   ];
   var FOOT = [
     { key: 'about', en: 'About', hi: 'परिचय', href: 'about.html' },
+    { key: 'help', en: 'Help', hi: 'मदद', href: 'index.html#help' },
     { key: 'privacy', en: 'Privacy', hi: 'प्राइवेसी', href: 'privacy.html' },
     { key: 'terms', en: 'Terms', hi: 'शर्तें', href: 'terms.html' },
     { key: 'contact', en: 'Contact', hi: 'संपर्क', href: 'mailto:accesstantra@gmail.com' },

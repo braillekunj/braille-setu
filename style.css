@@ -484,3 +484,14 @@ h3{font-size:var(--step-2);}
 .tactile-aids .btn{padding:4px 10px;font-size:.9rem}
 .tactile-helper{margin:2px 0 10px}
 .tactile-helper summary{cursor:pointer;font-size:.9rem;color:var(--ink-soft,#555)}
+
+.help-steps, .help-keys, .help-more { margin: 0 0 .8rem 1.4rem; padding: 0; }
+.help-steps li, .help-keys li, .help-more li { margin: 0 0 .35rem; }
+.help-keys kbd { font-family: inherit; font-weight: 600; border: 1px solid currentColor;
+  border-radius: 4px; padding: 0 .25em; }
+.help-card h3 { margin-top: 1rem; }
+
+.book-list { margin: 0 0 .8rem 1.2rem; padding: 0; }
+.book-list li { margin: 0 0 .5rem; }
+.book-list .book-name { display: inline-block; min-width: 9rem; }
+.book-list .btn { margin-left: .3rem; padding: .1rem .5rem; font-size: .95em; }

@@ -7,6 +7,15 @@
   var STR = window.STRINGS || { en: {}, hi: {} };
 
   /* one string, in the language the page is showing, with {placeholders} filled */
+  /* A listener on a control that is not on this page must never take the rest of the page
+     down. One missing element used to stop every line after it, and the page looked alive
+     while doing nothing: every listener now goes through on(). */
+  function on(id, type, fn) {
+    var el = typeof id === 'string' ? $(id) : id;
+    if (el && el.addEventListener) el.addEventListener(type, fn);
+    return el;
+  }
+
   function S(key, vars) {
     var table = STR[lang] || STR.en || {};
     var text = table[key];
@@ -154,9 +163,17 @@
      the live region. An error is the exception, because a sighted reader has to see it. */
   function status(text, kind) {
     var el = $('status');
-    if (!el) return;
-    el.textContent = text || '';
-    el.className = 'status big' + (kind ? ' ' + kind : '') + (kind === 'bad' ? '' : ' sr-only');
+    if (el) {
+      el.textContent = text || '';
+      el.className = 'status big' + (kind ? ' ' + kind : '') + (kind === 'bad' ? '' : ' sr-only');
+    }
+    /* the book and the tactile page keep their own result areas. A message about their
+       printing must not land in a card that is not on screen, which is silence to the reader
+       who pressed the button. */
+    if (typeof bookStatus === 'function' && $('book-result') && !$('book-result').hidden &&
+        $('result') && $('result').hidden) bookStatus(text, kind);
+    if (typeof tacStatus === 'function' && $('tactile-result') && !$('tactile-result').hidden &&
+        $('result') && $('result').hidden) tacStatus(text, kind);
   }
   function fileStatus(text) {
     var el = $('file-status');
@@ -411,45 +428,9 @@
      starts where the text starts one: a new line, a blank line, or a new sentence after a
      full stop inside a long run. Where it is not clear, nothing is indented: a wrong indent
      in the middle of a sentence is worse than a missing one. */
-  var SENT_MARK = { "256": 1, "236": 1, "235": 1 };
-
-  function paragraphBlocks(result, opts) {
-    var indent = opts.indent || 0;
-    var blankBetween = !!opts.blankBetween;
-    var lines = result.lines || [], brks = result.breaks || [];
-    var blocks = [], breaks = [], paraSeen = false;
-    lines.forEach(function (line, li) {
-      var src = brks[li] || [];
-      /* the pieces of this line: [from, to) cell ranges, one per paragraph */
-      var cuts = [], i;
-      for (i = 0; i < line.length; i++) {
-        if (!SENT_MARK[line[i]]) continue;
-        var j = i + 1, blanks = 0;
-        while (j < line.length && line[j] === "0") { j++; blanks++; }
-        /* a mark, then a space, then more text: that is where a new sentence begins */
-        if (blanks > 0 && j < line.length) { cuts.push(j); i = j - 1; }
-      }
-      var from = 0;
-      cuts.push(line.length);
-      for (var c = 0; c < cuts.length; c++) {
-        var to = cuts[c];
-        var piece = line.slice(from, to);
-        var pbrk = src.slice(from, to);
-        from = to;
-        /* an empty line in the text is a paragraph break of its own */
-        if (!piece.length) { blocks.push([]); breaks.push([]); continue; }
-        if (blankBetween && paraSeen) { blocks.push([]); breaks.push([]); }
-        var head = [];
-        if (indent > 0 && !(piece.length === 1 && piece[0] === "0")) {
-          for (var k = 0; k < indent; k++) { head.push("0"); pbrk.unshift(false); }
-        }
-        blocks.push(head.concat(piece));
-        breaks.push(pbrk);
-        paraSeen = true;
-      }
-    });
-    return { blocks: blocks, breaks: breaks };
-  }
+  /* In braille a new paragraph starts two blank cells in. The rule and the walk over the
+     cells live in js/brf.js, because the book needs exactly the same layout as one page. */
+  function paragraphBlocks(result, opts) { return window.BRF.paragraphBlocks(result, opts); }
 
   function buildBrf(result, opts) {
     if (!(opts.indent > 0) && !opts.blankBetween) return window.BRF.build(result.lines, opts, result.breaks);
@@ -3202,21 +3183,21 @@
   }
 
   function wire() {
-    $('btn-translate').addEventListener('click', translate);
-    if ($('btn-goto-text')) $('btn-goto-text').addEventListener('click', gotoText);
-    if ($('btn-back-text')) $('btn-back-text').addEventListener('click', function (ev) {
+    on('btn-translate', 'click', translate);
+    if ($('btn-goto-text')) on('btn-goto-text', 'click', gotoText);
+    if ($('btn-back-text')) on('btn-back-text', 'click', function (ev) {
       ev.preventDefault();
       gotoText();
     });
-    $('btn-clear').addEventListener('click', clearAll);
+    on('btn-clear', 'click', clearAll);
     /* close first, put focus back on More, then do the work: the item that was used is off
        the screen by the time the download takes over */
-    if ($('btn-brf')) $('btn-brf').addEventListener('click', function () { download(); });
-    if ($('btn-share')) $('btn-share').addEventListener('click', function () { shareBrf(); });
-    if ($('btn-txt')) $('btn-txt').addEventListener('click', function () { downloadText('txt'); });
-    if ($('btn-docx')) $('btn-docx').addEventListener('click', function () { downloadText('docx'); });
-    if ($('btn-share-txt')) $('btn-share-txt').addEventListener('click', function () { shareText('txt'); });
-    if ($('btn-share-docx')) $('btn-share-docx').addEventListener('click', function () { shareText('docx'); });
+    if ($('btn-brf')) on('btn-brf', 'click', function () { download(); });
+    if ($('btn-share')) on('btn-share', 'click', function () { shareBrf(); });
+    if ($('btn-txt')) on('btn-txt', 'click', function () { downloadText('txt'); });
+    if ($('btn-docx')) on('btn-docx', 'click', function () { downloadText('docx'); });
+    if ($('btn-share-txt')) on('btn-share-txt', 'click', function () { shareText('txt'); });
+    if ($('btn-share-docx')) on('btn-share-docx', 'click', function () { shareText('docx'); });
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
@@ -3237,7 +3218,7 @@
       addr.addEventListener('blur', saveAddr);
       /* the field also saves when it loses focus, but a silent save tells a reader nothing: the
          Save button is the control that saves on purpose and then says so, right under the field */
-      if ($('btn-save-addr')) $('btn-save-addr').addEventListener('click', function () {
+      if ($('btn-save-addr')) on('btn-save-addr', 'click', function () {
         saveAddr();
         savedAddrNote = embosserAddress();
         renderAddrSaved();
@@ -3249,10 +3230,10 @@
         renderAddrSaved();
       });
     }
-    if ($('btn-find-embosser')) $('btn-find-embosser').addEventListener('click', findEmbosser);
+    if ($('btn-find-embosser')) on('btn-find-embosser', 'click', findEmbosser);
     /* removal is its own control: the field edits, this deletes. The control goes with the
        field it clears, so focus lands on the field, where an address would be typed again. */
-    if ($('btn-remove-addr')) $('btn-remove-addr').addEventListener('click', function () {
+    if ($('btn-remove-addr')) on('btn-remove-addr', 'click', function () {
       setEmbosserAddress('');
       if ($('embosser-addr')) $('embosser-addr').value = '';
       applyRoute();
@@ -3279,8 +3260,8 @@
       var savedCopies = 1;
       try { savedCopies = parseInt(sessionStorage.getItem(COPIES_KEY) || '1', 10) || 1; } catch (e) {}
       $('copies').value = String(savedCopies > 0 && savedCopies <= 50 ? savedCopies : 1);
-      $('copies').addEventListener('input', function () { updatePrintInfo(); });
-      $('copies').addEventListener('change', function () {
+      on('copies', 'input', function () { updatePrintInfo(); });
+      on('copies', 'change', function () {
         var n = copiesValue();
         $('copies').value = String(n);
         rememberCopies(n);
@@ -3289,8 +3270,8 @@
     updatePrintRoute();
     if ($('btn-more')) {
       var moreWrap = $('more-wrap');
-      $('btn-more').addEventListener('click', function () { if (moreOpen()) closeMore(true); else openMore(); });
-      $('btn-more').addEventListener('keydown', function (ev) {
+      on('btn-more', 'click', function () { if (moreOpen()) closeMore(true); else openMore(); });
+      on('btn-more', 'keydown', function (ev) {
         if ((ev.key === 'ArrowDown' || ev.key === 'Down') && !moreOpen()) { ev.preventDefault(); openMore(); }
       });
       if (moreWrap) {
@@ -3312,13 +3293,13 @@
       }
       /* the Done that closes the menu sits in the group whose values it closes: page size,
          margins, page numbers and blank lines are the settings a reader changes and finishes */
-      if ($('btn-setup-done')) $('btn-setup-done').addEventListener('click', function () { closeMore(true); });
-      if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
-      if ($('btn-print-dialog')) $('btn-print-dialog').addEventListener('click', function () { printWithBrowser(); });
+      if ($('btn-setup-done')) on('btn-setup-done', 'click', function () { closeMore(true); });
+      if ($('btn-print')) on('btn-print', 'click', function () { openPrintStep(); });
+      if ($('btn-print-dialog')) on('btn-print-dialog', 'click', function () { printWithBrowser(); });
       /* One press asks Windows for the tool by the name it registered. Nothing on the page can
          start a program by itself, so this is the one route there is; if the tool does not
          answer within a few seconds it was never installed, and the file is offered instead. */
-      if ($('btn-start-tool')) $('btn-start-tool').addEventListener('click', function () {
+      if ($('btn-start-tool')) on('btn-start-tool', 'click', function () {
         if ($('btn-get-tool')) $('btn-get-tool').hidden = true;
         var tries = 0;
         var timer = setInterval(function () {
@@ -3337,14 +3318,14 @@
           }
         }, 1500);
       });
-      if ($('btn-print-back')) $('btn-print-back').addEventListener('click', function () {
+      if ($('btn-print-back')) on('btn-print-back', 'click', function () {
         closePrintStep();
         if ($('btn-print')) $('btn-print').focus();
       });
-      if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
+      if ($('btn-send')) on('btn-send', 'click', function () { printResult(); });
 
-      if ($('btn-send-alt')) $('btn-send-alt').addEventListener('click', function () { printResultAlt(); });
-      if ($('btn-printer-next')) $('btn-printer-next').addEventListener('click', function () {
+      if ($('btn-send-alt')) on('btn-send-alt', 'click', function () { printResultAlt(); });
+      if ($('btn-printer-next')) on('btn-printer-next', 'click', function () {
         var typed = $('printer-addr') ? String($('printer-addr').value || '').trim() : '';
         /* on a phone a remembered address is only a suggestion: he picks or types, and only
            then does anything leave the phone */
@@ -3357,19 +3338,19 @@
         if (!typed) { printerLine(S('pickPrinterFirst')); if ($('printer-addr')) $('printer-addr').focus(); return; }
         pickPrinter(typed);
       });
-      if ($('btn-printer-back')) $('btn-printer-back').addEventListener('click', function () {
+      if ($('btn-printer-back')) on('btn-printer-back', 'click', function () {
         closePrintStep();
         if ($('btn-print')) $('btn-print').focus();
       });
-      if ($('btn-copies-next')) $('btn-copies-next').addEventListener('click', function () { showPrintStep(2); });
-      if ($('btn-copies-back')) $('btn-copies-back').addEventListener('click', function () { showPrintStep(0); });
-      if ($('btn-pages-next')) $('btn-pages-next').addEventListener('click', function () {
+      if ($('btn-copies-next')) on('btn-copies-next', 'click', function () { showPrintStep(2); });
+      if ($('btn-copies-back')) on('btn-copies-back', 'click', function () { showPrintStep(0); });
+      if ($('btn-pages-next')) on('btn-pages-next', 'click', function () {
         if (!pagesOk()) { status(S('pagesBad'), 'bad'); if ($('page-range')) $('page-range').focus(); return; }
         showPrintStep(3);
       });
-      if ($('btn-pages-back')) $('btn-pages-back').addEventListener('click', function () { showPrintStep(1); });
-      if ($('btn-send-back')) $('btn-send-back').addEventListener('click', function () { showPrintStep(2); });
-      if ($('embosser-select')) $('embosser-select').addEventListener('change', function () {
+      if ($('btn-pages-back')) on('btn-pages-back', 'click', function () { showPrintStep(1); });
+      if ($('btn-send-back')) on('btn-send-back', 'click', function () { showPrintStep(2); });
+      if ($('embosser-select')) on('embosser-select', 'change', function () {
         var sel = $('embosser-select');
         var opt = sel.options[sel.selectedIndex];
         if (!opt) return;
@@ -3382,14 +3363,14 @@
         pickPrinter(opt.value, opt.getAttribute('data-name') || '');
         if (pendingPick) { var f = pendingPick; pendingPick = null; f(opt.value, opt.getAttribute('data-name') || ''); }
       });
-      if ($('btn-to-settings')) $('btn-to-settings').addEventListener('click', function (ev) {
+      if ($('btn-to-settings')) on('btn-to-settings', 'click', function (ev) {
         /* the click that opens the menu must not also be the click that closes it: the
            document's outside-click handler would see a press outside the menu */
         ev.stopPropagation();
         closePrintStep();
         openMore();
       });
-      if ($('btn-open-page')) $('btn-open-page').addEventListener('click', function () { openPrinterPage(); });
+      if ($('btn-open-page')) on('btn-open-page', 'click', function () { openPrinterPage(); });
       document.addEventListener('keydown', function (ev) {
         if (!moreOpen() && !openPanelCfg() && !printStepOpen()) return;
         if (ev.key === 'Tab') {
@@ -3427,22 +3408,22 @@
       });
     }
 
-    $('lang-hi').addEventListener('click', function () { setLang('hi', true); });
-    $('lang-en').addEventListener('click', function () { setLang('en', true); });
-    if ($('grade')) $('grade').addEventListener('change', function () { setGrade(this.value, true); });
-    if ($('mode')) $('mode').addEventListener('change', function () { setMode(this.value); });
-    if ($('outtext-box')) $('outtext-box').addEventListener('toggle', function () { if (this.open) renderText(); });
+    on('lang-hi', 'click', function () { setLang('hi', true); });
+    on('lang-en', 'click', function () { setLang('en', true); });
+    if ($('grade')) on('grade', 'change', function () { setGrade(this.value, true); });
+    if ($('mode')) on('mode', 'change', function () { setMode(this.value); });
+    if ($('outtext-box')) on('outtext-box', 'toggle', function () { if (this.open) renderText(); });
 
     /* finding a word: Enter in the field, or the button, and Enter again for the next one */
-    if ($('btn-find')) $('btn-find').addEventListener('click', function () { findNext(); });
-    if ($('find-text')) $('find-text').addEventListener('keydown', function (ev) {
+    if ($('btn-find')) on('btn-find', 'click', function () { findNext(); });
+    if ($('find-text')) on('find-text', 'keydown', function (ev) {
       if (ev.key === 'Enter') { ev.preventDefault(); findNext(); }
     });
 
     /* one picker for both kinds: the file's own extension decides how it is read, exactly as
        the two buttons did before. A cancelled picker fires nothing, so the page stays as it
        was. */
-    if ($('file-one')) $('file-one').addEventListener('change', function () {
+    if ($('file-one')) on('file-one', 'change', function () {
       clearFileError();
       var file = this.files && this.files[0];
       if (!file) return;
@@ -3474,7 +3455,7 @@
 
     /* the .brf picker is its own: it takes a .brf and nothing else, and it says so on the
        control it belongs to */
-    if ($('file-brf')) $('file-brf').addEventListener('change', function () {
+    if ($('file-brf')) on('file-brf', 'change', function () {
       clearFileError();
       var file = this.files && this.files[0];
       if (!file) return;
@@ -3488,7 +3469,7 @@
       loadBrf(file, 'file-brf', 'brf-name');
     });
 
-    if ($('input-lang')) $('input-lang').addEventListener('change', function () {
+    if ($('input-lang')) on('input-lang', 'change', function () {
       inputMode = this.value === 'hi' || this.value === 'en' ? this.value : 'auto';
       keep('inputlang', inputMode);
       if (inputMode !== 'auto') setTranslationLang(inputMode);
@@ -3498,20 +3479,19 @@
       else if (last) translate({ quiet: true });
     });
     if ($('text')) {
-      $('text').addEventListener('input', function () { applyDetection(true); updateOptionsVisibility(); });
-      $('text').addEventListener('focus', updateOptionsVisibility);
-      $('text').addEventListener('blur', updateOptionsVisibility);
+      on('text', 'input', function () { applyDetection(true); updateOptionsVisibility(); });
+      on('text', 'focus', updateOptionsVisibility);
+      on('text', 'blur', updateOptionsVisibility);
     }
 
-    ['cols', 'rows', 'pagenums', 'topmargin', 'leftmargin'].forEach(function (id) {
-      $(id).addEventListener('change', function () {
-        if (id === 'pagenums') updateSettingsNotes();
+    ['cols', 'rows', 'topmargin', 'leftmargin'].forEach(function (id) {
+      on(id, 'change', function () {
         saveLayoutSettings();
         status('');
         relayoutResult();
       });
     });
-    if ($('pagesize')) $('pagesize').addEventListener('change', function () {
+    if ($('pagesize')) on('pagesize', 'change', function () {
       var disp = displayPreset(this.value);
       applyPageSize(this.value, true);
       /* the display sentence is only true while a display width is chosen, so a paper size
@@ -3520,7 +3500,7 @@
     });
 
     /* the grid: arrows move one cell at a time in reading order */
-    $('cellgrid').addEventListener('keydown', function (ev) {
+    on('cellgrid', 'keydown', function (ev) {
       var k = ev.key;
       if (k === 'ArrowRight') { ev.preventDefault(); moveCursor(1); }
       else if (k === 'ArrowLeft') { ev.preventDefault(); moveCursor(-1); }
@@ -3532,7 +3512,7 @@
       else if (k === 'PageUp') { ev.preventDefault(); lineJump(-1); lineJump(-1); lineJump(-1); }
       else if (k === 'Escape') { ev.preventDefault(); $('result-title').focus(); }
     });
-    $('cellgrid').addEventListener('focus', function () { setCursor(focusIndex, true); });
+    on('cellgrid', 'focus', function () { setCursor(focusIndex, true); });
 
     /* Alt+T translates from anywhere on the page — in the text box, on a cell, on a button —
        the way a shortcut is expected to work. The Menu owns the keyboard while it is open, so
@@ -3594,6 +3574,7 @@
     restoreGrade(kept('grade'));
 
     wireDownloads();
+    wireBook();
 
     /* the page opens with what belongs on an empty box: the two choices wait until there is
        text or the box has the focus, and Clear waits for text */
@@ -4834,6 +4815,229 @@
     return TAC.more === 1 ? S('tacRoomLinesOne', { page: pages }) : S('tacRoomLines', { n: TAC.more, page: pages });
   }
 
+  /* ---------- the book: several chapters in one braille file ---------- */
+  /* A chapter is a file: Word, plain text or ePub. The list on the page is the order the
+     chapters will print in, and three buttons on each row change that order, so nothing has
+     to be renamed or uploaded again to move a chapter. The braille itself is made by
+     js/book.js, which lays each chapter on its own pages and numbers the whole book once. */
+  var BOOK = { parts: [], result: null };
+
+  function bookStatus(text, kind) {
+    var line = $('book-status');
+    if (!line) return;
+    line.textContent = text || '';
+    line.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function bookTitle(part) {
+    var clean = String((part && part.name) || '').replace(/\.[^.]+$/, '');
+    return clean || S('bookHeading');
+  }
+
+  function bookPagesText(n) {
+    return n === 1 ? S('onePage') : S('manyPages', { n: n });
+  }
+
+  function bookRowButton(label, name, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn';
+    b.textContent = label;
+    b.setAttribute('aria-label', label + ', ' + name);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function bookFocusRow(i) {
+    var list = $('book-list');
+    if (!list || !list.children[i]) return;
+    var btns = list.children[i].querySelectorAll('button');
+    for (var k = 0; k < btns.length; k++) {
+      if (!btns[k].disabled) { btns[k].focus(); return; }
+    }
+  }
+
+  function renderBookList() {
+    var list = $('book-list');
+    if (!list) return;
+    list.innerHTML = '';
+    for (var i = 0; i < BOOK.parts.length; i++) {
+      (function (i) {
+        var part = BOOK.parts[i];
+        var name = bookTitle(part);
+        var li = document.createElement('li');
+        var span = document.createElement('span');
+        span.className = 'book-name';
+        span.textContent = name;
+        li.appendChild(span);
+        var up = bookRowButton(S('bookUp'), name, function () { bookMove(i, -1); });
+        if (i === 0) up.disabled = true;
+        var down = bookRowButton(S('bookDown'), name, function () { bookMove(i, 1); });
+        if (i === BOOK.parts.length - 1) down.disabled = true;
+        var rm = bookRowButton(S('bookRemove'), name, function () { bookRemove(i); });
+        li.appendChild(up);
+        li.appendChild(down);
+        li.appendChild(rm);
+        list.appendChild(li);
+      }(i));
+    }
+    if ($('book-make')) $('book-make').hidden = !BOOK.parts.length;
+  }
+
+  function bookMove(i, dir) {
+    var j = i + dir;
+    if (j < 0 || j >= BOOK.parts.length) return;
+    var moved = BOOK.parts.splice(i, 1)[0];
+    BOOK.parts.splice(j, 0, moved);
+    renderBookList();
+    bookFocusRow(j);
+    bookStatus(S('bookMoved', { name: bookTitle(moved), n: j + 1 }), 'good');
+  }
+
+  function bookRemove(i) {
+    var gone = BOOK.parts.splice(i, 1)[0];
+    renderBookList();
+    if (BOOK.parts.length) bookFocusRow(Math.min(i, BOOK.parts.length - 1));
+    else if ($('file-book-parts')) $('file-book-parts').focus();
+    bookStatus(S('bookRemoved', { name: bookTitle(gone) }), 'good');
+  }
+
+  function bookReadOne(file, done) {
+    var name = String(file.name || '');
+    var ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+    function take(text) {
+      if (!String(text || '').trim()) { bookStatus(S('bookNoText', { name: name }), 'bad'); done(); return; }
+      BOOK.parts.push({ name: name, text: String(text) });
+      done();
+    }
+    function failed(type) {
+      bookStatus(S('tactileTypeFail', { type: type }), 'bad');
+      done();
+    }
+    if (ext === 'docx' && window.Docx && window.Docx.extract) {
+      window.Docx.extract(file).then(take).catch(function () { failed('Word'); });
+      return;
+    }
+    if (ext === 'epub' && window.Epub && window.Epub.extract) {
+      window.Epub.extract(file).then(take).catch(function () { failed('ePub'); });
+      return;
+    }
+    if (ext === 'txt' || /^text\//.test(file.type || '')) {
+      file.text().then(take).catch(function () { failed('text'); });
+      return;
+    }
+    bookStatus(S('tactileBadType'), 'bad');
+    done();
+  }
+
+  /* One file at a time, in the order they were picked, so a big chapter does not freeze the
+     page and the list fills as each one lands. */
+  function bookAddFiles(list) {
+    var files = [], i;
+    for (i = 0; i < list.length; i++) files.push(list[i]);
+    if (!files.length) return;
+    var at = 0;
+    function next() {
+      if (at >= files.length) {
+        renderBookList();
+        bookStatus(BOOK.parts.length === 1 ? S('bookAddedOne') : S('bookAdded', { n: BOOK.parts.length }), 'good');
+        return;
+      }
+      var f = files[at++];
+      bookStatus(S('bookReading', { name: f.name }), 'good');
+      bookReadOne(f, next);
+    }
+    next();
+  }
+
+  /* The print routes read the result that is on the page. A book is a result too, so its .brf
+     stands in for the length of one press and the page's own result comes back afterwards:
+     the routes themselves are untouched, and nothing is copied. */
+  function withPrintTarget(brf, run) {
+    var saved = last;
+    last = { brf: brf };
+    try { run(); } finally { last = saved; }
+  }
+
+  function makeBook() {
+    if (!BOOK.parts.length) { bookStatus(S('bookEmpty'), 'bad'); return; }
+    if (!window.Book) { bookStatus(S('bookFail'), 'bad'); return; }
+    var opts = settings();
+    bookStatus(S('bookBusy'), 'good');
+    var chapters = BOOK.parts.map(function (p) { return { title: bookTitle(p), text: p.text }; });
+    var built = null;
+    try {
+      built = window.Book.build(chapters, {
+        translate: function (text) {
+          return window.MixedBraille.translate(text, { grade: grade, lang: inputLang });
+        },
+        cols: opts.cols, rows: opts.rows,
+        topMargin: opts.topMargin, leftMargin: opts.leftMargin,
+        indent: opts.indent, blankBetween: opts.blankBetween,
+        pageNumbers: true, tocTitle: S('tocTitle')
+      });
+    } catch (e) { built = null; }
+    if (!built || !built.text) { bookStatus(S('bookFail'), 'bad'); return; }
+    BOOK.result = built;
+    if ($('book-line')) {
+      $('book-line').textContent = S('bookMade', {
+        n: built.chapters.length, pages: bookPagesText(built.pageCount)
+      });
+    }
+    if ($('book-toc-line')) {
+      var parts = [];
+      for (var i = 0; i < built.toc.length; i++) {
+        parts.push(S('bookTocEntry', { title: built.toc[i].title, n: built.toc[i].page }));
+      }
+      $('book-toc-line').textContent = parts.length ? S('bookToc', { list: parts.join(', ') }) : '';
+    }
+    if ($('book-result')) $('book-result').hidden = false;
+    if ($('btn-book-share')) $('btn-book-share').hidden = typeof navigator.share !== 'function';
+    bookStatus(S('bookReady'), 'good');
+  }
+
+  function bookFileName() {
+    var first = BOOK.parts.length ? bookTitle(BOOK.parts[0]) : 'book';
+    var safe = first.replace(/[^\w\u0900-\u097F-]+/g, '-').replace(/^-+|-+$/g, '') || 'book';
+    return safe + '-book.brf';
+  }
+
+  function bookDownload() {
+    if (!BOOK.result) return;
+    saveBlob(new Blob([BOOK.result.text], { type: 'application/octet-stream' }), bookFileName());
+    bookStatus(S('textSaved', { name: bookFileName() }), 'good');
+  }
+
+  function bookShare() {
+    if (!BOOK.result) return;
+    var file = new File([BOOK.result.text], bookFileName(), { type: 'application/octet-stream' });
+    shareFile(file, bookDownload);
+  }
+
+  function bookEmboss() {
+    if (!BOOK.result) return;
+    withPrintTarget({ text: BOOK.result.text, cols: BOOK.result.cols, rows: BOOK.result.rows,
+      pages: BOOK.result.pages, pageCount: BOOK.result.pageCount,
+      numbered: true, topMargin: 0, leftMargin: 0 }, function () { printResult(); });
+  }
+
+  function wireBook() {
+    if ($('file-book-parts')) {
+      on('file-book-parts', 'change', function () {
+        /* the list is copied before the field is cleared: clearing it empties the FileList
+           the copy would otherwise still be pointing at */
+        var files = [], i;
+        for (i = 0; i < this.files.length; i++) files.push(this.files[i]);
+        this.value = '';
+        if (files.length) bookAddFiles(files);
+      });
+    }
+    if ($('book-make')) on('book-make', 'click', makeBook);
+    if ($('btn-book-brf')) on('btn-book-brf', 'click', bookDownload);
+    if ($('btn-book-share')) on('btn-book-share', 'click', bookShare);
+    if ($('btn-book-emboss')) on('btn-book-emboss', 'click', bookEmboss);
+  }
+
   /* Every picture he hands over, read one after another so a big one does not freeze the page. */
   function tacReadFiles(list) {
     tacClear();
@@ -4976,12 +5180,12 @@
 
   function initTactile() {
     if (!$('file-tactile')) return;
-    $('file-tactile').addEventListener('change', function () {
+    on('file-tactile', 'change', function () {
       var files = this.files;
       if (files && files.length) tacReadFiles(files);
     });
     if ($('file-book')) {
-      $('file-book').addEventListener('change', function () {
+      on('file-book', 'change', function () {
         var f = this.files && this.files[0];
         if (!f) return;
         if ($('book-name')) $('book-name').textContent = f.name || '';
@@ -4995,7 +5199,7 @@
         });
       });
     }
-    if ($('tactile-label')) $('tactile-label').addEventListener('change', function () { tacChanged('tactile-label'); });
+    if ($('tactile-label')) on('tactile-label', 'change', function () { tacChanged('tactile-label'); });
     ['tactile-thickness', 'tactile-detail', 'tactile-pitch', 'tactile-size', 'tactile-clean'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('change', function () {
@@ -5003,9 +5207,9 @@
         tacChanged(id);
       });
     });
-    if ($('math-make')) $('math-make').addEventListener('click', mathMake);
-    if ($('btn-tactile-pdf')) $('btn-tactile-pdf').addEventListener('click', tacSavePdf);
-    if ($('btn-tactile-print')) $('btn-tactile-print').addEventListener('click', tacPrint);
+    if ($('math-make')) on('math-make', 'click', mathMake);
+    if ($('btn-tactile-pdf')) on('btn-tactile-pdf', 'click', tacSavePdf);
+    if ($('btn-tactile-print')) on('btn-tactile-print', 'click', tacPrint);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initTactile(); applyPrintAvailability(); });
@@ -5030,8 +5234,8 @@
       live.textContent = parts.join(' ');
       if (last && last.brf) updatePrintInfo();
     }
-    if ($('page-range')) $('page-range').addEventListener('input', announce);
-    if ($('copies')) $('copies').addEventListener('input', announce);
+    if ($('page-range')) on('page-range', 'input', announce);
+    if ($('copies')) on('copies', 'input', announce);
   })();
 })();
 

@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@id":"https://accesstantra.com/#organization"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270101172420">
+<link rel="stylesheet" href="style.css?v=20270101172929">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -372,12 +372,60 @@
   </section>
 <section id="print-tactile" aria-hidden="true"><img id="print-tactile-img" alt=""></section>
 
+<section class="card" id="book" aria-labelledby="book-heading">
+    <h2 id="book-heading" data-t="bookHeading">Book</h2>
+    <div class="file-row">
+      <label class="btn file" for="file-book-parts"><span data-t="bookAdd">Add chapters</span></label>
+      <input type="file" id="file-book-parts" multiple accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
+    </div>
+    <ol class="book-list" id="book-list" role="list"></ol>
+    <p class="status" id="book-status" role="status" aria-live="polite"></p>
+    <p><button type="button" class="btn primary" id="book-make" data-t="bookMake" hidden>Make book</button></p>
+    <div id="book-result" hidden>
+      <p class="paper-line" id="book-line"></p>
+      <p class="paper-line" id="book-toc-line"></p>
+      <p class="paper-line" id="book-duplex" data-t="duplexNote">Print one side only.</p>
+      <div class="result-actions">
+        <button type="button" class="btn primary" id="btn-book-emboss" data-t="embossBtn" data-t-aria="embossBtnAria">Emboss</button>
+        <button type="button" class="btn" id="btn-book-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download BRF</button>
+        <button type="button" class="btn" id="btn-book-share" data-t="shareBtn" data-t-aria="shareBtnAria" hidden>Share BRF</button>
+      </div>
+    </div>
+  </section>
+
+<section class="card help-card" id="help" aria-labelledby="help-heading">
+  <h2 id="help-heading" data-t="helpHeading">Help</h2>
+  <ol class="help-steps">
+    <li data-t="helpStep1">Type or paste your text.</li>
+    <li data-t="helpStep2">Choose Hindi, English or Automatic.</li>
+    <li data-t="helpStep3">Press Translate.</li>
+    <li data-t="helpStep4">Hear the result, then Emboss, BRF or Share.</li>
+  </ol>
+  <h3 id="keys-heading" data-t="helpKeysHeading">Shortcuts</h3>
+  <ul class="help-keys" aria-labelledby="keys-heading">
+    <li><kbd>Alt</kbd>+<kbd>T</kbd> <span data-t="keyT">Translate</span></li>
+    <li><kbd>Alt</kbd>+<kbd>P</kbd> <span data-t="keyP">Print</span></li>
+    <li><kbd>Alt</kbd>+<kbd>B</kbd> <span data-t="keyB">Download BRF</span></li>
+    <li><kbd>Alt</kbd>+<kbd>S</kbd> <span data-t="keyS">Share BRF</span></li>
+    <li><kbd>Esc</kbd> <span data-t="keyEsc">Back one step</span></li>
+  </ul>
+  <h3 id="help-more-heading" data-t="helpMoreHeading">More</h3>
+  <ul class="help-more" aria-labelledby="help-more-heading">
+    <li data-t="helpFile">Braille from a file: choose a Word, text or ePub file.</li>
+    <li data-t="helpBrf">BRF to text: choose a .brf file.</li>
+    <li data-t="helpTactile">Tactile: upload an image, choose Size, then Print or PDF.</li>
+    <li data-t="helpMaths">Maths: choose a template, type the numbers, press Make page.</li>
+    <li data-t="helpMenu">Menu holds the language and the embosser address.</li>
+  </ul>
+</section>
+
 <footer class="foot">
   <p id="credit">Developed by Sumit Mahto, accesstantra.com</p>
   <p id="copyright">&copy; 2026 Accessible Tantra</p>
   <nav class="foot-nav" aria-label="Footer">
   <ul class="foot-links" id="foot-links" role="list">
     <li><a href="about.html" data-nav="about">About</a></li>
+    <li><a href="#help" data-nav="help">Help</a></li>
     <li><a href="privacy.html" data-nav="privacy">Privacy</a></li>
     <li><a href="terms.html" data-nav="terms">Terms</a></li>
     <li><a href="mailto:accesstantra@gmail.com" data-nav="contact">Contact</a></li>
@@ -387,22 +435,23 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270101172420"></script>
-<script src="js/min/config.js?v=20270101172420"></script>
-<script src="js/min/site.js?v=20270101172420"></script>
-<script src="js/min/strings.js?v=20270101172420"></script>
-<script src="js/min/hindi.js?v=20270101172420"></script>
-<script src="js/min/english.js?v=20270101172420"></script>
-<script src="js/min/english2.js?v=20270101172420"></script>
-<script src="js/min/mixed.js?v=20270101172420"></script>
-<script src="js/min/brf.js?v=20270101172420"></script>
-<script src="js/min/docx.js?v=20270101172420"></script>
-<script src="js/min/zip.js?v=20270101172420"></script>
-<script src="js/min/epub.js?v=20270101172420"></script>
-<script src="js/min/docxout.js?v=20270101172420"></script>
-<script src="js/min/brfread.js?v=20270101172420"></script>
-<script src="js/min/tactile.js?v=20270101172420"></script>
-<script src="js/min/tactilemath.js?v=20270101172420"></script>
-<script src="js/min/app.js?v=20270101172420"></script>
+<script src="js/min/fresh.js?v=20270101172929"></script>
+<script src="js/min/config.js?v=20270101172929"></script>
+<script src="js/min/site.js?v=20270101172929"></script>
+<script src="js/min/strings.js?v=20270101172929"></script>
+<script src="js/min/hindi.js?v=20270101172929"></script>
+<script src="js/min/english.js?v=20270101172929"></script>
+<script src="js/min/english2.js?v=20270101172929"></script>
+<script src="js/min/mixed.js?v=20270101172929"></script>
+<script src="js/min/brf.js?v=20270101172929"></script>
+<script src="js/min/docx.js?v=20270101172929"></script>
+<script src="js/min/zip.js?v=20270101172929"></script>
+<script src="js/min/epub.js?v=20270101172929"></script>
+<script src="js/min/docxout.js?v=20270101172929"></script>
+<script src="js/min/brfread.js?v=20270101172929"></script>
+<script src="js/min/tactile.js?v=20270101172929"></script>
+<script src="js/min/tactilemath.js?v=20270101172929"></script>
+<script src="js/min/book.js?v=20270101172929"></script>
+<script src="js/min/app.js?v=20270101172929"></script>
 </body>
 </html>
