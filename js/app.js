@@ -2236,6 +2236,16 @@
     return (n / (1024 * 1024)).toFixed(1) + ' MB';
   }
 
+  /* Every open download block, so the menu and Escape can close it from outside. */
+  var dlClosers = [];
+  function closeDownloadPanels(focusOpener) {
+    var closed = false;
+    for (var i = 0; i < dlClosers.length; i++) {
+      if (dlClosers[i](focusOpener)) closed = true;
+    }
+    return closed;
+  }
+
   function wireDownloads() {
     var blocks = document.querySelectorAll('[data-dl]');
     Array.prototype.forEach.call(blocks, function (block) {
@@ -2282,10 +2292,22 @@
         }, 20000);
       }
 
+      /* One download control at a time: while the block is open the line that opened it is
+         gone, so a reader meets Download and nothing else. Closing it brings the line back. */
+      function setOpen(open) {
+        panel.hidden = !open;
+        opener.hidden = open;
+        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      dlClosers.push(function (focusOpener) {
+        if (panel.hidden) return false;
+        setOpen(false);
+        if (focusOpener) opener.focus();
+        return true;
+      });
       opener.addEventListener('click', function () {
         var open = panel.hidden;
-        panel.hidden = !open;
-        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+        setOpen(open);
         if (open) start.focus();
       });
 
@@ -2391,6 +2413,7 @@
       if (b) b.setAttribute('aria-expanded', 'false');
     }
     m.btn.setAttribute('aria-expanded', 'false');
+    closeDownloadPanels(false);
     setPageInert(false);
     closePrintStep();
     if (returnFocus) m.btn.focus();
@@ -2512,12 +2535,15 @@
     probeTool();
     updatePrintInfo();
     step.hidden = false;
+    /* the step's own Print takes the place of the row's Print: one Print on screen */
+    if ($('btn-print')) $('btn-print').hidden = true;
     updatePrintRoute();
     focusPrintStep();
   }
   function closePrintStep() {
     var step = $('print-step');
     if (step) step.hidden = true;
+    if ($('btn-print') && last) $('btn-print').hidden = false;
   }
   function printStepOpen() {
     var step = $('print-step');
@@ -2534,8 +2560,13 @@
       var b = $(id);
       if (b) b.disabled = !on;
     });
-    /* sharing is not part of printing, so there is no Share button on the page at all */
-    if ($('btn-share')) $('btn-share').hidden = true;
+    /* Share is on the page only where the device can hand a file to another app: a button
+       that cannot work is not shown at all. It sits last, after Print and Download. */
+    if ($('btn-share')) {
+      var canShare = on && canShareFile(brfFile());
+      $('btn-share').hidden = !canShare;
+      $('btn-share').disabled = !canShare;
+    }
     if ($('btn-share-txt')) $('btn-share-txt').hidden = true;
     if ($('btn-share-docx')) $('btn-share-docx').hidden = true;
     if ($('btn-send')) $('btn-send').disabled = !on;
@@ -2718,6 +2749,10 @@
       }
       if ($('btn-settings-back')) $('btn-settings-back').addEventListener('click', function () { closeMore(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
+      if ($('btn-print-back')) $('btn-print-back').addEventListener('click', function () {
+        closePrintStep();
+        if ($('btn-print')) $('btn-print').focus();
+      });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
 
       if ($('btn-send-alt')) $('btn-send-alt').addEventListener('click', function () { printResultAlt(); });
@@ -2753,6 +2788,7 @@
            closes, focus moves to the control that owns it. */
         /* One level at a time: Embosser setup back to the menu, then the print step, then the
            menu itself. */
+        if (closeDownloadPanels(true)) return;
         var open = openPanelCfg();
         if (open) { closePanel(open, true); return; }
         var step = $('print-step');

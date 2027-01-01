@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270101022206">
+<link rel="stylesheet" href="style.css?v=20270101023009">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -58,13 +58,11 @@
     <p class="what" id="what" data-t="pageTitle">Text into braille for printing or saving, and braille files back into text.</p>
     <div class="top-actions">
       <div class="more-wrap" id="more-wrap">
-        <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Settings</button>
+        <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
         <!-- Settings is one panel. The address, the name and the page it prints on are all
              here, visible the moment it opens: nothing is one click deeper. Back or Escape
              returns to the page, and nothing in here opens anything else. -->
         <div class="more-menu" id="more-menu" hidden>
-          <h2 class="menu-head" id="settings-heading" tabindex="-1" data-t="menuBtn">Settings</h2>
-          <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
 
           <!-- The page speaks one language at a time, and the choice lives here: picked once,
                it holds for the whole page and for every page after it. -->
@@ -75,7 +73,7 @@
         </ul>
       </nav>
 
-          <div class="menu-settings" role="group" aria-labelledby="settings-heading">
+          <div class="menu-settings">
             <!-- The address field is always here, empty until there is one: a reader with no
                  address saved is exactly the reader who needs to type one. -->
             <div id="wifi-fields">
@@ -154,6 +152,7 @@
             </div>
             <p class="menu-tool-what" data-t="toolWhat">Unzip the file, then open "Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</p>
           </div>
+          <button type="button" class="btn" id="btn-settings-back" data-t="backBtn">Back</button>
         </div>
       </div>
       </div>
@@ -264,6 +263,7 @@
                    in the room with the embosser. Sent is only sent; replied only when a reply
                    actually came back. -->
               <p class="print-last" id="print-last" hidden></p>
+              <button type="button" class="btn" id="btn-print-back" data-t="backBtn">Back</button>
               <!-- The answer to the problem in front of him: with no tool answering on this
                    computer, the way to get it. Hidden the moment the tool is there. -->
             </div>
@@ -645,7 +645,7 @@ window.STRINGS = {
 
     /* result */
     resultTitle: "Result",
-    menuBtn: "Settings",
+    menuBtn: "Menu",
     wifiBtn: "Wi-Fi printing",
     wifiHead: "Wi-Fi printing",
     setupBtn: "Embosser setup",
@@ -860,7 +860,7 @@ window.STRINGS = {
     btnClear: "Clear",
 
     resultTitle: "नतीजा",
-    menuBtn: "सेटिंग्स",
+    menuBtn: "मेन्यू",
     wifiBtn: "वाई-फ़ाई से प्रिंट",
     wifiHead: "वाई-फ़ाई से प्रिंट",
     setupBtn: "एम्बॉसर सेटअप",
@@ -5198,6 +5198,16 @@ window.STRINGS = {
     return (n / (1024 * 1024)).toFixed(1) + ' MB';
   }
 
+  /* Every open download block, so the menu and Escape can close it from outside. */
+  var dlClosers = [];
+  function closeDownloadPanels(focusOpener) {
+    var closed = false;
+    for (var i = 0; i < dlClosers.length; i++) {
+      if (dlClosers[i](focusOpener)) closed = true;
+    }
+    return closed;
+  }
+
   function wireDownloads() {
     var blocks = document.querySelectorAll('[data-dl]');
     Array.prototype.forEach.call(blocks, function (block) {
@@ -5244,10 +5254,22 @@ window.STRINGS = {
         }, 20000);
       }
 
+      /* One download control at a time: while the block is open the line that opened it is
+         gone, so a reader meets Download and nothing else. Closing it brings the line back. */
+      function setOpen(open) {
+        panel.hidden = !open;
+        opener.hidden = open;
+        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      dlClosers.push(function (focusOpener) {
+        if (panel.hidden) return false;
+        setOpen(false);
+        if (focusOpener) opener.focus();
+        return true;
+      });
       opener.addEventListener('click', function () {
         var open = panel.hidden;
-        panel.hidden = !open;
-        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+        setOpen(open);
         if (open) start.focus();
       });
 
@@ -5353,6 +5375,7 @@ window.STRINGS = {
       if (b) b.setAttribute('aria-expanded', 'false');
     }
     m.btn.setAttribute('aria-expanded', 'false');
+    closeDownloadPanels(false);
     setPageInert(false);
     closePrintStep();
     if (returnFocus) m.btn.focus();
@@ -5474,12 +5497,15 @@ window.STRINGS = {
     probeTool();
     updatePrintInfo();
     step.hidden = false;
+    /* the step's own Print takes the place of the row's Print: one Print on screen */
+    if ($('btn-print')) $('btn-print').hidden = true;
     updatePrintRoute();
     focusPrintStep();
   }
   function closePrintStep() {
     var step = $('print-step');
     if (step) step.hidden = true;
+    if ($('btn-print') && last) $('btn-print').hidden = false;
   }
   function printStepOpen() {
     var step = $('print-step');
@@ -5496,8 +5522,13 @@ window.STRINGS = {
       var b = $(id);
       if (b) b.disabled = !on;
     });
-    /* sharing is not part of printing, so there is no Share button on the page at all */
-    if ($('btn-share')) $('btn-share').hidden = true;
+    /* Share is on the page only where the device can hand a file to another app: a button
+       that cannot work is not shown at all. It sits last, after Print and Download. */
+    if ($('btn-share')) {
+      var canShare = on && canShareFile(brfFile());
+      $('btn-share').hidden = !canShare;
+      $('btn-share').disabled = !canShare;
+    }
     if ($('btn-share-txt')) $('btn-share-txt').hidden = true;
     if ($('btn-share-docx')) $('btn-share-docx').hidden = true;
     if ($('btn-send')) $('btn-send').disabled = !on;
@@ -5680,6 +5711,10 @@ window.STRINGS = {
       }
       if ($('btn-settings-back')) $('btn-settings-back').addEventListener('click', function () { closeMore(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
+      if ($('btn-print-back')) $('btn-print-back').addEventListener('click', function () {
+        closePrintStep();
+        if ($('btn-print')) $('btn-print').focus();
+      });
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
 
       if ($('btn-send-alt')) $('btn-send-alt').addEventListener('click', function () { printResultAlt(); });
@@ -5715,6 +5750,7 @@ window.STRINGS = {
            closes, focus moves to the control that owns it. */
         /* One level at a time: Embosser setup back to the menu, then the print step, then the
            menu itself. */
+        if (closeDownloadPanels(true)) return;
         var open = openPanelCfg();
         if (open) { closePanel(open, true); return; }
         var step = $('print-step');
