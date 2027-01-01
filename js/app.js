@@ -1507,6 +1507,21 @@
     /* an iPad reports a desktop Safari string; the touch screen is what gives it away */
     return (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
   }
+  /* A home-screen app on an iPhone cannot open a print dialog: window.print() returns and
+     nothing appears (iOS 27.0 to 27.2). There the buttons are replaced by one short line, so
+     nothing on the page pretends to print when it cannot. */
+  function printDialogPossible() {
+    try { return navigator.standalone !== true; } catch (e) { return true; }
+  }
+
+  function applyPrintAvailability() {
+    var can = printDialogPossible();
+    if ($('btn-print-dialog')) $('btn-print-dialog').hidden = !can;
+    if ($('print-here-line')) $('print-here-line').hidden = can;
+    if ($('btn-tactile-print')) $('btn-tactile-print').hidden = !can;
+    if ($('tactile-print-line')) $('tactile-print-line').hidden = can;
+  }
+
   function printWithBrowser() {
     var pre = $('print-sheet-pre');
     if (!pre) { status(S('notSent'), 'bad'); return; }
@@ -2973,6 +2988,7 @@
     if ($('btn-send')) $('btn-send').disabled = !on;
     if ($('btn-open-page')) $('btn-open-page').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
+    applyPrintAvailability();
   }
 
   /* The address and the name are embosser settings, so they live in Settings with the
@@ -3189,6 +3205,7 @@
          margins, page numbers and blank lines are the settings a reader changes and finishes */
       if ($('btn-setup-done')) $('btn-setup-done').addEventListener('click', function () { closeMore(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
+      if ($('btn-print-dialog')) $('btn-print-dialog').addEventListener('click', function () { printWithBrowser(); });
       /* One press asks Windows for the tool by the name it registered. Nothing on the page can
          start a program by itself, so this is the one route there is; if the tool does not
          answer within a few seconds it was never installed, and the file is offered instead. */
@@ -3616,6 +3633,7 @@
     tacStatus(S('tactileReady') + ' ' + tacWords(out), 'good');
     /* the page is the result, so the focus goes to it: the three lines follow the heading,
        and a reader who cannot see the drawing hears what it holds on the way in */
+    applyPrintAvailability();
     if (fresh && $('tactile-preview-head')) {
       try { $('tactile-preview-head').focus(); } catch (e) {}
     }
@@ -3752,8 +3770,8 @@
     if ($('btn-tactile-print')) $('btn-tactile-print').addEventListener('click', tacPrint);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTactile);
-  else initTactile();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initTactile(); applyPrintAvailability(); });
+  else { initTactile(); applyPrintAvailability(); }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();

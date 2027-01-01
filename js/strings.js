@@ -302,6 +302,8 @@ window.STRINGS = {
     tactileRefusedDetail: "Too much detail for one page. No page made.",
     pdfBtn: "Download PDF",
     printDialogOpened: "Print dialog opened.",
+    printHereLine: "Download the file and print it from Files.",
+    tactilePrintLine: "Download PDF. Print it from Files.",
     printDialogClosed: "Print dialog closed.",
     printNoDialog: "The print dialog did not open.",
     pdfSaved: "{name} downloaded."
@@ -595,6 +597,8 @@ window.STRINGS = {
     tactileRefusedDetail: "एक पेज के लिए बहुत ज़्यादा डिटेल। पेज नहीं बना।",
     pdfBtn: "PDF डाउनलोड कीजिए",
     printDialogOpened: "प्रिंट डायलॉग खुल गया।",
+    printHereLine: "फ़ाइल डाउनलोड कीजिए और Files से छापिए।",
+    tactilePrintLine: "PDF डाउनलोड कीजिए। Files से छापिए।",
     printDialogClosed: "प्रिंट डायलॉग बंद हो गया।",
     printNoDialog: "प्रिंट डायलॉग नहीं खुला।",
     pdfSaved: "{name} डाउनलोड हो गई।"
