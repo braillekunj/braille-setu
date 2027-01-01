@@ -3618,6 +3618,8 @@
       tacRefuse(S('tactileBadType'));
       return;
     }
+    /* a big picture takes a few seconds, and silence is not an answer */
+    tacStatus(S('tactileWorking'), 'good');
     var url = URL.createObjectURL(file);
     var img = new Image();
     img.onload = function () {
@@ -3682,7 +3684,7 @@
   /* A control that changes says what it now is, and when a page is already there it says
      what the page now holds, so the change is heard without going back to the preview. */
   function tacChanged(which) {
-    if (TAC.gray) { tacBuild(false); return; }
+    if (TAC.gray) { tacStatus(S('tactileWorking'), 'good'); tacBuild(false); return; }
     var el = $(which);
     var names = { 'tactile-thickness': 'thicknessLabel', 'tactile-detail': 'detailLabel', 'tactile-pitch': 'pitchLabel' };
     if (!el) return;
