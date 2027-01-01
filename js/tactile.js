@@ -412,6 +412,34 @@
 
   /* ---------- the whole job ---------- */
   /* opts: { pitch: 1.6|0.5, detail: low|medium|high, thickness: thin|medium|thick } */
+  /* the smallest rectangle that holds every dark pixel: the picture, without the paper
+     around it */
+  function inkBox(ink, w, h) {
+    var x0 = w, y0 = h, x1 = -1, y1 = -1, x, y;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        if (!ink[y * w + x]) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    if (x1 < 0) return null;
+    return { x0: x0, y0: y0, x1: x1, y1: y1 };
+  }
+
+  function cropInk(ink, w, h, box) {
+    var width = box.x1 - box.x0 + 1, height = box.y1 - box.y0 + 1;
+    var out = new Uint8Array(width * height);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        out[y * width + x] = ink[(y + box.y0) * w + (x + box.x0)];
+      }
+    }
+    return { ink: out, w: width, h: height };
+  }
+
   function page(gray, w, h, opts) {
     opts = opts || {};
     var pitch = opts.pitch === 0.5 ? 0.5 : DOT_MM;
@@ -427,6 +455,12 @@
     var bin = binarise(gray, w, h);
     if (!bin || bin.count < w * h * 0.0004) return fail("empty", { ink: bin ? bin.count : 0 });
     var ink = despeckle(bin.ink, w, h);
+    /* the paper around the drawing is not part of it: a picture with wide white margins is
+       cut to the ink before it is measured, so it fills the sheet instead of floating in it */
+    var crop = inkBox(ink, w, h);
+    if (!crop) return fail("empty", {});
+    var cut = cropInk(ink, w, h, crop);
+    ink = cut.ink; w = cut.w; h = cut.h;
 
     var src = labelSource(ink, w, h);
     if (!src.list.length) return fail("empty", {});
