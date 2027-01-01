@@ -2643,14 +2643,13 @@
     if (!ul) return;
     ul.innerHTML = '';
     var tool = CFG.embossTool || {};
-    if (!tool.url || typeof fetch !== 'function') { printerLine(S('printersNone')); return; }
+    if (!tool.url || typeof fetch !== 'function') { showSavedPrinter(); return; }
     printerLine(S('printersLooking'));
     var url = String(tool.url).replace(/\/emboss$/, '/find');
     fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         var list = (j && j.found) ? j.found : [];
-        if (!list.length) { printerLine(S('printersNone')); return; }
         ul.innerHTML = '';
         for (var i = 0; i < list.length; i++) {
           (function (d) {
@@ -2658,17 +2657,54 @@
             var b = document.createElement('button');
             b.type = 'button';
             b.className = 'btn printer-one';
+            b.setAttribute('data-addr', d.address);
             b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
             b.addEventListener('click', function () { pickPrinter(d.address); });
             li.appendChild(b);
             ul.appendChild(li);
           })(list[i]);
         }
-        printerLine(S('printersFound', { n: list.length }));
-        var first = ul.querySelector('button');
-        if (first && printStepIndex === 0) first.focus();
+        showSavedPrinter();
       })
-      .catch(function () { printerLine(S('printersNone')); });
+      .catch(function () { ul.innerHTML = ''; showSavedPrinter(); });
+  }
+
+  /* The printer he chose last leads the list and is the selected one when the panel opens, so
+     he never hunts for it. If the scan did not return it, the saved address itself leads the
+     list: the panel says which printer is chosen either way. */
+  function showSavedPrinter() {
+    var ul = $('printer-list');
+    if (!ul) return;
+    var saved = embosserAddress();
+    if (!saved) {
+      printerLine(ul.children.length ? S('printersFound', { n: ul.children.length }) : S('printersNone'));
+      var firstAny = ul.querySelector('button');
+      if (firstAny && printStepIndex === 0) firstAny.focus();
+      return;
+    }
+    var chosen = null;
+    var items = Array.prototype.slice.call(ul.querySelectorAll('button'));
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].getAttribute('data-addr') === saved) { chosen = items[i]; break; }
+    }
+    if (!chosen) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn printer-one';
+      b.setAttribute('data-addr', saved);
+      b.textContent = saved;
+      b.addEventListener('click', function () { pickPrinter(saved); });
+      li.appendChild(b);
+      ul.insertBefore(li, ul.firstChild);
+      chosen = b;
+    } else if (chosen.parentNode !== ul.firstChild) {
+      ul.insertBefore(chosen.parentNode, ul.firstChild);
+    }
+    chosen.setAttribute('aria-current', 'true');
+    chosen.className += ' is-chosen';
+    printerLine(S('printerSelected', { name: chosen.textContent }));
+    if (printStepIndex === 0) chosen.focus();
   }
 
   /* Arrow keys move through the printers, Enter picks: the list is walked the way a list is
