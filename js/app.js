@@ -4302,6 +4302,7 @@
     TAC.note = '';
     var capWords = tacCapacity();
     var checkWords = '';
+    TAC.pageOuts = pageOuts;
     try { checkWords = tacCheckWords(pageOuts); } catch (e) { checkWords = ''; }
     if ($('tactile-check')) {
       $('tactile-check').hidden = !checkWords;
@@ -4565,6 +4566,7 @@
     tacRender();
     tacDraw();
     var check = '';
+    TAC.pageOuts = [page];
     try { check = tacCheckWords([page]); } catch (e) { check = ''; }
     if ($('tactile-check')) { $('tactile-check').hidden = !check; $('tactile-check').textContent = check; }
     mathStatus(S('mathReady') + ' ' + check, 'good');
@@ -4950,6 +4952,40 @@
     next();
   }
 
+  /* ---------- the description beside the page ---------- */
+  /* A tactile page is made for one reader, and the person teaching with it often cannot see
+     it either. The description that the page already speaks is saved beside the .pdf as a
+     plain text file, so it can be read on a phone or a display without the page in hand. */
+  function tactileDescriptionText() {
+    var lines = [];
+    lines.push(S('tacDescTitle'));
+    var pages = (TAC && TAC.pageCount) ? TAC.pageCount : 1;
+    lines.push(S('tacDescPages', { n: pages }));
+    var label = tacLabelText();
+    if (label) lines.push(S('tacLabelSaid', { text: label }));
+    var outs = (TAC && TAC.pageOuts) ? TAC.pageOuts : [];
+    if (outs.length) {
+      try {
+        var said = tacCheckWords(outs);
+        if (said) lines.push(said);
+      } catch (e) {}
+      for (var i = 0; i < outs.length; i++) {
+        if (typeof outs[i].shapes !== 'number') continue;
+        var what = (outs[i].shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: outs[i].shapes || 0 }));
+        var size = outs[i].w && outs[i].h ? ' ' + S('tacSize', { w: Math.round(outs[i].w), h: Math.round(outs[i].h) }) : '';
+        lines.push(S('tacDescEach', { n: i + 1, what: what + size }));
+      }
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function tactileDescription() {
+    var text = tactileDescriptionText();
+    var name = 'tactile-description.txt';
+    saveBlob(new Blob([text], { type: 'text/plain' }), name);
+    tacStatus(S('tacDescSaved', { name: name }), 'good');
+  }
+
   /* The print routes read the result that is on the page. A book is a result too, so its .brf
      stands in for the length of one press and the page's own result comes back afterwards:
      the routes themselves are untouched, and nothing is copied. */
@@ -5036,6 +5072,7 @@
     if ($('btn-book-brf')) on('btn-book-brf', 'click', bookDownload);
     if ($('btn-book-share')) on('btn-book-share', 'click', bookShare);
     if ($('btn-book-emboss')) on('btn-book-emboss', 'click', bookEmboss);
+    on('btn-tactile-desc', 'click', tactileDescription);
   }
 
   /* Every picture he hands over, read one after another so a big one does not freeze the page. */
