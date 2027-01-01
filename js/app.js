@@ -1631,32 +1631,14 @@
     findLine(S('addrSaved', { addr: a }));
     if ($('btn-find-embosser')) $('btn-find-embosser').focus();
   }
-  /* The list of devices goes into the printer step itself: the step is where he picks, so
-     the answer to a search belongs there and not in the Menu. */
+  /* The devices a search returns go into the combo box, embossers only. */
   function showFound(list, onPick) {
-    var ul = $('printer-list');
-    if (!ul) { printerLine(S('printersNone')); return; }
-    ul.innerHTML = '';
-    for (var i = 0; i < list.length; i++) {
-      (function (d) {
-        var li = document.createElement('li');
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn printer-one';
-        b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
-        b.addEventListener('click', function () {
-          if (onPick) { onPick(d.address, d.title || ''); return; }
-          pickPrinter(d.address, d.title || '');
-        });
-        li.appendChild(b);
-        ul.appendChild(li);
-      })(list[i]);
-    }
-    printerLine(S('printersFound', { n: list.length }));
+    fillEmbosserSelect(list || []);
+    if (onPick) pendingPick = onPick;
     if (printStepOpen()) showPrintStep(0);
-    var first = ul.querySelector('button');
-    if (first) first.focus();
   }
+  var pendingPick = null;
+
 
   function findEmbosser() {
     var tool = CFG.embossTool || {};
@@ -2747,96 +2729,74 @@
     showPrintStep(1);
   }
 
-  /* The list is the tool's own answer: the devices it found, each by the name it reports for
-     itself. A page cannot search the Wi-Fi on its own, so without the tool the list is empty
-     and the address field is the route. */
+  /* Only braille embossers belong in this list. An ink or laser printer cannot emboss, so it is
+     not offered at all: the names below are the embossers in use, and any device that calls
+     itself an embosser or a braille device is kept whatever its make. */
+  var EMBOSSER_WORDS = ['index', 'everest', 'basic-d', 'basicd', 'braille', 'mountbatten',
+    'piaf', 'ember', 'maxl', 'max-l', 'romeo', 'juliet', 'tiger', 'embosser', 'embossing'];
+
+  function isEmbosser(d) {
+    var text = ((d.title || '') + ' ' + (d.model || '') + ' ' + (d.address || '')).toLowerCase();
+    for (var i = 0; i < EMBOSSER_WORDS.length; i++) {
+      if (text.indexOf(EMBOSSER_WORDS[i]) >= 0) return true;
+    }
+    return false;
+  }
+
+  /* The step is one combo box: the embossers that are there, and a last entry for typing an
+     address when the one he wants is not listed. */
+  function fillEmbosserSelect(list) {
+    var sel = $('embosser-select');
+    if (!sel) return;
+    sel.innerHTML = '';
+    var found = [];
+    for (var i = 0; i < list.length; i++) { if (isEmbosser(list[i])) found.push(list[i]); }
+    if (!found.length) {
+      var none = document.createElement('option');
+      none.value = '';
+      none.textContent = S('printersNone');
+      none.disabled = true;
+      none.selected = true;
+      sel.appendChild(none);
+      printerLine(S('printersNone'));
+    } else {
+      for (var k = 0; k < found.length; k++) {
+        var o = document.createElement('option');
+        o.value = found[k].address;
+        o.setAttribute('data-name', found[k].title || '');
+        o.textContent = (found[k].title && found[k].title !== found[k].address ? found[k].title + ' — ' : '') + found[k].address;
+        sel.appendChild(o);
+      }
+      printerLine(found.length === 1 ? S('printersOne') : S('printersFound', { n: found.length }));
+      /* the one he chose last leads the list and is the selected entry */
+      var want = embosserId();
+      var saved = embosserAddress();
+      for (var m = 0; m < sel.options.length; m++) {
+        if (want && sel.options[m].getAttribute('data-name') === want) { sel.selectedIndex = m; break; }
+        if (!want && saved && sel.options[m].value === saved) { sel.selectedIndex = m; }
+      }
+    }
+    var manual = document.createElement('option');
+    manual.value = '__manual';
+    manual.textContent = S('manualEntry');
+    sel.appendChild(manual);
+  }
+
   function loadPrinters() {
-    var ul = $('printer-list');
-    if (!ul) return;
-    ul.innerHTML = '';
+    var sel = $('embosser-select');
+    if (!sel) return;
+    sel.innerHTML = '';
+    if ($('printer-addr-row')) $('printer-addr-row').hidden = true;
     var tool = CFG.embossTool || {};
-    if (!tool.url || typeof fetch !== 'function') { showSavedPrinter(); return; }
+    if (!tool.url || typeof fetch !== 'function') { fillEmbosserSelect([]); return; }
     printerLine(S('printersLooking'));
     var url = String(tool.url).replace(/\/emboss$/, '/find');
     fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) {
-        var list = (j && j.found) ? j.found : [];
-        ul.innerHTML = '';
-        for (var i = 0; i < list.length; i++) {
-          (function (d) {
-            var li = document.createElement('li');
-            var b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'btn printer-one';
-            b.setAttribute('data-addr', d.address);
-            b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
-            b.addEventListener('click', function () { pickPrinter(d.address, d.title || ''); });
-            li.appendChild(b);
-            ul.appendChild(li);
-          })(list[i]);
-        }
-        showSavedPrinter();
-      })
-      .catch(function () { ul.innerHTML = ''; showSavedPrinter(); });
+      .then(function (j) { fillEmbosserSelect((j && j.found) ? j.found : []); })
+      .catch(function () { fillEmbosserSelect([]); });
   }
 
-  /* The printer he chose last leads the list and is the selected one when the panel opens, so
-     he never hunts for it. If the scan did not return it, the saved address itself leads the
-     list: the panel says which printer is chosen either way. */
-  function showSavedPrinter() {
-    var ul = $('printer-list');
-    if (!ul) return;
-    var saved = embosserAddress();
-    if (!saved) {
-      printerLine(ul.children.length ? S('printersFound', { n: ul.children.length }) : S('printersNone'));
-      var firstAny = ul.querySelector('button');
-      if (firstAny && printStepIndex === 0) firstAny.focus();
-      return;
-    }
-    var chosen = null;
-    var items = Array.prototype.slice.call(ul.querySelectorAll('button'));
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].getAttribute('data-addr') === saved) { chosen = items[i]; break; }
-    }
-    if (!chosen) {
-      var li = document.createElement('li');
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn printer-one';
-      b.setAttribute('data-addr', saved);
-      b.textContent = saved;
-      b.addEventListener('click', function () { pickPrinter(saved, chosen ? chosen.textContent : ''); });
-      li.appendChild(b);
-      ul.insertBefore(li, ul.firstChild);
-      chosen = b;
-    } else if (chosen.parentNode !== ul.firstChild) {
-      ul.insertBefore(chosen.parentNode, ul.firstChild);
-    }
-    chosen.setAttribute('aria-current', 'true');
-    chosen.className += ' is-chosen';
-    printerLine(S('printerSelected', { name: chosen.textContent }));
-    if (printStepIndex === 0) chosen.focus();
-  }
-
-  /* Arrow keys move through the printers, Enter picks: the list is walked the way a list is
-     walked, without Tab between every name. */
-  function printerKeys(ev) {
-    var key = ev.key;
-    if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
-    var ul = $('printer-list');
-    if (!ul) return;
-    var items = Array.prototype.slice.call(ul.querySelectorAll('button'));
-    if (!items.length) return;
-    var at = items.indexOf(document.activeElement);
-    if (at < 0) at = 0;
-    ev.preventDefault();
-    if (key === 'ArrowDown') at = (at + 1) % items.length;
-    else if (key === 'ArrowUp') at = (at - 1 + items.length) % items.length;
-    else if (key === 'Home') at = 0;
-    else at = items.length - 1;
-    items[at].focus();
-  }
   /* The page count the step announces. It is written when the step opens and again whenever
      the pages are rebuilt, so a page size changed while the step is open cannot leave a stale
      count beside the Print button. */
@@ -3255,7 +3215,19 @@
       });
       if ($('btn-pages-back')) $('btn-pages-back').addEventListener('click', function () { showPrintStep(1); });
       if ($('btn-send-back')) $('btn-send-back').addEventListener('click', function () { showPrintStep(2); });
-      if ($('printer-list')) $('printer-list').addEventListener('keydown', printerKeys);
+      if ($('embosser-select')) $('embosser-select').addEventListener('change', function () {
+        var sel = $('embosser-select');
+        var opt = sel.options[sel.selectedIndex];
+        if (!opt) return;
+        if (opt.value === '__manual') {
+          if ($('printer-addr-row')) $('printer-addr-row').hidden = false;
+          if ($('printer-addr')) $('printer-addr').focus();
+          return;
+        }
+        if (!opt.value) return;
+        pickPrinter(opt.value, opt.getAttribute('data-name') || '');
+        if (pendingPick) { var f = pendingPick; pendingPick = null; f(opt.value, opt.getAttribute('data-name') || ''); }
+      });
       if ($('btn-to-settings')) $('btn-to-settings').addEventListener('click', function (ev) {
         /* the click that opens the menu must not also be the click that closes it: the
            document's outside-click handler would see a press outside the menu */
