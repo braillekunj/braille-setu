@@ -1779,6 +1779,7 @@
   var PRINT_WAIT_MS = 6000;
   var QUICK_FAIL_MS = 1500;
   var frameToken = 0;
+  var pickedThisTime = false;
   function canAttachSheet() {
     return typeof window.DataTransfer === 'function' && typeof window.File === 'function';
   }
@@ -1804,10 +1805,21 @@
     probePrinter(address,
       function () { postViaFrame(address, moved); },
       function (elapsed) {
+        forgetAddress();
         if (elapsed < QUICK_FAIL_MS) { status(S('addrNotReachable'), 'bad'); return; }
         status(S('printNoAnswerCheck', { addr: address }), 'bad');
         recoverPrint(address);
       });
+  }
+
+  /* An address that did not answer is not kept: the next visit must not try it again. The name
+     the embosser reports is kept, so the scan can find it wherever it is now. */
+  function forgetAddress() {
+    setEmbosserAddress('');
+    if ($('embosser-addr')) $('embosser-addr').value = '';
+    if ($('printer-addr')) $('printer-addr').value = '';
+    applyRoute();
+    updatePrintRoute();
   }
 
   /* Is anything at that address at all? A request that comes back at once with an error means
@@ -1851,6 +1863,7 @@
       if (guard) clearTimeout(guard);
       frame.removeEventListener('load', onLoad);
       if (!ok) {
+        forgetAddress();
         status(S('printNoAnswerCheck', { addr: address }), 'bad');
         recoverPrint(address);
         return;
@@ -2725,6 +2738,7 @@
   function pickPrinter(address, name) {
     if (!address) return;
     if (name) setEmbosserId(name);
+    pickedThisTime = true;
     var a = setEmbosserAddress(address);
     if ($('printer-addr')) $('printer-addr').value = a;
     if ($('embosser-addr')) $('embosser-addr').value = a;
@@ -2914,6 +2928,7 @@
     step.hidden = false;
     if ($('btn-print')) $('btn-print').hidden = true;
     hideForFlow();
+    pickedThisTime = false;
     var saved = embosserAddress();
     if ($('printer-addr') && saved) $('printer-addr').value = saved;
     showPrintStep(0);
@@ -3092,7 +3107,13 @@
     if ($('embosser-addr')) {
       var addr = $('embosser-addr');
       addr.value = embosserAddress();
+      var addrDirty = false;
+      addr.addEventListener('input', function () { addrDirty = true; });
       var saveAddr = function () {
+        /* the field saves only what he typed here: a stale value left in it from an earlier
+           visit must never overwrite the embosser he picked in the print flow */
+        if (!addrDirty) { addr.value = embosserAddress(); return; }
+        addrDirty = false;
         addr.value = setEmbosserAddress(addr.value);
         /* saving an address is also what makes "Remove the address" appear: the panel's own
            controls are set from the same place as the route */
@@ -3211,6 +3232,13 @@
       if ($('btn-send-alt')) $('btn-send-alt').addEventListener('click', function () { printResultAlt(); });
       if ($('btn-printer-next')) $('btn-printer-next').addEventListener('click', function () {
         var typed = $('printer-addr') ? String($('printer-addr').value || '').trim() : '';
+        /* on a phone a remembered address is only a suggestion: he picks or types, and only
+           then does anything leave the phone */
+        if (!typed && isPhone() && !pickedThisTime) {
+          printerLine(S('pickPrinterFirst'));
+          if ($('printer-addr')) $('printer-addr').focus();
+          return;
+        }
         if (!typed) typed = embosserAddress();
         if (!typed) { printerLine(S('pickPrinterFirst')); if ($('printer-addr')) $('printer-addr').focus(); return; }
         pickPrinter(typed);
