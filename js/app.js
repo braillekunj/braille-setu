@@ -2249,15 +2249,14 @@
   function wireDownloads() {
     var blocks = document.querySelectorAll('[data-dl]');
     Array.prototype.forEach.call(blocks, function (block) {
-      var opener = block.querySelector('[data-dl-open]');
-      var panel = block.querySelector('.dl-panel');
+
       var start = block.querySelector('[data-dl-start]');
       var bar = block.querySelector('.dl-bar');
       var fill = block.querySelector('.dl-fill');
       var line = block.querySelector('.dl-line');
       var href = block.getAttribute('data-file') || '';
       var name = block.getAttribute('data-name') || href.split('/').pop();
-      if (!opener || !panel || !start || !bar || !fill || !line || !href) return;
+      if (!start || !bar || !fill || !line || !href) return;
       var busy = false, lastPct = -10;
 
       function setBar(pct) {
@@ -2291,25 +2290,6 @@
           URL.revokeObjectURL(url);
         }, 20000);
       }
-
-      /* One download control at a time: while the block is open the line that opened it is
-         gone, so a reader meets Download and nothing else. Closing it brings the line back. */
-      function setOpen(open) {
-        panel.hidden = !open;
-        opener.hidden = open;
-        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-      dlClosers.push(function (focusOpener) {
-        if (panel.hidden) return false;
-        setOpen(false);
-        if (focusOpener) opener.focus();
-        return true;
-      });
-      opener.addEventListener('click', function () {
-        var open = panel.hidden;
-        setOpen(open);
-        if (open) start.focus();
-      });
 
       start.addEventListener('click', function () {
         if (busy) return;
@@ -2388,10 +2368,14 @@
     }
     return out;
   }
+  /* set when the menu was opened from the print step: Done then puts the reader back on Print
+     rather than on Menu, which is where they were before */
+  var menuReturnsToPrint = false;
   function openMore() {
     var m = moreParts();
     if (!m.btn || !m.menu) return;
-    /* the print step's Back and the menu's Back are never both on screen */
+    /* one step on screen at a time: the print step closes, and Done brings it back */
+    menuReturnsToPrint = printStepOpen();
     closePrintStep();
     m.menu.hidden = false;
     m.btn.setAttribute('aria-expanded', 'true');
@@ -2418,7 +2402,11 @@
     closeDownloadPanels(false);
     setPageInert(false);
     closePrintStep();
-    if (returnFocus) m.btn.focus();
+    if (returnFocus) {
+      if (menuReturnsToPrint && $('btn-print') && !$('btn-print').hidden) $('btn-print').focus();
+      else m.btn.focus();
+    }
+    menuReturnsToPrint = false;
   }
   /* The menu holds two items that each open a panel of their own. A panel takes the menu's
      place, keeps its own Back control, and Escape does the same thing. Nothing inside a
