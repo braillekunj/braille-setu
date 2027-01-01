@@ -1619,27 +1619,29 @@
     findLine(S('addrSaved', { addr: a }));
     if ($('btn-find-embosser')) $('btn-find-embosser').focus();
   }
+  /* The list of devices goes into the printer step itself: the step is where he picks, so
+     the answer to a search belongs there and not in the Menu. */
   function showFound(list, onPick) {
-    var box = $('find-list'), ul = $('find-list-ul');
-    if (!box || !ul) { findLine(S('findNone')); return; }
+    var ul = $('printer-list');
+    if (!ul) { printerLine(S('printersNone')); return; }
     ul.innerHTML = '';
     for (var i = 0; i < list.length; i++) {
       (function (d) {
         var li = document.createElement('li');
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'btn find-one';
+        b.className = 'btn printer-one';
         b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
         b.addEventListener('click', function () {
-          if (onPick) { clearFound(); onPick(d.address); return; }
-          chooseFound(d.address);
+          if (onPick) { onPick(d.address); return; }
+          pickPrinter(d.address);
         });
         li.appendChild(b);
         ul.appendChild(li);
       })(list[i]);
     }
-    box.hidden = false;
-    findLine(S('foundMany', { n: list.length }));
+    printerLine(S('printersFound', { n: list.length }));
+    if (printStepOpen()) showPrintStep(0);
     var first = ul.querySelector('button');
     if (first) first.focus();
   }
@@ -2587,16 +2589,105 @@
     return null;
   }
 
-  /* The print step opens with focus on the first thing it has to say: the copies field when
-     the tool on this computer asks for copies, and the page count itself when an embosser
-     address is saved, because that route chooses copies on the embosser's own page and the
-     field is not shown. Focus never stays behind on Print: it would leave Escape one level
-     too high, closing the whole Menu instead of the step. */
+  /* The print flow is four steps in his order: the printer, the copies, the pages, then
+     Print. Each step is the only one on screen, Escape goes back one step at a time, and the
+     focus lands on what the step just showed. */
+  var PRINT_STEPS = ['step-printer', 'step-copies', 'step-pages', 'step-send'];
+  var printStepIndex = 0;
+
   function focusPrintStep() {
-    if (!localAvailable() && !wifiAvailable()) { if ($('print-info')) $('print-info').focus(); return; }
-    var row = $('copies-row');
-    if (row && !row.hidden && $('copies')) { $('copies').focus(); return; }
-    if ($('print-info')) $('print-info').focus();
+    if (printStepIndex === 1 && $('copies')) { $('copies').focus(); return; }
+    if (printStepIndex === 2 && $('page-range')) { $('page-range').focus(); return; }
+    var head = $(PRINT_STEPS[printStepIndex] + '-head');
+    if (head) head.focus();
+  }
+
+  function showPrintStep(i) {
+    if (i < 0) i = 0;
+    if (i > PRINT_STEPS.length - 1) i = PRINT_STEPS.length - 1;
+    printStepIndex = i;
+    for (var k = 0; k < PRINT_STEPS.length; k++) {
+      var panel = $(PRINT_STEPS[k]);
+      if (panel) panel.hidden = (k !== i);
+    }
+    if (i === 3) updatePrintInfo();
+    var head = $(PRINT_STEPS[i] + '-head');
+    var live = $('print-live');
+    if (live && head) live.textContent = head.textContent;
+    if (i === 0) loadPrinters();
+    focusPrintStep();
+  }
+
+  function printerLine(text) {
+    var el = $('printer-line');
+    if (el) el.textContent = text || '';
+  }
+
+  /* A printer he picks, or an address he types, is the printer from here on: it is saved the
+     same way the Menu saves it, so the step and the Menu never disagree. */
+  function pickPrinter(address) {
+    if (!address) return;
+    var a = setEmbosserAddress(address);
+    if ($('printer-addr')) $('printer-addr').value = a;
+    if ($('embosser-addr')) $('embosser-addr').value = a;
+    applyRoute();
+    updatePrintRoute();
+    showPrintStep(1);
+  }
+
+  /* The list is the tool's own answer: the devices it found, each by the name it reports for
+     itself. A page cannot search the Wi-Fi on its own, so without the tool the list is empty
+     and the address field is the route. */
+  function loadPrinters() {
+    var ul = $('printer-list');
+    if (!ul) return;
+    ul.innerHTML = '';
+    var tool = CFG.embossTool || {};
+    if (!tool.url || typeof fetch !== 'function') { printerLine(S('printersNone')); return; }
+    printerLine(S('printersLooking'));
+    var url = String(tool.url).replace(/\/emboss$/, '/find');
+    fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var list = (j && j.found) ? j.found : [];
+        if (!list.length) { printerLine(S('printersNone')); return; }
+        ul.innerHTML = '';
+        for (var i = 0; i < list.length; i++) {
+          (function (d) {
+            var li = document.createElement('li');
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn printer-one';
+            b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
+            b.addEventListener('click', function () { pickPrinter(d.address); });
+            li.appendChild(b);
+            ul.appendChild(li);
+          })(list[i]);
+        }
+        printerLine(S('printersFound', { n: list.length }));
+        var first = ul.querySelector('button');
+        if (first && printStepIndex === 0) first.focus();
+      })
+      .catch(function () { printerLine(S('printersNone')); });
+  }
+
+  /* Arrow keys move through the printers, Enter picks: the list is walked the way a list is
+     walked, without Tab between every name. */
+  function printerKeys(ev) {
+    var key = ev.key;
+    if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return;
+    var ul = $('printer-list');
+    if (!ul) return;
+    var items = Array.prototype.slice.call(ul.querySelectorAll('button'));
+    if (!items.length) return;
+    var at = items.indexOf(document.activeElement);
+    if (at < 0) at = 0;
+    ev.preventDefault();
+    if (key === 'ArrowDown') at = (at + 1) % items.length;
+    else if (key === 'ArrowUp') at = (at - 1 + items.length) % items.length;
+    else if (key === 'Home') at = 0;
+    else at = items.length - 1;
+    items[at].focus();
   }
   /* The page count the step announces. It is written when the step opens and again whenever
      the pages are rebuilt, so a page size changed while the step is open cannot leave a stale
@@ -2678,20 +2769,20 @@
     if ($('pages-row')) $('pages-row').hidden = false;
     if ($('page-range')) $('page-range').hidden = false;
   }
-  /* Print asks before it sends: the page count first, then the copies, then the Print that
-     actually sends. The stage line says sending, then sent or failed. */
+  /* Emboss is the only way in: the step opens on the printer, and nothing about printing is
+     on screen before he presses it. */
   function openPrintStep() {
     if (!last) return;
     var step = $('print-step');
     if (!step) return;
-    /* the tool may have been started or closed since the page loaded */
     probeTool();
     updatePrintInfo();
     step.hidden = false;
-    /* the step's own Print takes the place of the row's Print: one Print on screen */
     if ($('btn-print')) $('btn-print').hidden = true;
+    var saved = embosserAddress();
+    if ($('printer-addr') && saved) $('printer-addr').value = saved;
+    showPrintStep(0);
     updatePrintRoute();
-    focusPrintStep();
   }
   function closePrintStep() {
     var step = $('print-step');
@@ -2964,6 +3055,25 @@
       if ($('btn-send')) $('btn-send').addEventListener('click', function () { printResult(); });
 
       if ($('btn-send-alt')) $('btn-send-alt').addEventListener('click', function () { printResultAlt(); });
+      if ($('btn-printer-next')) $('btn-printer-next').addEventListener('click', function () {
+        var typed = $('printer-addr') ? String($('printer-addr').value || '').trim() : '';
+        if (!typed) typed = embosserAddress();
+        if (!typed) { printerLine(S('pickPrinterFirst')); if ($('printer-addr')) $('printer-addr').focus(); return; }
+        pickPrinter(typed);
+      });
+      if ($('btn-printer-back')) $('btn-printer-back').addEventListener('click', function () {
+        closePrintStep();
+        if ($('btn-print')) $('btn-print').focus();
+      });
+      if ($('btn-copies-next')) $('btn-copies-next').addEventListener('click', function () { showPrintStep(2); });
+      if ($('btn-copies-back')) $('btn-copies-back').addEventListener('click', function () { showPrintStep(0); });
+      if ($('btn-pages-next')) $('btn-pages-next').addEventListener('click', function () {
+        if (!pagesOk()) { status(S('pagesBad'), 'bad'); if ($('page-range')) $('page-range').focus(); return; }
+        showPrintStep(3);
+      });
+      if ($('btn-pages-back')) $('btn-pages-back').addEventListener('click', function () { showPrintStep(1); });
+      if ($('btn-send-back')) $('btn-send-back').addEventListener('click', function () { showPrintStep(2); });
+      if ($('printer-list')) $('printer-list').addEventListener('keydown', printerKeys);
       if ($('btn-to-settings')) $('btn-to-settings').addEventListener('click', function (ev) {
         /* the click that opens the menu must not also be the click that closes it: the
            document's outside-click handler would see a press outside the menu */
@@ -2999,15 +3109,12 @@
         if (closeDownloadPanels(true)) return;
         var open = openPanelCfg();
         if (open) { closePanel(open, true); return; }
-        var step = $('print-step');
-        var active = document.activeElement;
-        var inStep = !!(step && !step.hidden && (step.contains(active) || active === $('btn-print')));
-        if (inStep) {
+        if (printStepOpen()) {
+          if (printStepIndex > 0) { showPrintStep(printStepIndex - 1); return; }
           closePrintStep();
           if ($('btn-print')) $('btn-print').focus();
           return;
         }
-        if (printStepOpen()) { closePrintStep(); return; }
         closeMore(true);
       });
     }
