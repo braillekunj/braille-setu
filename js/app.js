@@ -3308,7 +3308,8 @@
       var picked = parsePages(text, pageTotal());
       var parts = [];
       if (!picked) parts.push(S('pagesBad'));
-      else parts.push(text ? S('pagesChosen', { n: picked.length }) : S('pagesAllChosen'));
+      else if (!text) parts.push(S('pagesAllChosen'));
+      else parts.push(picked.length === 1 ? S('onePage') : S('pagesChosen', { n: picked.length }));
       var n = copiesValue();
       parts.push(n === 1 ? S('oneCopy') : S('copiesChosen', { n: n }));
       live.textContent = parts.join(' ');
