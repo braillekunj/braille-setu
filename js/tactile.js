@@ -635,18 +635,25 @@
   /* ---------- the PDF ---------- */
   /* One page, A4, in millimetres through the page's own units, so a viewer at 100% prints it
      exactly where it was drawn. */
-  function pdf(pageOut, title) {
+  /* One sheet or many, A4, in millimetres through the page's own units, so a viewer at 100%
+     prints each page exactly where it was drawn. */
+  function pdf(pagesIn, title) {
+    var list = Array.isArray(pagesIn) ? pagesIn : [pagesIn];
     var r = DOT_MM / 2;
-    var spots = places(pageOut);
-    if (!spots.length) return null;
-    var out = [];
-    for (var i = 0; i < spots.length; i++) {
-      var px = spots[i].x * PT, py = spots[i].y * PT;
-      /* each dot carries its own graphics state: a cm that is not reset would stack, and the
-         dots would walk off the page one after another */
-      out.push("q 1 0 0 1 " + px.toFixed(2) + " " + py.toFixed(2) + " cm /D Do Q");
+    var contents = [];
+    for (var q = 0; q < list.length; q++) {
+      var spots = places(list[q]);
+      if (!spots.length) continue;
+      var out = [];
+      for (var i = 0; i < spots.length; i++) {
+        var px = spots[i].x * PT, py = spots[i].y * PT;
+        /* each dot carries its own graphics state: a cm that is not reset would stack, and the
+           dots would walk off the page one after another */
+        out.push("q 1 0 0 1 " + px.toFixed(2) + " " + py.toFixed(2) + " cm /D Do Q");
+      }
+      contents.push(out.join("\n") + "\n");
     }
-    var content = out.join("\n") + "\n";
+    if (!contents.length) return null;
 
     /* the dot, drawn once and placed as many times as there are dots */
     var k = r * 0.5522847498;
@@ -662,30 +669,37 @@
 
     var mmW = (A4W * PT).toFixed(4), mmH = (A4H * PT).toFixed(4);
     var info = "(" + String(title || "Braille Setu tactile page").replace(/[\\()]/g, "") + ")";
+    var np = contents.length;
+    var formObj = 3 + 2 * np, infoObj = formObj + 1;
+    var kids = [];
+    for (var pg = 0; pg < np; pg++) kids.push((3 + 2 * pg) + " 0 R");
     var objects = [
       "<< /Type /Catalog /Pages 2 0 R >>",
-      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + mmW + " " + mmH + "] /Resources << /XObject << /D 5 0 R >> >> /Contents 4 0 R >>",
-      "<< /Length " + content.length + " >>\nstream\n" + content + "endstream",
-      "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [" + (-r).toFixed(3) + " " + (-r).toFixed(3) + " " + r.toFixed(3) + " " + r.toFixed(3) + "] /Resources << >> /Length " + circle.length + " >>\nstream\n" + circle + "endstream",
-      "<< /Title " + info + " /Creator (Braille Setu) /Producer (Braille Setu) >>"
+      "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + np + " >>"
     ];
+    for (var pg2 = 0; pg2 < np; pg2++) {
+      var pageObj = 3 + 2 * pg2, contentObj = 4 + 2 * pg2;
+      objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + mmW + " " + mmH + "] /Resources << /XObject << /D " + formObj + " 0 R >> >> /Contents " + contentObj + " 0 R >>");
+      objects.push("<< /Length " + contents[pg2].length + " >>\nstream\n" + contents[pg2] + "endstream");
+    }
+    objects.push("<< /Type /XObject /Subtype /Form /FormType 1 /BBox [" + (-r).toFixed(3) + " " + (-r).toFixed(3) + " " + r.toFixed(3) + " " + r.toFixed(3) + "] /Resources << >> /Length " + circle.length + " >>\nstream\n" + circle + "endstream");
+    objects.push("<< /Title " + info + " /Creator (Braille Setu) /Producer (Braille Setu) >>");
 
     var body = "%PDF-1.4\n";
     var offsets = [];
-    for (var i = 0; i < objects.length; i++) {
+    for (var o2 = 0; o2 < objects.length; o2++) {
       offsets.push(body.length);
-      body += (i + 1) + " 0 obj\n" + objects[i] + "\nendobj\n";
+      body += (o2 + 1) + " 0 obj\n" + objects[o2] + "\nendobj\n";
     }
     var startxref = body.length;
     body += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
-    for (var o = 0; o < offsets.length; o++) {
-      body += ("0000000000" + offsets[o]).slice(-10) + " 00000 n \n";
+    for (var o3 = 0; o3 < offsets.length; o3++) {
+      body += ("0000000000" + offsets[o3]).slice(-10) + " 00000 n \n";
     }
-    body += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R /Info 6 0 R >>\nstartxref\n" + startxref + "\n%%EOF\n";
+    body += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R /Info " + infoObj + " 0 R >>\nstartxref\n" + startxref + "\n%%EOF\n";
 
     var bytes = new Uint8Array(body.length);
-    for (var b = 0; b < body.length; b++) bytes[b] = body.charCodeAt(b) & 0xff;
+    for (var b2 = 0; b2 < body.length; b2++) bytes[b2] = body.charCodeAt(b2) & 0xff;
     return bytes;
   }
 

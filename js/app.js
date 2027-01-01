@@ -3587,7 +3587,7 @@
      of dots on A4. The page is said in words first, because it is meant for fingers; the
      drawing beside those words is for anyone watching. A photograph has nothing to feel, so
      it is refused rather than turned into a page of noise. */
-  var TAC = { items: [], out: null, bytes: null, printUrl: '' };
+  var TAC = { items: [], out: null, pages: [], bytes: null, printUrl: '' };
   var TAC_SIDE = 1400;          /* a bigger picture is read at this, not at its full size */
   var TAC_PT = 72 / 25.4;
 
@@ -3632,49 +3632,58 @@
     return !!(out && typeof out.scale === 'number' && out.scale < 0.999);
   }
 
-  function tacWords(out) {
+  function tacWords(pagesIn) {
+    var list = Array.isArray(pagesIn) ? pagesIn : [pagesIn];
     var parts = [];
     var label = tacLabelText();
     if (label) parts.push(S('tacLabelSaid', { text: label }));
-    var n = TAC.items.length;
-    if (n > 1 && out.placed && out.placed.length) {
-      parts.push(S('tacPictures', { n: n }));
-      for (var i = 0; i < out.placed.length; i++) {
-        var place = i === 0 ? S('tacPlace1') : (i === 1 ? S('tacPlace2') : S('tacPlace3'));
-        parts.push(out.placed[i].label
-          ? S('tacWhereLab', {
-            place: place,
-            pos: out.placed[i].pos || '',
-            label: out.placed[i].label,
-            w: Math.round(out.placed[i].w),
-            h: Math.round(out.placed[i].h)
-          })
-          : S('tacWhere', {
-            place: place,
-            pos: out.placed[i].pos || '',
-            w: Math.round(out.placed[i].w),
-            h: Math.round(out.placed[i].h)
-          }));
+    var multi = list.length > 1;
+    if (multi) parts.push(list.length === 1 ? S('tacPagesOne') : S('tacPages', { n: list.length }));
+    for (var p = 0; p < list.length; p++) {
+      var out = list[p];
+      var count = out.placed ? out.placed.length : 0;
+      if (multi) {
+        parts.push(count === 1 ? S('tacPageOne', { n: p + 1 }) : S('tacPageMany', { n: p + 1, c: count }));
       }
-    } else {
-      parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
-      parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
-      var only = out.placed && out.placed[0];
-      if (only && only.label) parts.push(S('tacLabelSaid', { text: only.label }));
+      if (count && (count > 1 || multi)) {
+        for (var i = 0; i < count; i++) {
+          var pl = out.placed[i];
+          var place = i === 0 ? S('tacPlace1') : (i === 1 ? S('tacPlace2')
+            : (i === 2 ? S('tacPlace3') : S('tacPlaceNum', { n: i + 1 })));
+          var key = pl.pos ? (pl.label ? 'tacWhereLab' : 'tacWhere') : (pl.label ? 'tacWhereLabNoPos' : 'tacWhereNoPos');
+          parts.push(S(key, {
+            place: place,
+            pos: pl.pos || '',
+            label: pl.label || '',
+            w: Math.round(pl.w),
+            h: Math.round(pl.h)
+          }));
+        }
+      } else if (count) {
+        var only = out.placed[0];
+        parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
+        parts.push(S('tacSize', { w: Math.round(only.w), h: Math.round(only.h) }));
+        if (only.label) parts.push(S('tacLabelSaid', { text: only.label }));
+      }
     }
-    if (out.labelsCut) parts.push(String(S('tacLabelCut')).replace(/\.$/, ''));
-    if (tacWasFitted(out)) parts.push(String(S('tacFit')).replace(/\.$/, ''));
-    parts.push(tacRemovedText(out));
+    var anyCut = false;
+    for (var q = 0; q < list.length; q++) if (list[q].labelsCut) anyCut = true;
+    if (anyCut) parts.push(String(S('tacLabelCut')).replace(/\.$/, ''));
+    parts.push(tacRemovedText(list[0]));
     return parts.join('. ') + '.';
   }
-
-
 
   /* The same three lines the page shows, in the language on screen: a language switch
      rebuilds them, like every other word on the page. */
   function tacRender() {
     if (!TAC.out) return;
     var out = TAC.out;
+    var count = TAC.pages ? TAC.pages.length : 1;
+    if ($('tactile-pages-line')) {
+      $('tactile-pages-line').hidden = count < 2;
+      $('tactile-pages-line').textContent = count < 2 ? ''
+        : (count === 1 ? S('tacPagesOne') : S('tacPages', { n: count }));
+    }
     if ($('tactile-shapes')) $('tactile-shapes').textContent = out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes });
     if ($('tactile-size-line')) $('tactile-size-line').textContent = S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) });
     if ($('tactile-removed')) $('tactile-removed').textContent = tacRemovedText(out);
@@ -3868,24 +3877,37 @@
 
   function tacDraw() {
     var cv = $('tactile-canvas');
-    if (!cv || !TAC.out || !window.TACTILE) return;
-    var spots = TACTILE.places(TAC.out);
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!cv || !TAC.pages || !TAC.pages.length || !window.TACTILE) return;
     var mm = TACTILE.A4;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = Math.round(595 * dpr), h = Math.round(842 * dpr);
-    cv.width = w; cv.height = h;
-    var ctx = cv.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#1b1a26';
-    var sx = w / (mm.w * TAC_PT), sy = h / (mm.h * TAC_PT);
-    var rad = (mm.dot / 2) * TAC_PT * Math.min(sx, sy);
-    var i, p;
-    for (i = 0; i < spots.length; i++) {
-      p = spots[i];
-      ctx.beginPath();
-      ctx.arc(p.x * TAC_PT * sx, h - p.y * TAC_PT * sy, rad, 0, 6.283185307);
-      ctx.fill();
+    var box = $('tactile-extra-pages');
+    if (box) box.innerHTML = '';
+    for (var p = 0; p < TAC.pages.length; p++) {
+      var target = cv;
+      if (p > 0) {
+        if (!box) break;
+        var holder = document.createElement('div');
+        holder.className = 'tactile-page';
+        target = document.createElement('canvas');
+        target.width = 595; target.height = 842;
+        target.setAttribute('aria-hidden', 'true');
+        holder.appendChild(target);
+        box.appendChild(holder);
+      }
+      target.width = w; target.height = h;
+      var ctx = target.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#1b1a26';
+      var sx = w / (mm.w * TAC_PT), sy = h / (mm.h * TAC_PT);
+      var rad = (mm.dot / 2) * TAC_PT * Math.min(sx, sy);
+      var spots = TACTILE.places(TAC.pages[p]);
+      for (var i = 0; i < spots.length; i++) {
+        ctx.beginPath();
+        ctx.arc(spots[i].x * TAC_PT * sx, h - spots[i].y * TAC_PT * sy, rad, 0, 6.283185307);
+        ctx.fill();
+      }
     }
     tacPreparePrint();
   }
@@ -3899,6 +3921,23 @@
     try {
       TAC.printUrl = cv.toDataURL('image/png');
       img.src = TAC.printUrl;
+      /* every page goes to the printer, one after another */
+      var host = img.parentNode;
+      var old = host.querySelectorAll('img.print-more');
+      for (var o = 0; o < old.length; o++) host.removeChild(old[o]);
+      var cvs = [cv];
+      var box = $('tactile-extra-pages');
+      if (box) {
+        var more = box.querySelectorAll('canvas');
+        for (var m = 0; m < more.length; m++) cvs.push(more[m]);
+      }
+      for (var p = 1; p < cvs.length; p++) {
+        var extra = document.createElement('img');
+        extra.className = 'print-more';
+        extra.alt = '';
+        extra.src = cvs[p].toDataURL('image/png');
+        host.appendChild(extra);
+      }
     } catch (e) {
       TAC.printUrl = '';
     }
@@ -3915,199 +3954,193 @@
     var lab = tacLabelSpots();
     var mm = TACTILE.A4;
     var n = TAC.items.length;
-    var availH = mm.h - mm.edge * 2 - lab.height;
-    var explicit = false;
-    for (var q = 0; q < n; q++) {
-      if (TAC.items[q].pos && TAC.items[q].pos !== 'auto') explicit = true;
+    var want = tacSizeMm();
+
+    /* how many pictures a page takes is worked out from the size he chose, the labels and the
+       room left after the margins, so nothing has to be refused for want of space */
+    var area = {
+      x: mm.edge,
+      y: mm.edge,
+      w: mm.w - mm.edge * 2,
+      h: mm.h - mm.edge * 2 - lab.height
+    };
+
+    /* every picture is measured once, at the size he chose, before anything is placed */
+    var blocks = [];
+    var anyLabelCut = false;
+    for (var b1 = 0; b1 < n; b1++) {
+      var itB = TAC.items[b1];
+      var picLab = tacPicLabelSpots(itB.label, area.w);
+      if (picLab.cut) anyLabelCut = true;
+      var optsB = {
+        pitch: base.pitch, detail: base.detail, thickness: base.thickness,
+        colour: itB.colour, maxMm: want ? Math.min(want, area.w) : area.w
+      };
+      var outB = null;
+      try { outB = TACTILE.page(itB.gray, itB.w, itB.h, optsB); } catch (e) { outB = null; }
+      if (!outB) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+      if (!outB.ok) {
+        TAC.out = null; TAC.pages = []; TAC.bytes = null;
+        if ($('tactile-result')) $('tactile-result').hidden = true;
+        tacRefuse(outB.reason === 'photo' ? S('tactileRefusedPhoto')
+          : outB.reason === 'detail' ? S('tactileRefusedDetail') : S('tactileRefusedEmpty'));
+        return;
+      }
+      var blkB = TACTILE.block(outB);
+      blocks.push({
+        out: outB, blk: blkB, lab: picLab, item: itB,
+        w: Math.max(blkB.w, picLab.width || 0),
+        h: blkB.h + (picLab.height || 0)
+      });
     }
-    var regions = [];
-    var posWords = [];
-    if (explicit) {
-      /* the sheet as nine places: the ones he named are taken first, then the automatic ones
-         fill what is left, so nothing can land on top of anything else */
-      var cellW = (mm.w - mm.edge * 2) / 3, cellH = availH / 3;
-      var used = {};
-      var i, key;
-      for (i = 0; i < n; i++) {
-        key = TAC.items[i].pos && TAC.items[i].pos !== 'auto' ? TAC.items[i].pos : '';
-        if (!key) continue;
-        if (used[key]) {
-          TAC.out = null; TAC.bytes = null;
+
+    function apart(a, b, gap) {
+      gap = gap || 0;
+      return a.x + a.w + gap <= b.x || b.x + b.w + gap <= a.x ||
+             a.y + a.h + gap <= b.y || b.y + b.h + gap <= a.y;
+    }
+    function free(page, r, gap) {
+      for (var i = 0; i < page.rects.length; i++) {
+        if (!apart(page.rects[i], r, gap || 2)) return false;
+      }
+      return true;
+    }
+    function spot(page, bl) {
+      var step = 2;
+      for (var y = area.y + area.h - bl.h; y >= area.y; y -= step) {
+        for (var x = area.x; x <= area.x + area.w - bl.w; x += step) {
+          var r = { x: x, y: y, w: bl.w, h: bl.h };
+          if (free(page, r, 2)) return r;
+        }
+      }
+      return null;
+    }
+    function pinned(key, bl) {
+      var ah = key === 'left' || key === 'topLeft' || key === 'bottomLeft' ? 'left'
+        : key === 'right' || key === 'topRight' || key === 'bottomRight' ? 'right' : 'centre';
+      var av = key === 'top' || key === 'topLeft' || key === 'topRight' ? 'top'
+        : key === 'bottom' || key === 'bottomLeft' || key === 'bottomRight' ? 'bottom' : 'centre';
+      return {
+        x: ah === 'left' ? area.x : ah === 'right' ? area.x + area.w - bl.w : area.x + (area.w - bl.w) / 2,
+        y: av === 'top' ? area.y + area.h - bl.h : av === 'bottom' ? area.y : area.y + (area.h - bl.h) / 2,
+        w: bl.w, h: bl.h
+      };
+    }
+
+    var pages = [{ rects: [], placed: [], keys: {} }];
+    for (var pi = 0; pi < n; pi++) {
+      var bl = blocks[pi];
+      var key = bl.item.pos && bl.item.pos !== 'auto' ? bl.item.pos : '';
+      var page = pages.length - 1;
+      var placedOk = false;
+      if (key) {
+        /* a named place keeps the picture at that edge or corner of its page */
+        for (var pp = page; pp < pages.length + 1 && !placedOk; pp++) {
+          if (pp >= pages.length) pages.push({ rects: [], placed: [], keys: {} });
+          var pgP = pages[pp];
+          if (pgP.keys[key]) continue;
+          var rP = pinned(key, bl);
+          if (!free(pgP, rP, 2)) continue;
+          pgP.keys[key] = true;
+          pgP.rects.push(rP);
+          pgP.placed.push({ bl: bl, rect: rP, key: key });
+          placedOk = true;
+        }
+        if (!placedOk) {
+          TAC.out = null; TAC.pages = []; TAC.bytes = null;
           if ($('tactile-result')) $('tactile-result').hidden = true;
           tacRefuse(S('tacPosTaken'));
           return;
         }
-        used[key] = true;
-      }
-      var cells = [], keys = [];
-      for (i = 0; i < n; i++) {
-        key = TAC.items[i].pos && TAC.items[i].pos !== 'auto' ? TAC.items[i].pos : '';
-        if (!key) {
-          for (var z = 0; z < TAC_AUTO_ORDER.length; z++) {
-            if (!used[TAC_AUTO_ORDER[z]]) { key = TAC_AUTO_ORDER[z]; used[key] = true; break; }
-          }
+      } else {
+        for (var pa = page; pa < pages.length + 2 && !placedOk; pa++) {
+          if (pa >= pages.length) pages.push({ rects: [], placed: [], keys: {} });
+          var rA = spot(pages[pa], bl);
+          if (!rA) continue;
+          pages[pa].rects.push(rA);
+          pages[pa].placed.push({ bl: bl, rect: rA, key: '' });
+          placedOk = true;
         }
-        keys.push(key);
-        cells.push(TAC_CELLS[key] || [1, 1]);
-        posWords.push(tacPosWord(key));
-      }
-      /* A picture alone in its row or its column may use that whole row or column, so a real
-         size still fits; where that would bring two pictures together, both stay in their
-         own ninth of the sheet. */
-      /* the sheet's own y runs up from the foot of the page, so the top margin line is the
-         largest y and row 0 sits against it */
-      var yTop = mm.h - mm.edge - lab.height;
-      var yFoot = yTop - availH;
-      /* a hair of air round each ninth, so two pictures in neighbouring ninths cannot touch
-         even when the dots round up to the next pitch */
-      var INSET = 1.5;
-      var rowCount = {}, colCount = {};
-      for (i = 0; i < n; i++) {
-        rowCount[cells[i][0]] = (rowCount[cells[i][0]] || 0) + 1;
-        colCount[cells[i][1]] = (colCount[cells[i][1]] || 0) + 1;
-      }
-      var base = [], wide = [];
-      for (i = 0; i < n; i++) {
-        base.push({
-          x: mm.edge + cells[i][1] * cellW + INSET,
-          y: yTop - (cells[i][0] + 1) * cellH + INSET,
-          w: cellW - INSET * 2, h: cellH - INSET * 2
-        });
-        var r = { x: base[i].x, y: base[i].y, w: base[i].w, h: base[i].h };
-        if (rowCount[cells[i][0]] === 1) { r.x = mm.edge + INSET; r.w = mm.w - (mm.edge + INSET) * 2; }
-        if (colCount[cells[i][1]] === 1) { r.y = yFoot + INSET; r.h = availH - INSET * 2; }
-        wide.push(r);
-      }
-      function tacApart(a, b) {
-        return a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 ||
-               a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5;
-      }
-      for (var pass = 0; pass < 2; pass++) {
-        for (var p1 = 0; p1 < n; p1++) {
-          for (var p2 = p1 + 1; p2 < n; p2++) {
-            if (!tacApart(wide[p1], wide[p2])) { wide[p1] = base[p1]; wide[p2] = base[p2]; }
-          }
+        if (!placedOk) {
+          TAC.out = null; TAC.pages = []; TAC.bytes = null;
+          if ($('tactile-result')) $('tactile-result').hidden = true;
+          tacRefuse(S('tacPosTaken'));
+          return;
         }
-      }
-      for (i = 0; i < n; i++) {
-        var reg = wide[i];
-        var kk = keys[i];
-        reg.ah = kk === 'left' || kk === 'topLeft' || kk === 'bottomLeft' ? 'left'
-          : kk === 'right' || kk === 'topRight' || kk === 'bottomRight' ? 'right' : 'centre';
-        reg.av = kk === 'top' || kk === 'topLeft' || kk === 'topRight' ? 'top'
-          : kk === 'bottom' || kk === 'bottomLeft' || kk === 'bottomRight' ? 'bottom' : 'centre';
-        regions.push(reg);
-      }
-    } else {
-      var gap = 8;
-      var regionH = (availH - gap * (n - 1)) / n;
-      for (var r2 = 0; r2 < n; r2++) {
-        regions.push({
-          x: mm.edge,
-          y: mm.h - mm.edge - lab.height - (r2 + 1) * regionH - r2 * gap,
-          w: mm.w - mm.edge * 2,
-          h: regionH
-        });
-        posWords.push(r2 === 0 ? S('posTop') : (r2 === 1 && n === 2 ? S('posBottom') : (r2 === 1 ? S('posCentre') : S('posBottom'))));
       }
     }
-    var spots = lab.spots.slice();
-    var totalShapes = 0, totalRemoved = 0, widest = 0, tallest = 0, anyFitted = false, anyLabelCut = false;
-    var placed = [];
-    for (var i2 = 0; i2 < n; i2++) {
-      var it = TAC.items[i2];
-      var reg = regions[i2];
-      var opts = {};
-      for (var k in base) opts[k] = base[k];
-      opts.colour = it.colour;
-      var want = tacSizeMm();
-      /* its own label takes room under it, so the picture shrinks to leave that room */
-      var picLab = tacPicLabelSpots(it.label, reg.w - 2);
-      if (picLab.height && reg.h - picLab.height < 12) picLab = { spots: [], height: 0, width: 0, cut: true };
-      var room = Math.min(reg.w, reg.h - (picLab.height || 0));
-      opts.maxMm = want ? Math.min(want, room) : room;
-      var out = null;
-      try { out = TACTILE.page(it.gray, it.w, it.h, opts); } catch (e) { out = null; }
-      if (!out) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
-      if (!out.ok) {
-        TAC.out = null; TAC.bytes = null;
-        if ($('tactile-result')) $('tactile-result').hidden = true;
-        tacRefuse(out.reason === 'photo' ? S('tactileRefusedPhoto')
-          : out.reason === 'detail' ? S('tactileRefusedDetail') : S('tactileRefusedEmpty'));
-        return;
-      }
-      var blk = TACTILE.block(out);
-      /* the picture and its own label are one block: the label sits under the picture, and
-         both stay inside this picture's place */
-      var labH = picLab.height || 0;
-      var blockH = blk.h + labH;
-      var blockW = Math.max(blk.w, picLab.width || 0);
-      var bx = reg.ah === 'left' ? reg.x
-        : reg.ah === 'right' ? reg.x + reg.w - blockW
-        : reg.x + (reg.w - blockW) / 2;
-      var by = reg.av === 'top' ? reg.y + reg.h - blockH
-        : reg.av === 'bottom' ? reg.y
-        : reg.y + Math.max(0, (reg.h - blockH) / 2);
-      bx = Math.max(reg.x, Math.min(bx, reg.x + reg.w - blockW));
-      by = Math.max(reg.y, Math.min(by, reg.y + reg.h - blockH));
-      var dx = bx + (blockW - blk.w) / 2;
-      /* the name comes first and the drawing under it */
-      var dy = by;
-      for (var s2 = 0; s2 < blk.spots.length; s2++) {
-        spots.push({ x: blk.spots[s2].x + dx, y: blk.spots[s2].y + dy });
-      }
-      if (labH) {
-        var labX = dx + (blk.w - (picLab.width || 0)) / 2;
-        for (var s3 = 0; s3 < picLab.spots.length; s3++) {
-          spots.push({ x: picLab.spots[s3].x + labX, y: dy + blk.h + 3 - picLab.spots[s3].y });
+
+    /* the dots, page by page: each picture at its place, its own label above it */
+    var pageOuts = [];
+    var totalShapes = 0, totalRemoved = 0, widest = 0, tallest = 0, anyFitted = false;
+    for (var q2 = 0; q2 < pages.length; q2++) {
+      var pgO = pages[q2];
+      var spots = q2 === 0 ? lab.spots.slice() : [];
+      var placed = [];
+      for (var qi = 0; qi < pgO.placed.length; qi++) {
+        var pl = pgO.placed[qi];
+        var blk = pl.bl.blk, r = pl.rect;
+        var dx = r.x + (r.w - blk.w) / 2;
+        var dy = r.y;
+        for (var s2 = 0; s2 < blk.spots.length; s2++) {
+          spots.push({ x: blk.spots[s2].x + dx, y: blk.spots[s2].y + dy });
         }
-        if (picLab.cut) anyLabelCut = true;
+        if (pl.bl.lab.height) {
+          var labX = dx + (blk.w - (pl.bl.lab.width || 0)) / 2;
+          for (var s3 = 0; s3 < pl.bl.lab.spots.length; s3++) {
+            spots.push({ x: pl.bl.lab.spots[s3].x + labX, y: dy + blk.h + 3 - pl.bl.lab.spots[s3].y });
+          }
+        }
+        totalShapes += pl.bl.out.shapes;
+        totalRemoved += pl.bl.out.removed;
+        if (blk.w > widest) widest = blk.w;
+        if (blk.h > tallest) tallest = blk.h;
+        if (pl.bl.out.scale < 0.999) anyFitted = true;
+        placed.push({
+          w: blk.w, h: blk.h,
+          pos: pl.key ? tacPosWord(pl.key) : '',
+          label: String(pl.bl.item.label || '').trim(),
+          cut: !!(pl.bl.lab && pl.bl.lab.cut)
+        });
       }
-      totalShapes += out.shapes;
-      totalRemoved += out.removed;
-      if (blk.w > widest) widest = blk.w;
-      if (blk.h > tallest) tallest = blk.h;
-      /* the line is for a picture that really came out smaller than the size he asked for:
-         either the sheet had less room than that, or the dots were too fine to reach it */
-      var capMm = want ? Math.min(want, room) : room;
-      if (want && room < want - 0.5) anyFitted = true;
-      if (out.scale < 0.999 && Math.max(blk.w, blk.h) < capMm - 1) anyFitted = true;
-      placed.push({ w: blk.w, h: blk.h, pos: posWords[i2], label: String(it.label || '').trim(), cut: !!(picLab && picLab.cut) });
+      pageOuts.push({
+        ok: true,
+        pitch: base.pitch,
+        cols: 0, rows: 0,
+        grid: new Uint8Array(0),
+        extra: spots,
+        shapes: 0, removed: 0,
+        wmm: widest, hmm: tallest,
+        scale: anyFitted ? 0.5 : 1,
+        placed: placed,
+        labelsCut: anyLabelCut,
+        topReserve: 0
+      });
     }
-    var pageOut = {
-      ok: true,
-      pitch: base.pitch,
-      cols: 0, rows: 0,
-      grid: new Uint8Array(0),
-      extra: spots,
-      shapes: totalShapes,
-      removed: totalRemoved,
-      wmm: widest,
-      hmm: tallest,
-      scale: anyFitted ? 0.5 : 1,
-      placed: placed,
-      labelsCut: anyLabelCut,
-      topReserve: 0
-    };
-    TAC.out = pageOut;
-    TAC.bytes = TACTILE.pdf(pageOut, 'Braille Setu tactile page');
+    pageOuts.forEach(function (po) {
+      po.shapes = totalShapes; po.removed = totalRemoved;
+      po.wmm = widest; po.hmm = tallest;
+    });
+    TAC.pages = pageOuts;
+    TAC.out = pageOuts[0];
+    TAC.bytes = TACTILE.pdf(pageOuts, 'Braille Setu tactile page');
     if (!TAC.bytes) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
     tacClear();
     if ($('tactile-result')) $('tactile-result').hidden = false;
     tacRender();
     tacDraw();
-    tacStatus(S('tactileReady') + ' ' + tacWords(pageOut), 'good');
+    tacStatus(S('tactileReady') + ' ' + tacWords(pageOuts), 'good');
     applyPrintAvailability();
     if (fresh && $('tactile-preview-head')) {
       try { $('tactile-preview-head').focus(); } catch (e) {}
     }
   }
 
-  /* Up to three pictures, read one after another so a big one does not freeze the page. */
+  /* Every picture he hands over, read one after another so a big one does not freeze the page. */
   function tacReadFiles(list) {
     tacClear();
     var files = [];
-    for (var i = 0; i < list.length && files.length < 3; i++) files.push(list[i]);
+    for (var i = 0; i < list.length; i++) files.push(list[i]);
     if (!files.length) return;
     TAC.items = [];
     tacStatus(S('tactileWorking'), 'good');

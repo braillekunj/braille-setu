@@ -134,6 +134,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   body.printing-sheet > #print-sheet{display:block !important}
   body.printing-tactile > #print-tactile{display:block !important}
   body.printing-tactile #print-tactile img{display:block; width:100%; height:auto}
+  body.printing-tactile #print-tactile img.print-more{break-before:page; page-break-before:always}
   #print-sheet pre{font-family:"Courier New",Courier,monospace; font-size:10pt; line-height:1.15; margin:0; white-space:pre}
   @page{margin:0}
 }
