@@ -3764,9 +3764,13 @@
       $('tactile-pages-line').textContent = count < 2 ? ''
         : (count === 1 ? S('tacPagesOne') : S('tacPages', { n: count }));
     }
-    if ($('tactile-shapes')) $('tactile-shapes').textContent = out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes });
-    if ($('tactile-size-line')) $('tactile-size-line').textContent = S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) });
-    if ($('tactile-removed')) $('tactile-removed').textContent = tacRemovedText(out);
+    /* a model page - a maths template or a shelf picture - has no shapes read off a photo and
+       no size measured from one: those three lines would only say nothing */
+    if (!TAC.book) {
+      if ($('tactile-shapes')) $('tactile-shapes').textContent = out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes });
+      if ($('tactile-size-line')) $('tactile-size-line').textContent = S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) });
+      if ($('tactile-removed')) $('tactile-removed').textContent = tacRemovedText(out);
+    }
     /* the line appears only when the picture really was too big for the sheet */
     if ($('tactile-label-cut')) {
       $('tactile-label-cut').hidden = !out.labelsCut;
@@ -4585,6 +4589,35 @@
     applyPrintAvailability();
   }
 
+  /* One page of a model - a maths template or a picture from the shelf - drawn, checked and
+     put on screen the same way, so the two cannot drift apart. */
+  function showModelPage(built, announce) {
+    var page = {
+      ok: true, pitch: 1.6, cols: 0, rows: 0, grid: new Uint8Array(0),
+      extra: built.spots, shapes: 0, removed: 0, wmm: 0, hmm: 0, scale: 1,
+      placed: [], labelsCut: false, topReserve: 0, pageLabelBox: null,
+      modelOnly: true, mathEls: built.els
+    };
+    TAC.pages = [page];
+    TAC.out = page;
+    TAC.items = [];
+    TAC.book = true;
+    TAC.math = true;
+    TAC.model = [];
+    TAC.pageCount = 1;
+    TAC.more = 0;
+    TAC.bytes = TACTILE.pdf([page], 'Braille Setu');
+    if (!TAC.bytes) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    if ($('tactile-result')) $('tactile-result').hidden = false;
+    tacRender();
+    tacDraw();
+    var check = '';
+    TAC.pageOuts = [page];
+    try { check = tacCheckWords([page]); } catch (e) { check = ''; }
+    if ($('tactile-check')) { $('tactile-check').hidden = !check; $('tactile-check').textContent = check; }
+    if (typeof announce === 'function') announce(check);
+  }
+
   /* ---------- maths templates ---------- */
   /* The builder itself lives in js/tactilemath.js, a module with no page in it, so the app can
      load the very same file. Here it is only wired to the page. */
@@ -4606,35 +4639,34 @@
       a4: TACTILE.A4,
       translate: function (text) { return tacBookLines(text, 40)[0] || []; }
     });
-    var page = {
-      ok: true, pitch: 1.6, cols: 0, rows: 0, grid: new Uint8Array(0),
-      extra: built.spots, shapes: 0, removed: 0, wmm: 0, hmm: 0, scale: 1,
-      placed: [], labelsCut: false, topReserve: 0, pageLabelBox: null,
-      modelOnly: true, mathEls: built.els
-    };
-    TAC.pages = [page];
-    TAC.out = page;
-    TAC.items = [];
-    TAC.book = true;
-    TAC.math = true;
-    TAC.model = [];
-    TAC.pageCount = 1;
-    TAC.more = 0;
-    TAC.bytes = TACTILE.pdf([page], 'Braille Setu maths');
-    if (!TAC.bytes) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
-    if ($('tactile-result')) $('tactile-result').hidden = false;
-    tacRender();
-    tacDraw();
-    var check = '';
-    TAC.pageOuts = [page];
-    try { check = tacCheckWords([page]); } catch (e) { check = ''; }
-    if ($('tactile-check')) { $('tactile-check').hidden = !check; $('tactile-check').textContent = check; }
-    mathStatus(S('mathReady') + ' ' + check, 'good');
+    showModelPage(built, function (check) {
+      mathStatus(S('mathReady') + ' ' + check, 'good');
+    });
   }
 
   function mathStatus(text, kind) {
     var el = $('math-status');
     if (el) el.textContent = text || '';
+  }
+
+  /* ---------- the shelf of ready pictures ---------- */
+  /* Each picture is made by js/library.js, which knows nothing about this page: the same file
+     serves the app. A picture is a model page, so it is drawn and checked like a maths page. */
+  function picStatus(text, kind) {
+    var el = $('pic-status');
+    if (el) el.textContent = text || '';
+  }
+
+  function picMake() {
+    if (!window.TACTILE) { picStatus(S('tactileNoEngine'), 'bad'); return; }
+    if (!window.Library) { picStatus(S('picNoEngine'), 'bad'); return; }
+    var kind = $('pic-kind') ? $('pic-kind').value : 'square';
+    var built = null;
+    try { built = window.Library.build(kind, { a4: TACTILE.A4 }); } catch (e) { built = null; }
+    if (!built || !built.spots.length) { picStatus(S('picNoEngine'), 'bad'); return; }
+    showModelPage(built, function (check) {
+      picStatus(S('picReady') + (check ? ' ' + check : ''), 'good');
+    });
   }
 
   /* ---------- the page checked against the tactile rules ---------- */
@@ -5305,6 +5337,7 @@
       });
     });
     if ($('math-make')) on('math-make', 'click', mathMake);
+    on('pic-make', 'click', picMake);
     if ($('btn-tactile-pdf')) on('btn-tactile-pdf', 'click', tacSavePdf);
     if ($('btn-tactile-print')) on('btn-tactile-print', 'click', tacPrint);
   }
