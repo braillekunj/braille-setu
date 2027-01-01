@@ -1539,10 +1539,14 @@
   function applyPrintAvailability() {
     /* AirPrint hands the embosser a PDF, and the embosser does not print a PDF: on a phone the
        dialog route is a dead end, so the phone is never offered it. */
-    var can = printDialogPossible() && !isPhone();
+    /* The browser's own dialog works for a text page on any device, a phone included, and it
+       worked that way before the tactile page arrived. It is only the tactile page that cannot
+       use it, because AirPrint hands the embosser a PDF it will not print. */
+    var can = printDialogPossible();
+    var tactileCan = can && !isPhone();
     if ($('tactile-phone-line')) $('tactile-phone-line').hidden = !isPhone();
     if ($('btn-print-dialog')) $('btn-print-dialog').hidden = !can;
-    if ($('btn-tactile-print')) $('btn-tactile-print').hidden = !can;
+    if ($('btn-tactile-print')) $('btn-tactile-print').hidden = !tactileCan;
     /* one line at most, and on a phone it is the phone's own line */
     if ($('print-here-line')) $('print-here-line').hidden = can || isPhone();
     if ($('tactile-print-line')) $('tactile-print-line').hidden = can || isPhone();
@@ -1619,8 +1623,19 @@
     /* A saved address works on a phone too: the sheet leaves as a top-level form navigation,
        which no browser stops from an https page. Only a phone with no address saved falls back
        to its own print dialog, because a phone cannot go looking for a printer. */
-    if (address) { sendDirectToPrinter(address); return; }
-    if (isPhone()) { status(S('phoneNeedsAddress'), 'bad'); return; }
+    /* The tool on this computer is the route when it answers, exactly as it was before the
+       embosser step was rebuilt: it can reach the printer in ways a page cannot, and on his
+       computer it is what printed. The page's own post is the route when the tool is not there,
+       and on a phone it is the only route. */
+    if (address) {
+      if (localAvailable() && !isPhone()) { sendToTool(); return; }
+      sendDirectToPrinter(address);
+      return;
+    }
+    if (localAvailable() && !isPhone()) { sendToTool(); return; }
+    /* no address and no tool: the browser's own dialog is the route, as it was before the
+       embosser step existed, and on a phone it is the only route there is */
+    if (isPhone()) { printWithBrowser(); return; }
     findThenPrint();
   }
   /* the second button on the step, when both routes are on offer */
