@@ -771,6 +771,7 @@
     return S('paperLine', { pages: n, sheets: n });
   }
   function renderSummary() {
+    renderProof();
     if (!last || last.fromFile) return;
     var opts = settings();
     if ($('paper-line')) $('paper-line').textContent = paperText(last.brf.pageCount) + '.';
@@ -2995,6 +2996,60 @@
     line.hidden = !addr;
   }
 
+  /* ---------- the check before printing ---------- */
+  /* The sheet is read once, when it is made: a word the line had to break, a page with one
+     line on it, an empty page, a Latin word in a Hindi sentence. The finding is spoken on the
+     result and again when the print step opens, which is the moment it can still be acted on.
+     Nothing is refused: the reader decides. */
+  var lastProof = [];
+
+  function proofWords(item) {
+    if (item.kind === 'longWord') return S('proofLongWord', { n: item.page });
+    if (item.kind === 'shortPage') return S('proofShortPage', { n: item.page, lines: item.lines });
+    if (item.kind === 'blankPage') return S('proofBlankPage', { n: item.page });
+    if (item.kind === 'wideLine') return S('proofWideLine', { n: item.page });
+    if (item.kind === 'splitWord') return S('proofSplitWord', { n: item.page });
+    if (item.kind === 'latin') {
+      return item.n === 1 ? S('proofLatinOne', { words: item.words })
+        : S('proofLatin', { n: item.n, words: item.words });
+    }
+    return '';
+  }
+
+  function proofText(list, most) {
+    var parts = [];
+    for (var i = 0; i < list.length && i < (most || 3); i++) {
+      var said = proofWords(list[i]);
+      if (said) parts.push(said);
+    }
+    return parts.length ? S('proofLine', { list: parts.join(', ') }) : '';
+  }
+
+  function renderProof() {
+    var line = $('proof-line');
+    lastProof = [];
+    if (!line) return;
+    if (!last || !last.brf || !window.Proof) { line.hidden = true; line.textContent = ''; return; }
+    var found = [];
+    try {
+      found = window.Proof.check(last.brf.pages, {
+        cols: last.brf.cols, usableCols: last.brf.usableCols || last.brf.cols,
+        splits: last.brf.splits || [],
+        textRows: last.brf.rows - (last.brf.numbered ? 1 : 0) - (last.brf.topMargin || 0)
+      }) || [];
+    } catch (e) { found = []; }
+    /* a Latin word inside Hindi is read with the Hindi table and comes out as the wrong word */
+    if (!last.fromFile && $('text')) {
+      try {
+        var words = window.Proof.scriptWords($('text').value);
+        if (words.length) found.push({ kind: 'latin', n: words.length, words: words.slice(0, 4).join(', ') });
+      } catch (e2) {}
+    }
+    lastProof = found;
+    line.textContent = found.length ? proofText(found, 3) : S('proofOk');
+    line.hidden = false;
+  }
+
   function updatePrintInfo() {
     updatePrintAddr();
     if (!last || !$('print-info')) return;
@@ -3017,6 +3072,11 @@
     if (!step) return;
     probeTool();
     updatePrintInfo();
+    /* the check is said once more here: this is the last moment before the paper */
+    if (lastProof && lastProof.length) {
+      var said = proofText(lastProof, 3);
+      if (said) status(said, 'bad');
+    }
     step.hidden = false;
     if ($('btn-print')) $('btn-print').hidden = true;
     hideForFlow();

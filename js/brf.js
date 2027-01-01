@@ -28,7 +28,7 @@
   /* Greedy word wrap: a word is a run of cells between blank cells. A cell marked in
      `breaks` may start a line even with no blank cell before it, which is how a braille dash
      opens a line and keeps the word after it whole (Bharati Braille rule 11). */
-  function wrapLine(cells, cols, breaks) {
+  function wrapLine(cells, cols, breaks, splits) {
     var lines = [], cur = [], word = [], gap = 0;
     function flushWord() {
       if (!word.length) return;
@@ -40,9 +40,10 @@
           cur = cur.concat(word);
         } else {
           var room = Math.max(1, cols - cur.length);
+          if (splits) splits.push(lines.length);
           lines.push(cur.concat(word.slice(0, room)));
           word = word.slice(room);
-          while (word.length > cols) { lines.push(word.slice(0, cols)); word = word.slice(cols); }
+          while (word.length > cols) { if (splits) splits.push(lines.length); lines.push(word.slice(0, cols)); word = word.slice(cols); }
           cur = word.slice();
         }
       } else if (cur.length + gap + word.length <= cols) {
@@ -51,7 +52,7 @@
       } else {
         lines.push(cur);
         cur = [];
-        while (word.length > cols) { lines.push(word.slice(0, cols)); word = word.slice(cols); }
+        while (word.length > cols) { if (splits) splits.push(lines.length); lines.push(word.slice(0, cols)); word = word.slice(cols); }
         cur = word.slice();
       }
       word = [];
@@ -86,10 +87,15 @@
     var leftMargin = Math.max(0, Math.min(cols - 5, parseInt(opts.leftMargin, 10) || 0));
     var usable = cols - leftMargin;
     var indent = new Array(leftMargin + 1).join(" ");
-    var lines = [], i, k;
+    var lines = [], i, k, splits = [];
     for (i = 0; i < blocks.length; i++) {
-      var wrapped = wrapLine(blocks[i] || [], usable, breaks && breaks[i]);
+      var here = [];
+      var wrapped = wrapLine(blocks[i] || [], usable, breaks && breaks[i], here);
+      var base = lines.length;
       for (k = 0; k < wrapped.length; k++) lines.push(wrapped[k]);
+      /* a word that had to be broken is remembered by the line it broke on, so the check
+         before printing can name the page without walking the text again */
+      for (k = 0; k < here.length; k++) splits.push(base + here[k]);
     }
     if (!lines.length) lines.push([]);
 
@@ -102,7 +108,7 @@
     }
     if (cur.length) pages.push(cur);
     return {
-      pages: pages, lines: lines.length, cols: cols, rows: rows, numbered: numbered,
+      pages: pages, lines: lines.length, splits: splits, cols: cols, rows: rows, numbered: numbered,
       topMargin: topMargin, leftMargin: leftMargin, usableCols: usable, textRows: textRows,
       indent: indent
     };
@@ -137,7 +143,7 @@
     var laid = layout(blocks, opts, breaks);
     return {
       text: write(laid.pages, opts),
-      pages: laid.pages, pageCount: laid.pages.length, lines: laid.lines,
+      pages: laid.pages, pageCount: laid.pages.length, lines: laid.lines, splits: laid.splits,
       cols: laid.cols, rows: laid.rows, numbered: laid.numbered,
       topMargin: laid.topMargin, leftMargin: laid.leftMargin, usableCols: laid.usableCols
     };
