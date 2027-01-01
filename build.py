@@ -247,10 +247,10 @@ def stamp_assets(text):
     minified copies minify.py writes. The readable source in js/ is not what a visitor gets."""
     def one(m):
         attr, path = m.group(1), m.group(2)
-        if path.startswith("js/") and path.endswith(".js"):
+        if path.startswith("js/") and path.endswith(".js") and not path.startswith("js/min/"):
             path = "js/min/" + path.split("/")[-1]
         return '%s="%s?v=%s"' % (attr, path, STAMP)
-    return re.sub(r'(src|href)="((?:js/[A-Za-z0-9_.-]+\.js)|style\.css)(?:\?v=[^"]*)?"', one, text)
+    return re.sub(r'(src|href)="((?:js/(?:min/)?[A-Za-z0-9_.-]+\.js)|style\.css)(?:\?v=[^"]*)?"', one, text)
 
 
 def fill_static(text, name_en, tagline_en):

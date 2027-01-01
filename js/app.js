@@ -2839,6 +2839,18 @@
       }
     });
 
+    /* The picker itself is visually hidden, so the button beside it is the only thing a
+       sighted keyboard user can see: it has to look focused when the picker is. The CSS rule
+       alone did not fire in Chrome, so the class is set here. */
+    ['file-one', 'file-brf'].forEach(function (id) {
+      var input = $(id);
+      if (!input) return;
+      var label = document.querySelector('label[for="' + id + '"]');
+      if (!label) return;
+      input.addEventListener('focus', function () { label.classList.add('focused'); });
+      input.addEventListener('blur', function () { label.classList.remove('focused'); });
+    });
+
     /* the .brf picker is its own: it takes a .brf and nothing else, and it says so on the
        control it belongs to */
     if ($('file-brf')) $('file-brf').addEventListener('change', function () {
