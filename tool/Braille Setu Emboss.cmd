@@ -330,7 +330,7 @@ try {
 		$sc.TargetPath = 'wscript.exe'
 		$sc.Arguments = '"' + $Launcher + '"'
 		$sc.WorkingDirectory = $Home2
-		$sc.WindowStyle = 7
+		$sc.WindowStyle = 1
 		$sc.Description = 'Braille Setu Emboss'
 		$sc.Save()
 		Write-Log ('start menu: ' + $lnk)
@@ -345,7 +345,7 @@ try {
 	New-Item -Path ($proto + '\shell\open\command') -Force | Out-Null
 	Set-Item -Path $proto -Value 'URL:Braille Setu Emboss'
 	Set-ItemProperty -Path $proto -Name 'URL Protocol' -Value ''
-	Set-ItemProperty -Path ($proto + '\shell\open\command') -Value ('wscript.exe "' + $Launcher + '" "%1"')
+	Set-Item -Path ($proto + '\shell\open\command') -Value ('wscript.exe "' + $Launcher + '" "%1"')
 	Write-Log ('the page can start the tool: braillesetu:start')
 } catch { Write-Log ('could not register the tool address: ' + $_.Exception.Message) }
 
