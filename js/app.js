@@ -2732,13 +2732,21 @@
   /* Only braille embossers belong in this list. An ink or laser printer cannot emboss, so it is
      not offered at all: the names below are the embossers in use, and any device that calls
      itself an embosser or a braille device is kept whatever its make. */
-  var EMBOSSER_WORDS = ['index', 'everest', 'basic-d', 'basicd', 'braille', 'mountbatten',
-    'piaf', 'ember', 'maxl', 'max-l', 'romeo', 'juliet', 'tiger', 'embosser', 'embossing'];
+  /* Every braille embosser brand, not one vendor: the device's own name and model are what is
+     read, and an ordinary ink or laser printer is never in the list. */
+  var EMBOSSER_WORDS = ['braille', 'emboss', 'index', 'everest', 'basic-d', 'basicd', 'braille box',
+    '4wave', 'braillo', 'viewplus', 'tiger', 'emprint', 'columbia', 'enabling', 'romeo', 'juliet',
+    'thomas', 'marathon', 'phoenix', 'harpo', 'mountbatten', 'kgs', 'nippon', 'telesoft', 'elita',
+    'piaf', 'ember', 'maxl', 'max-l'];
+  var EMBOSSER_SHORT = ['dot', 'spot'];
 
   function isEmbosser(d) {
     var text = ((d.title || '') + ' ' + (d.model || '') + ' ' + (d.address || '')).toLowerCase();
     for (var i = 0; i < EMBOSSER_WORDS.length; i++) {
       if (text.indexOf(EMBOSSER_WORDS[i]) >= 0) return true;
+    }
+    for (var k = 0; k < EMBOSSER_SHORT.length; k++) {
+      if (new RegExp('\\b' + EMBOSSER_SHORT[k] + '\\b').test(text)) return true;
     }
     return false;
   }
