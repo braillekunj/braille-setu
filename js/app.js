@@ -1580,7 +1580,7 @@
     findLine(S('addrSaved', { addr: a }));
     if ($('btn-find-embosser')) $('btn-find-embosser').focus();
   }
-  function showFound(list) {
+  function showFound(list, onPick) {
     var box = $('find-list'), ul = $('find-list-ul');
     if (!box || !ul) { findLine(S('findNone')); return; }
     ul.innerHTML = '';
@@ -1591,7 +1591,10 @@
         b.type = 'button';
         b.className = 'btn find-one';
         b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
-        b.addEventListener('click', function () { chooseFound(d.address); });
+        b.addEventListener('click', function () {
+          if (onPick) { clearFound(); onPick(d.address); return; }
+          chooseFound(d.address);
+        });
         li.appendChild(b);
         ul.appendChild(li);
       })(list[i]);
@@ -1724,7 +1727,7 @@
     return typeof window.DataTransfer === 'function' && typeof window.File === 'function';
   }
 
-  function sendDirectToPrinter(address) {
+  function sendDirectToPrinter(address, moved) {
     if (!last || !last.brf) { status(S('notSent'), 'bad'); return; }
     var form = $('print-form'), input = $('print-file');
     if (!form || !input) { printWithPrinterPage(address); return; }
@@ -1751,7 +1754,7 @@
       status(S('notSent'), 'bad');
       return;
     }
-    if (replyWin) watchReply(replyWin, address);
+    if (replyWin) watchReply(replyWin, address, moved);
     else status(S('printSent', { name: embosserLabel() }), 'good');
   }
 
@@ -1760,7 +1763,7 @@
      page can see is whether the tab ever left the blank page it was opened on. A tab that stays
      blank means no answer came: the browser refused the post, or the embosser is not there.
      That is said plainly, and nothing else is claimed. */
-  function watchReply(win, address) {
+  function watchReply(win, address, moved) {
     var started = Date.now();
     var tick = setInterval(function () {
       var left = false;
@@ -1770,14 +1773,50 @@
       } catch (e) {
         left = true;   /* another origin: something answered */
       }
-      if (left) { clearInterval(tick); status(S('printSent', { name: embosserLabel() }), 'good'); return; }
+      if (left) {
+        clearInterval(tick);
+        status(moved ? S('printMovedSent', { addr: address }) : S('printSent', { name: embosserLabel() }), 'good');
+        return;
+      }
       if (Date.now() - started > REPLY_WAIT_MS) {
         clearInterval(tick);
-        /* the address, not the name: an address that does not answer is what he has to
-           correct, and the step shows the same one */
-        status(S('printNoAnswer', { addr: address }), 'bad');
+        /* nothing came back: the printer may have been given a new address by the router, so
+           the tool is asked to look for it before the page says anything failed */
+        recoverPrint(address);
       }
     }, 300);
+  }
+
+  /* The saved address did not answer. The printer may simply have moved to another address on
+     the same network, so the tool is asked to look: one device is printed to and saved without
+     a word from him, several are offered as a list, none is the plain failure. */
+  function recoverPrint(oldAddr) {
+    var tool = CFG.embossTool || {};
+    if (!tool.url || typeof fetch !== 'function') { status(S('printNoAnswer', { addr: oldAddr }), 'bad'); return; }
+    var url = String(tool.url).replace(/\/emboss$/, '/find');
+    status(S('printLooking'), 'good');
+    fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var list = (j && j.found) ? j.found : [];
+        if (list.length === 1 && list[0].address) {
+          var a = setEmbosserAddress(list[0].address);
+          if ($('embosser-addr')) $('embosser-addr').value = a;
+          applyRoute();
+          updatePrintRoute();
+          sendDirectToPrinter(a, true);
+          return;
+        }
+        if (list.length > 1) {
+          showFound(list, function (address) {
+            sendDirectToPrinter(address, true);
+          });
+          status(S('printChoose'), 'bad');
+          return;
+        }
+        status(S('printNoAnswer', { addr: oldAddr }), 'bad');
+      })
+      .catch(function () { status(S('printNoAnswer', { addr: oldAddr }), 'bad'); });
   }
 
   /* The file cannot be put into the form here, so the embosser's own page is the route: it is a

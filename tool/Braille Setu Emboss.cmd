@@ -58,7 +58,12 @@ function Find-Printer {
 # asked whether the printer's port answers, and the ones that do are asked what they are. Only
 # a device that calls itself an embosser is taken: another web device on the same network is
 # not it. The scan is quiet, takes a few seconds, and changes nothing.
-$ScanPort = 80
+# The ports an embosser answers on, in the order the bytes are tried: raw printing first
+# (9100), then IPP (631), then LPD (515). The printer's web page on port 80 is only used to put
+# a name to a device in the list, and as the last way to send when all three refuse.
+$PrintPorts = @(9100, 631, 515)
+$WebPort = 80
+$ScanPort = $WebPort
 function Get-LocalPrefixes {
 	$out = @()
 	$ips = @()
@@ -77,36 +82,47 @@ function Get-LocalPrefixes {
 	return @($out | Select-Object -Unique)
 }
 function Get-OpenHosts([string]$prefix) {
-	$pending = New-Object System.Collections.ArrayList
-	for ($i = 1; $i -le 254; $i++) {
-		$h = "$prefix.$i"
-		try {
-			$c = New-Object Net.Sockets.TcpClient
-			$t = $c.ConnectAsync($h, $ScanPort)
-			[void]$pending.Add([pscustomobject]@{ Client = $c; Task = $t; Host = $h })
-		} catch { }
+	# one pass per print port, all 254 hosts at once: a device is listed if any of the three
+	# answers, which is what the add-on does too
+	$found = @{}
+	foreach ($port in $PrintPorts) {
+		$pending = New-Object System.Collections.ArrayList
+		for ($i = 1; $i -le 254; $i++) {
+			$h = "$prefix.$i"
+			try {
+				$c = New-Object Net.Sockets.TcpClient
+				$t = $c.ConnectAsync($h, $port)
+				[void]$pending.Add([pscustomobject]@{ Client = $c; Task = $t; Host = $h })
+			} catch { }
+		}
+		$tasks = @()
+		foreach ($p in $pending) { $tasks += $p.Task }
+		try { [void][Threading.Tasks.Task]::WaitAll($tasks, 2000) } catch { }
+		foreach ($p in $pending) {
+			$ok = $false
+			try { $ok = ($p.Task.Status -eq 'RanToCompletion') } catch { }
+			if ($ok) {
+				if (-not $found.ContainsKey($p.Host)) { $found[$p.Host] = @() }
+				$found[$p.Host] = @($found[$p.Host]) + $port
+			}
+			try { $p.Client.Close() } catch { }
+		}
 	}
-	$tasks = @()
-	foreach ($p in $pending) { $tasks += $p.Task }
-	try { [void][Threading.Tasks.Task]::WaitAll($tasks, 2000) } catch { }
-	$open = @()
-	foreach ($p in $pending) {
-		$ok = $false
-		try { $ok = ($p.Task.Status -eq 'RanToCompletion') } catch { }
-		if ($ok) { $open += $p.Host }
-		try { $p.Client.Close() } catch { }
-	}
-	return ,$open
+	# a plain list of devices comes back, not the hashtable: PowerShell unrolls a returned
+	# hashtable into pairs, and the caller would get nothing it can read
+	$out = @()
+	foreach ($k in @($found.Keys)) { $out += [pscustomobject]@{ Address = $k; Ports = @($found[$k]) } }
+	return $out
 }
-function Get-DeviceAt([string]$hostIp) {
+function Get-DeviceTitle([string]$hostIp) {
 	$client = New-Object Net.Sockets.TcpClient
 	try {
-		$t = $client.ConnectAsync($hostIp, $ScanPort)
-		if (-not $t.Wait(1500)) { return $null }
-		if ($t.Status -ne 'RanToCompletion') { return $null }
+		$t = $client.ConnectAsync($hostIp, $WebPort)
+		if (-not $t.Wait(1200)) { return '' }
+		if ($t.Status -ne 'RanToCompletion') { return '' }
 		$s = $client.GetStream()
-		$s.ReadTimeout = 2500
-		$s.WriteTimeout = 2500
+		$s.ReadTimeout = 2000
+		$s.WriteTimeout = 2000
 		$req = "GET / HTTP/1.0`r`nHost: $hostIp`r`nConnection: close`r`n`r`n"
 		$bytes = [Text.Encoding]::ASCII.GetBytes($req)
 		$s.Write($bytes, 0, $bytes.Length)
@@ -121,34 +137,38 @@ function Get-DeviceAt([string]$hostIp) {
 			$text += [Text.Encoding]::UTF8.GetString($buf, 0, $n)
 			if ($text -match '(?i)</title>') { break }
 		}
-		if (-not $text) { return $null }
-		$title = ''
 		$m = [regex]::Match($text, '(?is)<title[^>]*>(.*?)</title>')
-		if ($m.Success) { $title = ($m.Groups[1].Value -replace '\s+', ' ').Trim() }
-		if (-not $title) { $title = $hostIp }
-		$isEmbosser = [bool]($text -match '(?i)index|everest|braille|emboss|idb')
-		return [pscustomobject]@{ Address = $hostIp; Title = $title; Embosser = $isEmbosser }
-	} catch { return $null } finally { try { $client.Close() } catch { } }
+		if ($m.Success) { return (($m.Groups[1].Value -replace '\s+', ' ').Trim()) }
+		return ''
+	} catch { return '' } finally { try { $client.Close() } catch { } }
 }
 function Find-Embosser {
-	# every device on this subnet that answers on the printer's port is listed, the way a Wi-Fi
-	# list is: an address and what the device calls itself. The one that looks like the embosser
-	# is named first, but the reader picks, because only he knows which box is his printer.
+	# every device that answers on a print port is listed, the way a Wi-Fi list is: an address,
+	# the ports it answered on, and whatever its web page calls itself as a label. Nothing is
+	# filtered out by the label: only he knows which box is his printer.
 	$devices = @()
 	if ($savedAddr) {
-		$one = Get-DeviceAt $savedAddr
-		if ($one) { $devices += $one }
+		$ports = @()
+		foreach ($port in $PrintPorts) {
+			$c = New-Object Net.Sockets.TcpClient
+			try {
+				$t = $c.ConnectAsync($savedAddr, $port)
+				if ($t.Wait(1200) -and $t.Status -eq 'RanToCompletion') { $ports += $port }
+			} catch { } finally { try { $c.Close() } catch { } }
+		}
+		if ($ports.Count -gt 0) {
+			$devices += [pscustomobject]@{ Address = $savedAddr; Title = (Get-DeviceTitle $savedAddr); Ports = $ports }
+		}
 	}
 	foreach ($prefix in @(Get-LocalPrefixes)) {
 		$open = @(Get-OpenHosts $prefix)
 		Write-Log ('find: ' + $prefix + '.x answered on ' + $open.Count + ' host(s)')
-		foreach ($h in $open) {
-			if ($devices | Where-Object { $_.Address -eq $h }) { continue }
-			$one = Get-DeviceAt $h
-			if ($one) { $devices += $one }
+		foreach ($d in $open) {
+			if ($devices | Where-Object { $_.Address -eq $d.Address }) { continue }
+			$devices += [pscustomobject]@{ Address = $d.Address; Title = (Get-DeviceTitle $d.Address); Ports = @($d.Ports) }
 		}
 	}
-	return ,$devices
+	return $devices
 }
 
 # ---------------------------------------------------------------- bytes to the embosser
@@ -266,6 +286,130 @@ function Send-Wifi([byte[]]$bytes, [string]$address, [string]$name) {
 	}
 }
 
+# ---------------------------------------------------------------- the three printer ways
+# Raw first: the .brf goes to port 9100 exactly as it is, which is what a braille embosser
+# wants. Then IPP on 631 and LPD on 515 for a printer that speaks one of those instead. The
+# web page post is kept for the last, because it is the one that needs the printer's own
+# firmware to be in a particular mood.
+function Send-Raw([byte[]]$bytes, [string]$address) {
+	$client = New-Object Net.Sockets.TcpClient
+	try {
+		$t = $client.ConnectAsync($address, 9100)
+		if (-not $t.Wait(4000)) { return 'Nothing answered on port 9100.' }
+		if ($t.Status -ne 'RanToCompletion') { return 'Nothing answered on port 9100.' }
+		$s = $client.GetStream()
+		$s.WriteTimeout = 20000
+		$s.Write($bytes, 0, $bytes.Length)
+		$s.Flush()
+		return ''
+	} catch {
+		return ('Port 9100 failed: ' + $_.Exception.Message)
+	} finally { try { $client.Close() } catch { } }
+}
+function Add-IppAttr($list, [byte]$tag, [string]$name, [string]$value) {
+	$list.Add($tag)
+	$nb = [Text.Encoding]::UTF8.GetBytes($name)
+	$list.Add([byte]$nb.Length)
+	foreach ($b in $nb) { $list.Add($b) }
+	$vb = [Text.Encoding]::UTF8.GetBytes($value)
+	$list.Add([byte]($vb.Length -shr 8)); $list.Add([byte]($vb.Length -band 255))
+	foreach ($b in $vb) { $list.Add($b) }
+}
+function Send-Ipp([byte[]]$bytes, [string]$address, [string]$name) {
+	$uri = 'ipp://' + $address + ':631/ipp/print'
+	$list = New-Object System.Collections.Generic.List[byte]
+	foreach ($b in @(2,0, 0,2, 0,0,0,1, 1)) { $list.Add([byte]$b) }
+	Add-IppAttr $list 0x47 'attributes-charset' 'utf-8'
+	Add-IppAttr $list 0x48 'attributes-natural-language' 'en'
+	Add-IppAttr $list 0x45 'printer-uri' $uri
+	Add-IppAttr $list 0x42 'requesting-user-name' 'Braille Setu'
+	Add-IppAttr $list 0x42 'job-name' $name
+	Add-IppAttr $list 0x49 'document-format' 'application/octet-stream'
+	$list.Add([byte]3)
+	foreach ($b in $bytes) { $list.Add($b) }
+	$body = $list.ToArray()
+	try {
+		[Net.ServicePointManager]::Expect100Continue = $false
+		$req = [Net.HttpWebRequest]::Create('http://' + $address + ':631/ipp/print')
+		$req.Method = 'POST'
+		$req.Proxy = $null
+		$req.Timeout = 20000
+		$req.ReadWriteTimeout = 20000
+		$req.ContentType = 'application/ipp'
+		$req.ContentLength = $body.Length
+		$st = $req.GetRequestStream()
+		$st.Write($body, 0, $body.Length)
+		$st.Close()
+		$resp = $req.GetResponse()
+		$rs = $resp.GetResponseStream()
+		$out = New-Object System.IO.MemoryStream
+		$buf = New-Object byte[] 2048
+		$n = 0
+		try { $n = $rs.Read($buf, 0, $buf.Length) } catch { $n = 0 }
+		$resp.Close()
+		if ($n -ge 4) {
+			$status = ([int]$buf[2] * 256) + [int]$buf[3]
+			if ($status -eq 0) { return '' }
+			return ('IPP answered ' + $status + '.')
+		}
+		return 'IPP gave no answer.'
+	} catch {
+		return ('Port 631 failed: ' + $_.Exception.Message)
+	}
+}
+function Read-LpdAck($stream) {
+	$one = New-Object byte[] 1
+	$n = $stream.Read($one, 0, 1)
+	if ($n -ne 1) { return $false }
+	return ($one[0] -eq 0)
+}
+function Send-Lpd([byte[]]$bytes, [string]$address, [string]$name) {
+	$client = New-Object Net.Sockets.TcpClient
+	try {
+		$t = $client.ConnectAsync($address, 515)
+		if (-not $t.Wait(4000)) { return 'Nothing answered on port 515.' }
+		if ($t.Status -ne 'RanToCompletion') { return 'Nothing answered on port 515.' }
+		$s = $client.GetStream()
+		$s.ReadTimeout = 20000
+		$s.WriteTimeout = 20000
+		$queue = 'lp' + [char]10
+		$s.Write([byte[]]@(2), 0, 1)
+		$b = [Text.Encoding]::ASCII.GetBytes($queue)
+		$s.Write($b, 0, $b.Length)
+		$s.Flush()
+		if (-not (Read-LpdAck $s)) { return 'The printer refused the LPD queue.' }
+		$host2 = [Environment]::MachineName
+		$fname = 'dfA001' + $host2
+		$hdr = $fname + [char]10 + $bytes.Length + [char]10
+		$s.Write([byte[]]@(3), 0, 1)
+		$b = [Text.Encoding]::ASCII.GetBytes($hdr)
+		$s.Write($b, 0, $b.Length)
+		$s.Flush()
+		if (-not (Read-LpdAck $s)) { return 'The printer refused the LPD file.' }
+		$s.Write($bytes, 0, $bytes.Length)
+		$s.Write([byte[]]@(0), 0, 1)
+		$s.Flush()
+		if (-not (Read-LpdAck $s)) { return 'The printer did not confirm the LPD file.' }
+		return ''
+	} catch {
+		return ('Port 515 failed: ' + $_.Exception.Message)
+	} finally { try { $client.Close() } catch { } }
+}
+function Send-ToEmbosser([byte[]]$bytes, [string]$address, [string]$name) {
+	$err = Send-Raw $bytes $address
+	if (-not $err) { Write-Log ('sent: raw 9100, ' + $bytes.Length + ' bytes to ' + $address); return '' }
+	Write-Log ('raw 9100: ' + $err)
+	$err = Send-Ipp $bytes $address $name
+	if (-not $err) { Write-Log ('sent: IPP 631, ' + $bytes.Length + ' bytes to ' + $address); return '' }
+	Write-Log ('ipp 631: ' + $err)
+	$err = Send-Lpd $bytes $address $name
+	if (-not $err) { Write-Log ('sent: LPD 515, ' + $bytes.Length + ' bytes to ' + $address); return '' }
+	Write-Log ('lpd 515: ' + $err)
+	$err = Send-Wifi $bytes $address $name
+	if (-not $err) { Write-Log ('sent: the web page post to ' + $address); return '' }
+	return $err
+}
+
 # ---------------------------------------------------------------- the bridge the page talks to
 function Write-Reply($stream, [int]$code, [string]$reason, [string]$body) {
 	$bytes = [Text.Encoding]::UTF8.GetBytes($body)
@@ -337,8 +481,8 @@ function Serve-One($listener, [string]$printer) {
 			if ($req.Method -ne 'GET') { Write-Reply $req.Stream 405 'Method Not Allowed' '{"ok":false,"error":"method"}'; return }
 			Write-Log 'find: asked by the page'
 			$devices = @(Find-Embosser)
-			$embossers = @($devices | Where-Object { $_.Embosser })
-			$list = @($devices | Sort-Object -Property @{ Expression = { if ($_.Embosser) { 0 } else { 1 } } } | ForEach-Object { @{ address = $_.Address; title = $_.Title; embosser = $_.Embosser } })
+			$embossers = @($devices)
+			$list = @($devices | ForEach-Object { @{ address = $_.Address; title = $_.Title; embosser = $true; ports = @($_.Ports) } })
 			$best = ''
 			if ($embossers.Count -gt 0) {
 				$best = $embossers[0].Address
@@ -374,7 +518,7 @@ function Serve-One($listener, [string]$printer) {
 		for ($c = 1; $c -le $copies; $c++) {
 			# the cable printer wins when it is there: it does not depend on the network at all
 			if ($printer) { $one = Send-Bytes $req.Body $printer $name }
-			else { $one = Send-Wifi $req.Body $address $name }
+			else { $one = Send-ToEmbosser $req.Body $address $name }
 			if ($one) { $err = $one; break }
 		}
 		if ($err) {
