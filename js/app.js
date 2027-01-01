@@ -1297,6 +1297,7 @@
      answers only this site's origin, and the browser asks once, the first time, whether the
      page may reach the local network. */
   var ADDRESS_KEY = 'bp.embosser';
+  var COPY_GAP_MS = 1500;
   var PRINT_ENDPOINT = '/cgi-bin/print/idb';
 
   function embosserAddress() {
@@ -1323,16 +1324,12 @@
   function rememberCopies(n) {
     try { sessionStorage.setItem(COPIES_KEY, String(n)); } catch (e) {}
   }
-  /* The phone route chooses copies on the embosser's own page, so the field is not shown
-     when an address is saved: a field that does nothing is worse than no field. */
+  /* Copies belongs to every route, so the field is always on the step. The tool takes the
+     count as a number; the direct post has no copies field this page can trust, so the sheet is
+     sent once per copy; the browser's own dialog has its own copies box. */
   function updateCopiesVisibility() {
     var row = $('copies-row');
-    if (!row) return;
-    /* The direct post carries the sheet and nothing else: the copies setting lives in the
-       embosser's own settings, whose shape this page does not know, so a number typed here
-       would be a promise the page cannot keep. With no address the tool is the route, and the
-       tool does take copies. */
-    row.hidden = !!embosserAddress();
+    if (row) row.hidden = false;
   }
   /* The step carries the route Settings configures, and only that one. On Wi-Fi the sheet
      goes straight to the embosser, so the Safari warning and the way back to the printer's
@@ -1535,6 +1532,7 @@
 
   function printResult() {
     if (!last) return;
+    if (!pagesOk()) { status(S('pagesBad'), 'bad'); return; }
     var address = embosserAddress();
     /* A saved address works on a phone too: the sheet leaves as a top-level form navigation,
        which no browser stops from an https page. Only a phone with no address saved falls back
@@ -1546,6 +1544,7 @@
   /* the second button on the step, when both routes are on offer */
   function printResultAlt() {
     if (!last) return;
+    if (!pagesOk()) { status(S('pagesBad'), 'bad'); return; }
     if (primaryIsLocal()) { var address = embosserAddress(); if (address) sendDirectToPrinter(address); return; }
     sendToTool();
   }
@@ -1788,14 +1787,27 @@
     } catch (e) { replyWin = null; }
     form.target = replyWin ? 'brailleSetuReply' : '_blank';
     form.action = 'http://' + address + PRINT_ENDPOINT;
-    try {
-      form.submit();
-    } catch (e) {
-      status(S('notSent'), 'bad');
-      return;
-    }
-    if (replyWin) watchReply(replyWin, address, moved);
-    else status(S('printSent', { name: embosserLabel() }), 'good');
+    /* The embosser's own form is the only thing this page can post, and its copies field is not
+       something this page knows, so the sheet goes once per copy: each post finishes before the
+       next one starts. A number that never reached the printer would be a promise this page
+       cannot keep. */
+    var count = copiesValue();
+    rememberCopies(count);
+    var sent = 0;
+    var posting = function () {
+      sent++;
+      try {
+        form.submit();
+      } catch (e) {
+        status(S('notSent'), 'bad');
+        return;
+      }
+      if (sent < count) setTimeout(posting, COPY_GAP_MS);
+    };
+    posting();
+    if (replyWin) watchReply(replyWin, address, moved, count);
+    else status(count > 1 ? S('printSentCopies', { copies: count, name: embosserLabel() })
+      : S('printSent', { name: embosserLabel() }), 'good');
   }
 
   /* The reply tab is the embosser's own answer, and it stays open so it can be read: the page
@@ -1803,7 +1815,7 @@
      page can see is whether the tab ever left the blank page it was opened on. A tab that stays
      blank means no answer came: the browser refused the post, or the embosser is not there.
      That is said plainly, and nothing else is claimed. */
-  function watchReply(win, address, moved) {
+  function watchReply(win, address, moved, count) {
     var started = Date.now();
     var tick = setInterval(function () {
       var left = false;
@@ -1817,7 +1829,8 @@
         clearInterval(tick);
         var line = moved === 'found' ? S('printFoundSent', { addr: address })
           : moved ? S('printMovedSent', { addr: address })
-          : S('printSent', { name: embosserLabel() });
+          : (count > 1 ? S('printSentCopies', { copies: count, name: embosserLabel() })
+          : S('printSent', { name: embosserLabel() }));
         status(line, 'good');
         return;
       }
@@ -2591,36 +2604,42 @@
   /* The pages the press will actually send: all of them, or the range he typed. A range is
      read as numbers and dashes, and anything unreadable falls back to all of them, so the count
      and the sheet always agree. */
-  function selectedPages() {
-    var total = (last && last.brf && last.brf.pageCount) ? last.brf.pageCount : 1;
-    var choice = $('pages-choice');
-    var field = $('page-range');
-    if (!choice || choice.value !== 'range' || !field) {
-      var all = [];
-      for (var i = 1; i <= total; i++) all.push(i);
-      return all;
-    }
-    var picked = [];
-    var parts = String(field.value || '').split(',');
+  /* Pages: a range like 4-8, a list like 1,4,8, or both like 1,4-6. Blank means every page.
+     Anything else is refused before a sheet is built, so nothing half-chosen is ever sent. */
+  function parsePages(text, total) {
+    var out = [];
+    var parts = String(text || '').split(',');
     for (var k = 0; k < parts.length; k++) {
       var piece = parts[k].trim();
       if (!piece) continue;
       var m = piece.match(/^(\d+)\s*(?:-\s*(\d+))?$/);
-      if (!m) continue;
+      if (!m) return null;
       var from = parseInt(m[1], 10);
       var to = m[2] ? parseInt(m[2], 10) : from;
-      if (from > to) { var t2 = from; from = to; to = t2; }
-      for (var n = from; n <= to; n++) {
-        if (n >= 1 && n <= total && picked.indexOf(n) < 0) picked.push(n);
-      }
+      if (from > to) { var swap = from; from = to; to = swap; }
+      if (from < 1 || to > total) return null;
+      for (var n = from; n <= to; n++) { if (out.indexOf(n) < 0) out.push(n); }
     }
-    picked.sort(function (a, b) { return a - b; });
-    if (!picked.length) {
-      for (var j = 1; j <= total; j++) picked.push(j);
-    }
-    return picked;
+    if (!out.length) { for (var i = 1; i <= total; i++) out.push(i); }
+    out.sort(function (x, y) { return x - y; });
+    return out;
   }
-
+  function pageTotal() {
+    return (last && last.brf && last.brf.pageCount) ? last.brf.pageCount : 1;
+  }
+  function pagesOk() {
+    var field = $('page-range');
+    return !!parsePages(field ? field.value : '', pageTotal());
+  }
+  function selectedPages() {
+    var total = pageTotal();
+    var field = $('page-range');
+    var picked = parsePages(field ? field.value : '', total);
+    if (picked) return picked;
+    var all = [];
+    for (var i = 1; i <= total; i++) all.push(i);
+    return all;
+  }
   /* the text of just those pages: the sheet is built from this, never from the whole document */
   function selectedText() {
     if (!last || !last.brf) return '';
@@ -2655,12 +2674,9 @@
     var sheetsPart = sheets === 1 ? S('oneSheet') : S('manySheets', { n: sheets });
     var text = pagesPart + ', ' + sheetsPart;
     $('print-info').textContent = text;
-    /* the page choice is only a question when there is more than one page */
-    if ($('pages-row')) $('pages-row').hidden = !(last.brf.pageCount > 1);
-    if ($('page-range')) {
-      var ranged = $('pages-choice') && $('pages-choice').value === 'range';
-      $('page-range').hidden = !ranged;
-    }
+    /* both fields stay on the step: pages and copies belong to every route */
+    if ($('pages-row')) $('pages-row').hidden = false;
+    if ($('page-range')) $('page-range').hidden = false;
   }
   /* Print asks before it sends: the page count first, then the copies, then the Print that
      actually sends. The stage line says sending, then sent or failed. */
@@ -3180,3 +3196,23 @@
 /* The page keeps working with no network. One service worker holds the whole app — the page,
    the styles, every script, the Grade 2 engine and all of its tables — so a translation and a
    .brf still happen on a phone with no signal. Registering it says nothing and shows nothing. */
+
+  /* Both choices are spoken as they change, so the step can be filled in without sight. */
+  (function () {
+    function announce() {
+      var live = $('print-live');
+      if (!live) return;
+      var field = $('page-range');
+      var text = field ? String(field.value || '').trim() : '';
+      var picked = parsePages(text, pageTotal());
+      var parts = [];
+      if (!picked) parts.push(S('pagesBad'));
+      else parts.push(text ? S('pagesChosen', { n: picked.length }) : S('pagesAllChosen'));
+      var n = copiesValue();
+      parts.push(n === 1 ? S('oneCopy') : S('copiesChosen', { n: n }));
+      live.textContent = parts.join(' ');
+      if (last && last.brf) updatePrintInfo();
+    }
+    if ($('page-range')) $('page-range').addEventListener('input', announce);
+    if ($('copies')) $('copies').addEventListener('input', announce);
+  })();
