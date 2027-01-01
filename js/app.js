@@ -3888,7 +3888,7 @@
       }
       used += BRAILLE_LINE_MM;
     }
-    return { spots: spots, height: used ? used + 3 : 0, width: widest * BRAILLE_CELL_MM, cut: cut };
+    return { spots: spots, height: used ? used + LABEL_GAP_MM : 0, width: widest * BRAILLE_CELL_MM, cut: cut };
   }
 
   /* A sighted helper may turn a picture in quarter steps; the braille follows the picture. */
@@ -4221,7 +4221,7 @@
         if (pl.bl.lab.height) {
           var labX = dx + (blk.w - (pl.bl.lab.width || 0)) / 2;
           for (var s3 = 0; s3 < pl.bl.lab.spots.length; s3++) {
-            spots.push({ x: pl.bl.lab.spots[s3].x + labX, y: dy + blk.h + 3 - pl.bl.lab.spots[s3].y });
+            spots.push({ x: pl.bl.lab.spots[s3].x + labX, y: dy + blk.h + pl.bl.lab.height - pl.bl.lab.spots[s3].y });
           }
         }
         totalShapes += pl.bl.out.shapes;
@@ -4233,11 +4233,21 @@
           w: blk.w, h: blk.h,
           pos: pl.key ? tacPosWord(pl.key) : '',
           label: String(pl.bl.item.label || '').trim(),
-          cut: !!(pl.bl.lab && pl.bl.lab.cut)
+          cut: !!(pl.bl.lab && pl.bl.lab.cut),
+          picBox: { x: dx, y: dy, w: blk.w, h: blk.h },
+          labBox: pl.bl.lab.height ? {
+            x: dx + (blk.w - (pl.bl.lab.width || 0)) / 2,
+            y: dy + blk.h + LABEL_GAP_MM,
+            w: pl.bl.lab.width || 0,
+            h: pl.bl.lab.height - LABEL_GAP_MM
+          } : null
         });
       }
       pageOuts.push({
         ok: true,
+        pageLabelBox: (q2 === 0 && lab.height) ? {
+          x: mm.edge, y: mm.h - mm.edge - lab.height, w: mm.w - mm.edge * 2, h: lab.height
+        } : null,
         pitch: base.pitch,
         cols: 0, rows: 0,
         grid: new Uint8Array(0),
@@ -4265,6 +4275,12 @@
     var note = TAC.note || '';
     TAC.note = '';
     var capWords = tacCapacity();
+    var checkWords = '';
+    try { checkWords = tacCheckWords(pageOuts); } catch (e) { checkWords = ''; }
+    if ($('tactile-check')) {
+      $('tactile-check').hidden = !checkWords;
+      $('tactile-check').textContent = checkWords;
+    }
     if (cleanedAny && TAC.items.length && TAC.items[0].look && TAC.items[0].look.photo) {
       note = (note ? note + ' ' : '') + S('cleanWasPhoto');
     }
@@ -4278,7 +4294,8 @@
       $('tactile-capacity').hidden = false;
       $('tactile-capacity').textContent = capWords;
     }
-    tacStatus((note ? note + ' ' : '') + S('tactileReady') + ' ' + tacWords(pageOuts) + ' ' + capWords, 'good');
+    tacStatus((note ? note + ' ' : '') + S('tactileReady') + ' ' + tacWords(pageOuts) + ' ' + capWords +
+      (checkWords ? ' ' + checkWords : ''), 'good');
     applyPrintAvailability();
     if (fresh && $('tactile-preview-head')) {
       try { $('tactile-preview-head').focus(); } catch (e) {}
@@ -4288,6 +4305,10 @@
   /* A book from a Word file: its text and its pictures in the order they come, on pages that
      hold whole pictures, never one cut in two, and text above and below each picture. */
   var BOOK_LINE_MM = 10, BOOK_GAP_MM = 6;
+  var LABEL_GAP_MM = 7;          /* a braille label sits 7-10 mm from its picture on an Everest */
+  var MIN_ELEMENT_MM = 6;        /* nothing smaller can be told apart by a finger */
+  var MIN_GAP_MM = 3;            /* two different things stay this far apart */
+  var MIN_LABEL_GAP_MM = 7, MAX_LABEL_GAP_MM = 10;
 
   function tacBookLines(text, perLine) {
     var out = [];
@@ -4396,7 +4417,7 @@
         if (labSpots.height) {
           var labX2 = left + (pb.w - (labSpots.width || 0)) / 2;
           for (var s3 = 0; s3 < labSpots.spots.length; s3++) {
-            pg.spots.push({ x: labSpots.spots[s3].x + labX2, y: bottom + pb.h + 3 - labSpots.spots[s3].y });
+            pg.spots.push({ x: labSpots.spots[s3].x + labX2, y: bottom + pb.h + labSpots.height - labSpots.spots[s3].y });
           }
         }
         for (var s2 = 0; s2 < pb.spots.length; s2++) {
@@ -4438,6 +4459,141 @@
     }
     tacStatus(S('tactileReady') + ' ' + words + ' ' + cap, 'good');
     applyPrintAvailability();
+  }
+
+  /* ---------- the page checked against the tactile rules ---------- */
+  /* Every picture is measured after it is drawn: what the dots really are, how far apart they
+     sit, how far each label is from its picture, and which rule, if any, is broken. It is said
+     out loud, because he cannot look at the page. */
+  function tacElements(pageOut) {
+    var all = window.TACTILE ? TACTILE.places(pageOut) : [];
+    if (!all.length) return [];
+    var boxes = [];
+    for (var q = 0; q < (pageOut.placed || []).length; q++) {
+      if (pageOut.placed[q].labBox) boxes.push(pageOut.placed[q].labBox);
+    }
+    if (pageOut.pageLabelBox) boxes.push(pageOut.pageLabelBox);
+    var spots = [];
+    for (var w0 = 0; w0 < all.length; w0++) {
+      var inLab = false;
+      for (var b0 = 0; b0 < boxes.length; b0++) {
+        var bx = boxes[b0];
+        if (all[w0].x >= bx.x - 1 && all[w0].x <= bx.x + bx.w + 1 &&
+            all[w0].y >= bx.y - 1 && all[w0].y <= bx.y + bx.h + 1) { inLab = true; break; }
+      }
+      if (!inLab) spots.push(all[w0]);
+    }
+    if (!spots.length) return [];
+    var step = 1.6, cell = {};
+    var i;
+    for (i = 0; i < spots.length; i++) {
+      var cx = Math.floor(spots[i].x / step), cy = Math.floor(spots[i].y / step);
+      cell[cx + ":" + cy] = 1;
+    }
+    var keys = Object.keys(cell), seen = {}, list = [];
+    for (i = 0; i < keys.length; i++) {
+      if (seen[keys[i]]) continue;
+      var stack = [keys[i]], box = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, dots: 0 };
+      seen[keys[i]] = 1;
+      while (stack.length) {
+        var k = stack.pop();
+        var p = k.split(":"), x = +p[0], y = +p[1];
+        box.dots++;
+        if (x < box.x0) box.x0 = x;
+        if (x > box.x1) box.x1 = x;
+        if (y < box.y0) box.y0 = y;
+        if (y > box.y1) box.y1 = y;
+        for (var dx = -1; dx <= 1; dx++) {
+          for (var dy = -1; dy <= 1; dy++) {
+            if (!dx && !dy) continue;
+            var kk = (x + dx) + ":" + (y + dy);
+            if (cell[kk] && !seen[kk]) { seen[kk] = 1; stack.push(kk); }
+          }
+        }
+      }
+      list.push({
+        x: box.x0 * step, y: box.y0 * step,
+        w: (box.x1 - box.x0 + 1) * step, h: (box.y1 - box.y0 + 1) * step,
+        dots: box.dots
+      });
+    }
+    return list;
+  }
+
+  function tacGap(a, b) {
+    var gx = Math.max(0, Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w)));
+    var gy = Math.max(0, Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h)));
+    return Math.round(Math.sqrt(gx * gx + gy * gy) * 10) / 10;
+  }
+
+  function tacCheckPage(pageOut, pageNo) {
+    var els = tacElements(pageOut);
+    var out = { elements: els.length, smallest: 0, gap: 0, gapPair: '', labels: [], breaks: [], where: '' };
+    if (!els.length) return out;
+    var i, j, small = 1e9, smallAt = 0;
+    for (i = 0; i < els.length; i++) {
+      var m = Math.min(els[i].w, els[i].h);
+      if (m < small) { small = m; smallAt = i; }
+    }
+    out.smallest = Math.round(small);
+    var best = 1e9, bi = -1, bj = -1;
+    for (i = 0; i < els.length; i++) {
+      for (j = i + 1; j < els.length; j++) {
+        var g = tacGap(els[i], els[j]);
+        if (g < best) { best = g; bi = i; bj = j; }
+      }
+    }
+    if (bi >= 0) {
+      out.gap = Math.round(best * 10) / 10;
+      out.gapPair = S('tacBetween', { a: bi + 1, b: bj + 1 });
+    }
+    var placed = pageOut.placed || [];
+    for (i = 0; i < placed.length; i++) {
+      if (!placed[i].labBox || !placed[i].picBox) continue;
+      var d = tacGap(placed[i].labBox, placed[i].picBox);
+      out.labels.push({ n: i + 1, d: Math.round(d * 10) / 10 });
+      if (d < MIN_LABEL_GAP_MM - 0.5) out.breaks.push(S('ruleLabelNear', { n: i + 1, d: Math.round(d) }));
+      if (d > MAX_LABEL_GAP_MM + 0.5) out.breaks.push(S('ruleLabelFar', { n: i + 1, d: Math.round(d) }));
+    }
+    if (small < MIN_ELEMENT_MM) {
+      out.breaks.push(S('ruleSmall', { n: smallAt + 1, mm: Math.round(small) }));
+    }
+    if (bi >= 0 && best < MIN_GAP_MM - 0.05) {
+      out.breaks.push(S('ruleGap', { a: bi + 1, b: bj + 1, mm: Math.round(best * 10) / 10 }));
+    }
+    /* where to start reading, and what the biggest thing is */
+    var leftTop = 0;
+    for (i = 1; i < els.length; i++) {
+      if (els[i].y + els[i].h > els[leftTop].y + els[leftTop].h ||
+        (els[i].y + els[i].h === els[leftTop].y + els[leftTop].h && els[i].x < els[leftTop].x)) leftTop = i;
+    }
+    out.where = S('tacStartAt', { n: leftTop + 1 });
+    return out;
+  }
+
+  function tacCheckWords(pageOuts) {
+    var parts = [], allBreaks = [], anyEls = 0, smallest = 0, gap = 0, gapPair = '', labels = [], where = '';
+    for (var p = 0; p < pageOuts.length; p++) {
+      var r = tacCheckPage(pageOuts[p], p);
+      anyEls += r.elements;
+      if (r.elements) {
+        if (!smallest || r.smallest < smallest) smallest = r.smallest;
+        if (!gap || (r.gap && r.gap < gap)) { gap = r.gap; gapPair = r.gapPair; }
+        where = r.where;
+      }
+      for (var k = 0; k < r.labels.length; k++) labels.push(r.labels[k]);
+      for (var b = 0; b < r.breaks.length; b++) allBreaks.push(r.breaks[b]);
+    }
+    parts.push(anyEls === 1 ? S('checkOne') : S('checkMany', { n: anyEls }));
+    if (smallest) parts.push(S('checkSmallest', { mm: smallest }));
+    if (gap) parts.push(S('checkGap', { mm: gap, pair: gapPair }));
+    for (var l = 0; l < labels.length; l++) {
+      parts.push(S('checkLabel', { n: labels[l].n, mm: labels[l].d }));
+    }
+    if (where) parts.push(where);
+    for (var q = 0; q < allBreaks.length; q++) parts.push(S('ruleBroken', { what: allBreaks[q] }));
+    if (!allBreaks.length) parts.push(S('checkClean'));
+    return parts.join(' ');
   }
 
   function tacBookWords(pagesIn) {
