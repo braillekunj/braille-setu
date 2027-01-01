@@ -300,6 +300,18 @@ def write_pages(name_en, name_hi, base, tagline_en):
     return written
 
 
+def write_tool_zip():
+    """The Windows tool is one file; the zip is built from it so the download can never be an
+    older copy than the source."""
+    import zipfile
+    src = ROOT / "tool" / "Braille Setu Emboss.cmd"
+    out = ROOT / "downloads" / "Braille-Setu-Emboss-Windows.zip"
+    out.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(src, "Braille Setu Emboss.cmd")
+    return ["downloads/Braille-Setu-Emboss-Windows.zip"]
+
+
 def write_manifest(name_en):
     manifest = {
         "name": name_en,
@@ -371,6 +383,7 @@ def main():
     written.append(write_manifest(name_en))
     strip_css_comments()
     written.append("style.css")
+    written += write_tool_zip()
     written += write_robots_and_sitemap(base)
     print("name: %s / %s" % (name_en, name_hi))
     print("base: %s" % base)

@@ -2649,11 +2649,20 @@
     try { localStorage.setItem(NAME_KEY, v); } catch (e) {}
     return v;
   }
+  /* set once the page has asked Windows for the tool and nothing answered: from then on the
+     line says the tool is not installed, and stays that way through the next probe */
+  var toolAskedMissing = false;
   function updateAddrLine() {
     var line = $('addr-line');
     if (!line) return;
     /* the line names the route this device will use, and says plainly when there is none */
-    if (!localAvailable() && !wifiAvailable()) { line.textContent = S('addrNoRoute'); return; }
+    if (!localAvailable() && !wifiAvailable()) {
+      line.textContent = S(toolAskedMissing ? 'toolMissing' : 'addrNoRoute');
+      if ($('tool-start-row')) $('tool-start-row').hidden = false;
+      if ($('btn-get-tool')) $('btn-get-tool').hidden = !toolAskedMissing;
+      return;
+    }
+    if ($('tool-start-row')) $('tool-start-row').hidden = true;
     if (primaryIsLocal()) { line.textContent = S('addrReadyLocal'); return; }
     if (embosserName()) line.textContent = S('addrReadyLine', { name: embosserName() });
     else line.textContent = S('addrReadyPlain');
@@ -2751,6 +2760,28 @@
       }
       if ($('btn-settings-back')) $('btn-settings-back').addEventListener('click', function () { closeMore(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
+      /* One press asks Windows for the tool by the name it registered. Nothing on the page can
+         start a program by itself, so this is the one route there is; if the tool does not
+         answer within a few seconds it was never installed, and the file is offered instead. */
+      if ($('btn-start-tool')) $('btn-start-tool').addEventListener('click', function () {
+        if ($('btn-get-tool')) $('btn-get-tool').hidden = true;
+        var tries = 0;
+        var timer = setInterval(function () {
+          tries += 1;
+          probeTool();
+          if (toolReady === true) {
+            clearInterval(timer);
+            if ($('addr-line')) $('addr-line').textContent = S('toolStarted');
+            if ($('tool-start-row')) $('tool-start-row').hidden = true;
+            return;
+          }
+          if (tries >= 6) {
+            clearInterval(timer);
+            toolAskedMissing = true;
+            updateAddrLine();
+          }
+        }, 1500);
+      });
       if ($('btn-print-back')) $('btn-print-back').addEventListener('click', function () {
         closePrintStep();
         if ($('btn-print')) $('btn-print').focus();

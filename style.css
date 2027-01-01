@@ -434,6 +434,7 @@ h3{font-size:var(--step-2);}
 .card.more{margin-top:var(--space-4);}
 .card.more h2{margin-top:0;}
 
+.menu-start{margin:10px 0 0; display:flex; flex-wrap:wrap; gap:10px}
 .card.quiet{margin-top:var(--space-5); background:var(--surface-2); border-color:var(--line);}
 .card.quiet h2{font-size:1.02rem; color:var(--ink-soft); letter-spacing:.01em;}
 .card.quiet .btn.file{font-size:.95rem; padding:9px 14px;}

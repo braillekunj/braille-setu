@@ -286,15 +286,68 @@ if ($Self) {
 		if ($here -ne $mine) { Copy-Item -LiteralPath $here -Destination $mine -Force }
 	} catch { Write-Log ('first run setup: ' + $_.Exception.Message) }
 }
-# start with Windows, with nothing for him to tick: the same file, run again, which finds the
-# bridge already up and says so instead of opening a second one
+# ---------------------------------------------------------------- start with Windows, silently
+# Two things went wrong with the first version of this: the Run entry started PowerShell
+# directly, which shows a console window for a moment and leaves one open when it fails, and a
+# machine that already carried that older entry kept it. Both are fixed here: the Run entry now
+# starts a launcher with no console at all, every older entry of ours is removed on the way, and
+# the launcher works out where it is each time it runs, so moving the folder or extracting the
+# zip again does not break it.
+$Launcher = Join-Path $Home2 'start.vbs'
+$vbs = @'
+Set fso = CreateObject("Scripting.FileSystemObject")
+here = fso.GetParentFolderName(WScript.ScriptFullName)
+ps = here & "\bridge.ps1"
+Set sh = CreateObject("WScript.Shell")
+sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & ps & """", 0, False
+'@
+try { [IO.File]::WriteAllText($Launcher, $vbs) } catch { Write-Log ('could not write the launcher: ' + $_.Exception.Message) }
+
 try {
 	$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 	if (-not (Test-Path $run)) { New-Item -Path $run -Force | Out-Null }
-	$cmdline = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Script + '"'
-	Set-ItemProperty -Path $run -Name 'BrailleSetuEmboss' -Value $cmdline
+	# every entry of ours from any earlier version goes, whatever it was called
+	$keep = 'BrailleSetuEmboss'
+	$props = Get-ItemProperty -Path $run
+	foreach ($n in $props.PSObject.Properties.Name) {
+		if ($n -eq $keep) { continue }
+		if ($n -match 'Braille' -or $n -match 'braille') {
+			try { Remove-ItemProperty -Path $run -Name $n -Force; Write-Log ('removed the old start-up entry ' + $n) } catch { }
+		}
+	}
+	$cmdline = 'wscript.exe "' + $Launcher + '"'
+	Set-ItemProperty -Path $run -Name $keep -Value $cmdline
 	Write-Log ('start with Windows: ' + $cmdline)
 } catch { Write-Log ('could not set start with Windows: ' + $_.Exception.Message) }
+
+# A start-menu entry, so the tool can be started by name when the page asks for it.
+try {
+	$programs = [Environment]::GetFolderPath('Programs')
+	if ($programs) {
+		$lnk = Join-Path $programs 'Braille Setu Emboss.lnk'
+		$ws = New-Object -ComObject WScript.Shell
+		$sc = $ws.CreateShortcut($lnk)
+		$sc.TargetPath = 'wscript.exe'
+		$sc.Arguments = '"' + $Launcher + '"'
+		$sc.WorkingDirectory = $Home2
+		$sc.WindowStyle = 7
+		$sc.Description = 'Braille Setu Emboss'
+		$sc.Save()
+		Write-Log ('start menu: ' + $lnk)
+	}
+} catch { Write-Log ('could not write the start menu entry: ' + $_.Exception.Message) }
+
+# The page can ask for the tool by name: this address is registered here, so a button on the
+# site starts the tool with one press, without the reader hunting for a file.
+try {
+	$proto = 'HKCU:\Software\Classes\braillesetu'
+	New-Item -Path $proto -Force | Out-Null
+	New-Item -Path ($proto + '\shell\open\command') -Force | Out-Null
+	Set-Item -Path $proto -Value 'URL:Braille Setu Emboss'
+	Set-ItemProperty -Path $proto -Name 'URL Protocol' -Value ''
+	Set-ItemProperty -Path ($proto + '\shell\open\command') -Value ('wscript.exe "' + $Launcher + '" "%1"')
+	Write-Log ('the page can start the tool: braillesetu:start')
+} catch { Write-Log ('could not register the tool address: ' + $_.Exception.Message) }
 
 $printer = Find-Printer
 if ($printer) { try { [IO.File]::WriteAllText($PrinterFile, $printer) } catch { } }
