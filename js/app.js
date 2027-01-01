@@ -1544,13 +1544,40 @@
     if ($('tactile-print-line')) $('tactile-print-line').hidden = can;
   }
 
+  /* The braille sheet is filled when the result is made, and the press does nothing but put it
+     on the page and call print() in the same tick: no await, no address, nothing that Safari
+     could take the gesture away for. This is the same shape as the tactile page's Print. */
+  function preparePrintSheet() {
+    var pre = $('print-sheet-pre');
+    if (!pre || !last || !last.brf) return;
+    var text = selectedText();
+    if (pre.textContent !== text) pre.textContent = text;
+  }
+
   function printWithBrowser() {
     var pre = $('print-sheet-pre');
     if (!pre) { status(S('notSent'), 'bad'); return; }
-    pre.textContent = selectedText();
+    preparePrintSheet();
+    document.body.classList.add('printing-sheet');
+    /* reading a layout value forces the print styles to apply before the dialog opens */
+    void document.body.offsetHeight;
     status(S('printBrowserSent'), 'good');
     watchPrintOpened();
-    try { window.print(); } catch (e) { }
+    window.addEventListener('afterprint', printSheetClosed);
+    try {
+      window.print();
+    } catch (e) {
+      document.body.classList.remove('printing-sheet');
+      window.removeEventListener('afterprint', printSheetClosed);
+      status(S('printNoDialog'), 'bad');
+      return;
+    }
+    setTimeout(function () { if (document.body.classList.contains('printing-sheet')) printSheetClosed(); }, 1500);
+  }
+
+  function printSheetClosed() {
+    document.body.classList.remove('printing-sheet');
+    window.removeEventListener('afterprint', printSheetClosed);
   }
   /* No address saved: the tool is asked for the printer rather than making him type one. */
   function findThenPrint() {
@@ -3011,6 +3038,7 @@
     if ($('btn-send')) $('btn-send').disabled = !on;
     if ($('btn-open-page')) $('btn-open-page').disabled = !on;
     if ($('copies')) $('copies').disabled = !on;
+    if (on) preparePrintSheet();
     applyPrintAvailability();
   }
 

@@ -130,6 +130,8 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   body > *{display:none !important}
   body > #print-sheet{display:block !important}
   body.printing-tactile > #print-sheet{display:none !important}
+  body.printing-sheet > *{display:none !important}
+  body.printing-sheet > #print-sheet{display:block !important}
   body.printing-tactile > #print-tactile{display:block !important}
   body.printing-tactile #print-tactile img{display:block; width:100%; height:auto}
   #print-sheet pre{font-family:"Courier New",Courier,monospace; font-size:10pt; line-height:1.15; margin:0; white-space:pre}
