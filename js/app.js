@@ -796,11 +796,6 @@
      cannot see it needs to hear that the translation finished and what came out. */
   function announceReady() {
     if (!last) { status(S('ready'), 'good'); return; }
-    /* the next thing after Translate is printing, so the Print button takes the focus and is
-       announced: nothing to hunt for with the keyboard */
-    if ($('btn-print') && !$('btn-print').disabled) {
-      try { $('btn-print').focus(); } catch (e) {}
-    }
     var opts = settings();
     var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
     status(S('readyWith', {
@@ -836,11 +831,9 @@
     if (r.scrollIntoView) r.scrollIntoView({ block: 'start' });
     var title = $('result-title');
     if (!title) return;
+    /* the focus stops on the result itself: the reader hears the heading, the page count and
+       the summary, and the next Tab is Print, then Download, then Share, in that order */
     try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
-    /* the next thing is printing: the Print button takes the focus and is announced */
-    if ($('btn-print') && !$('btn-print').disabled) {
-      try { $('btn-print').focus({ preventScroll: true }); } catch (e2) { try { $('btn-print').focus(); } catch (e3) {} }
-    }
   }
 
   function translate(opts) {
@@ -2391,6 +2384,8 @@
   function openMore() {
     var m = moreParts();
     if (!m.btn || !m.menu) return;
+    /* the print step's Back and the menu's Back are never both on screen */
+    closePrintStep();
     m.menu.hidden = false;
     m.btn.setAttribute('aria-expanded', 'true');
     setPageInert(true);

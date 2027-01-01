@@ -280,7 +280,7 @@ window.STRINGS = {
     setupHead: "एम्बॉसर सेटअप",
     backBtn: "वापस",
     removeAddrBtn: "पता हटाइए",
-    brfBtnAria: "ब्रेल फ़ाइल डाउनलोड कीजिए, .brf, Alt+B",
+    brfBtnAria: ".brf फ़ाइल डाउनलोड कीजिए, Alt+B",
     pageSizeGroupDisplay: "डिस्प्ले",
     pageSizeGroupPaper: "काग़ज़",
     displayCells: "{n} सेल",

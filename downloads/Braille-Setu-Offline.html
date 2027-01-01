@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270101023009">
+<link rel="stylesheet" href="style.css?v=20270101023047">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -100,7 +100,7 @@
             </div>
           </div>
 
-          <h3 class="menu-head" id="setup-heading" data-t="setupHead">Embosser setup</h3>
+          <h2 class="menu-head" id="setup-heading" data-t="setupHead">Embosser setup</h2>
           <div class="menu-settings" role="group" aria-labelledby="setup-heading">
             <p class="setting">
               <label for="pagesize" data-t="pageSizeLabel">Page size</label>
@@ -867,7 +867,7 @@ window.STRINGS = {
     setupHead: "एम्बॉसर सेटअप",
     backBtn: "वापस",
     removeAddrBtn: "पता हटाइए",
-    brfBtnAria: "ब्रेल फ़ाइल डाउनलोड कीजिए, .brf, Alt+B",
+    brfBtnAria: ".brf फ़ाइल डाउनलोड कीजिए, Alt+B",
     pageSizeGroupDisplay: "डिस्प्ले",
     pageSizeGroupPaper: "काग़ज़",
     displayCells: "{n} सेल",
@@ -3758,11 +3758,6 @@ window.STRINGS = {
      cannot see it needs to hear that the translation finished and what came out. */
   function announceReady() {
     if (!last) { status(S('ready'), 'good'); return; }
-    /* the next thing after Translate is printing, so the Print button takes the focus and is
-       announced: nothing to hunt for with the keyboard */
-    if ($('btn-print') && !$('btn-print').disabled) {
-      try { $('btn-print').focus(); } catch (e) {}
-    }
     var opts = settings();
     var pagesText = last.brf.pageCount === 1 ? S('onePage') : S('manyPages', { n: last.brf.pageCount });
     status(S('readyWith', {
@@ -3798,11 +3793,9 @@ window.STRINGS = {
     if (r.scrollIntoView) r.scrollIntoView({ block: 'start' });
     var title = $('result-title');
     if (!title) return;
+    /* the focus stops on the result itself: the reader hears the heading, the page count and
+       the summary, and the next Tab is Print, then Download, then Share, in that order */
     try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
-    /* the next thing is printing: the Print button takes the focus and is announced */
-    if ($('btn-print') && !$('btn-print').disabled) {
-      try { $('btn-print').focus({ preventScroll: true }); } catch (e2) { try { $('btn-print').focus(); } catch (e3) {} }
-    }
   }
 
   function translate(opts) {
@@ -5353,6 +5346,8 @@ window.STRINGS = {
   function openMore() {
     var m = moreParts();
     if (!m.btn || !m.menu) return;
+    /* the print step's Back and the menu's Back are never both on screen */
+    closePrintStep();
     m.menu.hidden = false;
     m.btn.setAttribute('aria-expanded', 'true');
     setPageInert(true);
