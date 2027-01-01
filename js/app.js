@@ -2797,6 +2797,8 @@
     if ($('printer-addr-row')) $('printer-addr-row').hidden = true;
     var tool = CFG.embossTool || {};
     if (!tool.url || typeof fetch !== 'function') { fillEmbosserSelect([]); return; }
+    /* the box is never empty while the search runs: it says what it knows at once */
+    fillEmbosserSelect([]);
     printerLine(S('printersLooking'));
     var url = String(tool.url).replace(/\/emboss$/, '/find');
     fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
