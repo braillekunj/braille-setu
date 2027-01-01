@@ -16,6 +16,16 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "downloads" / "Braille-Setu-Offline.html"
+CONFIG = ROOT / "js" / "config.js"
+
+
+def site_base():
+    """The one address the site lives at, read from js/config.js like build.py does."""
+    m = re.search(r'base:\s*"([^"]+)"', CONFIG.read_text(encoding="utf-8"))
+    if not m:
+        sys.exit("make-offline.py: no base address found in js/config.js")
+    base = m.group(1)
+    return base if base.endswith("/") else base + "/"
 
 # Everything the page loads at run time, besides the scripts and the stylesheet.
 ASSETS = [
@@ -67,6 +77,7 @@ SHIM = """/* Everything this page needs is inside this file. A relative request 
 
 
 def main():
+    BASE = site_base()
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "style.css").read_text(encoding="utf-8")
 
@@ -89,6 +100,12 @@ def main():
     # nothing here points at another file
     html = re.sub(r'\n<link rel="manifest"[^>]*>', "", html)
     html = re.sub(r'\n<link rel="canonical"[^>]*>', "", html)
+    # a file on a disk has no address to be found at: the search-engine tags describe the
+    # online page, so they are not carried into this one
+    html = re.sub(r'\n<link rel="alternate"[^>]*>', "", html)
+    html = re.sub(r'\n<meta (?:property|name)="(?:og|twitter):[^"]*"[^>]*>', "", html)
+    html = re.sub(r'\n<script type="application/ld\+json">.*?</script>', "", html, flags=re.S)
+    html = re.sub(r'\n<meta name="keywords"[^>]*>', "", html)
     favicon = base64.b64encode((ROOT / "icons" / "favicon.svg").read_bytes()).decode("ascii")
     html = re.sub(r'\n<link rel="icon"[^>]*>', "", html)
     html = re.sub(r'\n<link rel="apple-touch-icon"[^>]*>', "", html)
@@ -100,14 +117,14 @@ def main():
     html = re.sub(r'<nav class="site-nav" id="site-nav"[^>]*></nav>\n*', "", html)
     html = re.sub(r'<ul class="foot-links" id="foot-links">.*?</ul>',
         '<p id="foot-note">About, Privacy and Terms are at '
-        '<span class="offline-address">braillekunj.github.io/braille-setu</span></p>', html, flags=re.S)
+        '<span class="offline-address">%s</span></p>' % BASE.replace("https://", "").rstrip("/"), html, flags=re.S)
     # the tool's zip lives on the site; here the address is the honest pointer
     html = html.replace('href="downloads/Braille-Setu-Emboss-Windows.zip"',
-                        'href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip"')
+                        'href="%sdownloads/Braille-Setu-Emboss-Windows.zip"' % BASE)
     # the tool's own download reads its address from data-file, so the one-file page asks the
     # site for it by its full address too
     html = html.replace('data-file="downloads/Braille-Setu-Emboss-Windows.zip"',
-                        'data-file="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip"')
+                        'data-file="%sdownloads/Braille-Setu-Emboss-Windows.zip"' % BASE)
 
     # every script inline, in the same order, with the shim first
     def inline(m):

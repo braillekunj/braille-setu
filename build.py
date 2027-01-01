@@ -42,6 +42,10 @@ PAGES = [
         title_hi="{site} — हिंदी और अंग्रेज़ी टेक्स्ट से ब्रेल, एम्बॉसर के लिए .brf",
         desc_en=HOME_DESC, desc_hi=HOME_DESC_HI,
         og_alt="{site}: Hindi and English text to braille, with a .brf file for your embosser",
+        keywords=("braille translator, Hindi braille, Bharati Braille 2.1, UEB Grade 1, UEB Grade 2, "
+                  "BRF file, .brf download, braille embosser, braille printing, text to braille, "
+                  "Braille Setu, Accessible Tantra, ब्रेल सेतु, हिंदी ब्रेल, ब्रेल ट्रांसलेटर, "
+                  "ब्रेल फ़ाइल, एम्बॉसर, नेत्रहीन, दृष्टिबाधित"),
     ),
     dict(
         file="about.html", page="about", shell=True, schema="about",
@@ -52,6 +56,8 @@ PAGES = [
         desc_hi=("{site} क्या है, क्या करता है और क्या नहीं, किसके लिए है, और इसे कौन बनाता है। "
                  "हिंदी से भारती ब्रेल 2.1 और अंग्रेज़ी से UEB, ब्राउज़र में।"),
         og_alt="{site}: about the braille tool and who makes it",
+        keywords=("Braille Setu about, who makes Braille Setu, Accessible Tantra, Sumit Mahto, "
+                  "free braille tool, ब्रेल सेतु परिचय, ब्रेल टूल"),
     ),
     dict(
         file="privacy.html", page="privacy", shell=True, schema="page",
@@ -62,6 +68,8 @@ PAGES = [
         desc_hi=("आपका टेक्स्ट {site} पर कैसे रहता है: ब्राउज़र में ही, बिना अकाउंट, बिना कुकी, "
                  "बिना tracking।"),
         og_alt="{site}: your text stays in your browser",
+        keywords=("Braille Setu privacy, no tracking, no cookies, works offline, text stays in the "
+                  "browser, ब्रेल सेतु प्राइवेसी, ब्राउज़र में ही"),
     ),
     dict(
         file="terms.html", page="terms", shell=True, schema="page",
@@ -71,6 +79,7 @@ PAGES = [
                  "before you emboss."),
         desc_hi="{site} के शर्त: मुफ़्त, जैसा है वैसा, और छापने से पहले आपकी अपनी जाँच।",
         og_alt="{site}: terms of use",
+        keywords=("Braille Setu terms, free braille tool, provided as is, ब्रेल सेतु शर्तें"),
     ),
 ]
 
@@ -94,6 +103,29 @@ def read_portal():
 
 def url_for(page, base):
     return base if page["file"] == "index.html" else base + page["file"]
+
+
+ORG_ID = "https://accesstantra.com/#organization"
+
+
+def org_node(base):
+    return {
+        "@type": "Organization",
+        "@id": ORG_ID,
+        "name": "Accessible Tantra",
+        "url": "https://accesstantra.com",
+        "logo": {
+            "@type": "ImageObject",
+            "url": base + "icons/icon-512.png",
+            "width": 512,
+            "height": 512,
+        },
+        "founder": {"@type": "Person", "name": "Sumit Mahto"},
+        "sameAs": [
+            "https://www.youtube.com/@accessibletantra",
+            "https://www.instagram.com/accessibletantra/",
+        ],
+    }
 
 
 def schema_for(page, name_en, name_hi, base):
@@ -123,14 +155,10 @@ def schema_for(page, name_en, name_hi, base):
             "inLanguage": ["hi", "en"],
             "image": base + "icons/og.png",
             "author": {"@type": "Person", "name": "Sumit Mahto"},
-            "publisher": {
-                "@type": "Organization",
-                "name": "Accessible Tantra",
-                "url": "https://accesstantra.com",
-            },
+            "publisher": {"@id": ORG_ID},
             "isPartOf": {"@id": base + "#website"},
         }
-        return {"@context": "https://schema.org", "@graph": [site, app]}
+        return {"@context": "https://schema.org", "@graph": [site, org_node(base), app]}
     page_type = "AboutPage" if page["schema"] == "about" else "WebPage"
     node = {
         "@type": page_type,
@@ -143,7 +171,7 @@ def schema_for(page, name_en, name_hi, base):
     }
     if page["schema"] == "about":
         node["about"] = {"@id": base + "#app"}
-    return {"@context": "https://schema.org", "@graph": [site, node]}
+    return {"@context": "https://schema.org", "@graph": [site, org_node(base), node]}
 
 
 def head_for(page, name_en, name_hi, base):
@@ -161,7 +189,11 @@ def head_for(page, name_en, name_hi, base):
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         "<title>%s</title>" % title,
         '<meta name="description" content="%s">' % desc,
+        '<meta name="keywords" content="%s">' % page["keywords"],
         '<link rel="canonical" href="%s">' % url,
+        '<link rel="alternate" hreflang="en" href="%s">' % url,
+        '<link rel="alternate" hreflang="hi" href="%s?lang=hi">' % url,
+        '<link rel="alternate" hreflang="x-default" href="%s">' % url,
         '<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">',
         '<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">',
         '<link rel="apple-touch-icon" href="icons/icon-192.png">',

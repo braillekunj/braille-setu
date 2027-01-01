@@ -32,7 +32,17 @@
         '<circle cx="14" cy="28.5" r="3.1"></circle><circle cx="26" cy="28.5" r="3.1"></circle>' +
       '</g></svg>';
 
+  /* ?lang=hi or ?lang=en in the address is what a shared link or a search engine asks for, and
+     it wins over the remembered choice */
+  function asked() {
+    try {
+      var m = /[?&]lang=(hi|en)(?:&|$)/.exec(location.search);
+      return m ? m[1] : '';
+    } catch (e) { return ''; }
+  }
   function lang() {
+    var a = asked();
+    if (a) return a;
     try { return localStorage.getItem(LANG_KEY) === 'hi' ? 'hi' : 'en'; } catch (e) { return 'en'; }
   }
   function setLang(l) {
@@ -76,7 +86,7 @@
         '</div>' +
         '<p class="what" data-site-tagline></p>' +
         '<div class="top-actions">' +
-          '<a class="btn" href="index.html#btn-more" data-settings-link>Settings</a>' +
+          '<a class="btn" href="index.html#btn-more" data-settings-link>Menu</a>' +
         '</div>' +
       '</div>';
   }
@@ -112,7 +122,7 @@
     var name = NAME[isHi ? 'hi' : 'en'] || NAME.en || '';
     fill('[data-site-name]', name);
     fill('[data-site-tagline]', TAGLINE[isHi ? 'hi' : 'en'] || TAGLINE.en || '');
-    fill('[data-settings-link]', isHi ? 'सेटिंग्स' : 'Settings');
+    fill('[data-settings-link]', isHi ? 'मेन्यू' : 'Menu');
     var navs = document.querySelectorAll('[data-nav]');
     for (var k = 0; k < navs.length; k++) {
       var key = navs[k].getAttribute('data-nav'), item = null;

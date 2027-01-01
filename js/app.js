@@ -51,6 +51,13 @@
   /* Set once the page has finished reading the settings back: before that, a value written
      down would be the page's own default, not the reader's choice. */
   var settingsReady = false;
+  /* the language a link asks for, if it asks: ?lang=hi or ?lang=en */
+  function urlLang() {
+    try {
+      var m = /[?&]lang=(hi|en)(?:&|$)/.exec(location.search);
+      return m ? m[1] : '';
+    } catch (e) { return ''; }
+  }
   function keep(name, value) {
     try { localStorage.setItem(KEEP[name], String(value)); } catch (e) {}
   }
@@ -2926,7 +2933,10 @@
       if (isS && $('btn-share') && !$('btn-share').hidden) shareBrf();
     });
 
-    var savedLang = kept('lang'), savedMode = kept('mode');
+    /* ?lang=hi on the address is the Hindi page for a search engine and for a shared link:
+       it wins over the remembered choice, and is remembered in turn */
+    var askedLang = urlLang();
+    var savedLang = askedLang || kept('lang'), savedMode = kept('mode');
     setLang(savedLang === 'hi' ? 'hi' : 'en', false);
     setMode(savedMode === 'letters' ? 'letters' : 'dots');
 

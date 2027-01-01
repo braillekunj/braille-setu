@@ -1,8 +1,11 @@
 /* One place for the name, the credit and the defaults. */
 window.PORTAL = {
-  /* The address the site is served from, with the slash at the end. Used for the canonical
-     link, the Open Graph tags, the sitemap and robots.txt, all written by build.py. Move the
-     repo or the domain and this line and the name above are the only two edits. */
+  /* The address the site is served from, with the slash at the end. This is the one place the
+     address is written: build.py and make-offline.py read it from here and write the canonical
+     links, the hreflang links, the Open Graph and Twitter tags, the structured data, sitemap.xml,
+     robots.txt and the offline page from it. Everything the pages load is a relative path, so
+     moving the repo or the domain means editing this line and running the two build scripts:
+     see MOVE.md. */
   base: "https://braillekunj.github.io/braille-setu/",
   name: { hi: "ब्रेल सेतु", en: "Braille Setu" },
   tagline: {
