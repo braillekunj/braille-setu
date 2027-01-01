@@ -506,4 +506,5 @@ h3{font-size:var(--step-2);}
   border:1px solid var(--line-strong); overflow:hidden}
 .dl-fill{display:block; height:100%; width:0%; background:var(--accent); transition:width .12s linear}
 .dl-line{margin:0; color:var(--ink-soft); font-size:.95rem}
+.btn[aria-disabled="true"]{opacity:.55; cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){ .dl-fill{transition:none} }

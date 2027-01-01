@@ -2259,7 +2259,7 @@
 
       function fail() {
         busy = false;
-        start.disabled = false;
+        start.removeAttribute('aria-disabled');
         start.removeAttribute('aria-busy');
         line.textContent = S('dlFailed');
       }
@@ -2289,7 +2289,7 @@
         if (busy) return;
         busy = true;
         lastPct = -10;
-        start.disabled = true;
+        start.setAttribute('aria-disabled', 'true');
         start.setAttribute('aria-busy', 'true');
         setBar(0);
         line.textContent = S('dlWorking', { pct: 0 });
@@ -2311,7 +2311,7 @@
           if (xhr.status < 200 || xhr.status >= 300) { fail(); return; }
           setBar(100);
           busy = false;
-          start.disabled = false;
+          start.removeAttribute('aria-disabled');
           start.removeAttribute('aria-busy');
           save(xhr.response);
           line.textContent = S('dlSaved', { name: name, size: fmtSize(xhr.response.size) });
