@@ -3298,12 +3298,6 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
-})();
-
-/* The page keeps working with no network. One service worker holds the whole app — the page,
-   the styles, every script, the Grade 2 engine and all of its tables — so a translation and a
-   .brf still happen on a phone with no signal. Registering it says nothing and shows nothing. */
-
   /* Both choices are spoken as they change, so the step can be filled in without sight. */
   (function () {
     function announce() {
@@ -3323,3 +3317,8 @@
     if ($('page-range')) $('page-range').addEventListener('input', announce);
     if ($('copies')) $('copies').addEventListener('input', announce);
   })();
+})();
+
+/* The page keeps working with no network. One service worker holds the whole app — the page,
+   the styles, every script, the Grade 2 engine and all of its tables — so a translation and a
+   .brf still happen on a phone with no signal. Registering it says nothing and shows nothing. */
