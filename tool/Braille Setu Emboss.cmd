@@ -98,20 +98,18 @@ function Get-OpenHosts([string]$prefix) {
 	}
 	return ,$open
 }
-function Test-EmbosserAt([string]$hostIp) {
+function Get-DeviceAt([string]$hostIp) {
 	$client = New-Object Net.Sockets.TcpClient
 	try {
 		$t = $client.ConnectAsync($hostIp, $ScanPort)
-		if (-not $t.Wait(1500)) { return '' }
-		if ($t.Status -ne 'RanToCompletion') { return '' }
+		if (-not $t.Wait(1500)) { return $null }
+		if ($t.Status -ne 'RanToCompletion') { return $null }
 		$s = $client.GetStream()
 		$s.ReadTimeout = 2500
 		$s.WriteTimeout = 2500
 		$req = "GET / HTTP/1.0`r`nHost: $hostIp`r`nConnection: close`r`n`r`n"
 		$bytes = [Text.Encoding]::ASCII.GetBytes($req)
 		$s.Write($bytes, 0, $bytes.Length)
-		# read a little of what it sends back, in more than one piece: the headers and the body
-		# of a small page often arrive separately, and the name of the device is in the body
 		$buf = New-Object byte[] 4096
 		$text = ''
 		$total = 0
@@ -121,25 +119,36 @@ function Test-EmbosserAt([string]$hostIp) {
 			if ($n -le 0) { break }
 			$total += $n
 			$text += [Text.Encoding]::UTF8.GetString($buf, 0, $n)
-			if ($text -match '(?i)index|everest|braille|emboss|idb') { return $hostIp }
+			if ($text -match '(?i)</title>') { break }
 		}
-		return ''
-	} catch { return '' } finally { try { $client.Close() } catch { } }
+		if (-not $text) { return $null }
+		$title = ''
+		$m = [regex]::Match($text, '(?is)<title[^>]*>(.*?)</title>')
+		if ($m.Success) { $title = ($m.Groups[1].Value -replace '\s+', ' ').Trim() }
+		if (-not $title) { $title = $hostIp }
+		$isEmbosser = [bool]($text -match '(?i)index|everest|braille|emboss|idb')
+		return [pscustomobject]@{ Address = $hostIp; Title = $title; Embosser = $isEmbosser }
+	} catch { return $null } finally { try { $client.Close() } catch { } }
 }
 function Find-Embosser {
-	# the address that worked last time is asked first: a second, so the usual case is instant
-	if ($savedAddr) { if (Test-EmbosserAt $savedAddr) { Write-Log ('find: the saved address answers: ' + $savedAddr); return $savedAddr } }
-	$prefixes = @(Get-LocalPrefixes)
-	Write-Log ('find: subnets ' + ($prefixes -join ', '))
-	foreach ($prefix in $prefixes) {
+	# every device on this subnet that answers on the printer's port is listed, the way a Wi-Fi
+	# list is: an address and what the device calls itself. The one that looks like the embosser
+	# is named first, but the reader picks, because only he knows which box is his printer.
+	$devices = @()
+	if ($savedAddr) {
+		$one = Get-DeviceAt $savedAddr
+		if ($one) { $devices += $one }
+	}
+	foreach ($prefix in @(Get-LocalPrefixes)) {
 		$open = @(Get-OpenHosts $prefix)
 		Write-Log ('find: ' + $prefix + '.x answered on ' + $open.Count + ' host(s)')
 		foreach ($h in $open) {
-			$hit = Test-EmbosserAt $h
-			if ($hit) { Write-Log ('find: the embosser is at ' + $hit); return $hit }
+			if ($devices | Where-Object { $_.Address -eq $h }) { continue }
+			$one = Get-DeviceAt $h
+			if ($one) { $devices += $one }
 		}
 	}
-	return ''
+	return ,$devices
 }
 
 # ---------------------------------------------------------------- bytes to the embosser
@@ -327,15 +336,21 @@ function Serve-One($listener, [string]$printer) {
 		if ($target -eq $FindPath) {
 			if ($req.Method -ne 'GET') { Write-Reply $req.Stream 405 'Method Not Allowed' '{"ok":false,"error":"method"}'; return }
 			Write-Log 'find: asked by the page'
-			$found = Find-Embosser
-			if ($found) {
-				try { [IO.File]::WriteAllText($AddrFile, $found) } catch { }
-				Say ('The embosser is at ' + $found + '.')
-				Write-Reply $req.Stream 200 'OK' (@{ ok = $true; address = $found } | ConvertTo-Json -Compress)
+			$devices = @(Find-Embosser)
+			$embossers = @($devices | Where-Object { $_.Embosser })
+			$list = @($devices | Sort-Object -Property @{ Expression = { if ($_.Embosser) { 0 } else { 1 } } } | ForEach-Object { @{ address = $_.Address; title = $_.Title; embosser = $_.Embosser } })
+			$best = ''
+			if ($embossers.Count -gt 0) {
+				$best = $embossers[0].Address
+				try { [IO.File]::WriteAllText($AddrFile, $best) } catch { }
+				Say ('Found ' + $devices.Count + ' devices. The embosser is at ' + $best + '.')
+			} elseif ($devices.Count -gt 0) {
+				Say ('I found ' + $devices.Count + ' devices on this network, but none of them looks like the embosser.')
 			} else {
-				Say 'No embosser answered on this network. Check that it is switched on and joined to this Wi-Fi.'
-				Write-Reply $req.Stream 200 'OK' '{"ok":false,"error":"none"}'
+				Say 'No device answered on this network. Check that the embosser is switched on and joined to this Wi-Fi.'
 			}
+			Write-Log ('find: ' + $devices.Count + ' device(s), best ' + $best)
+			Write-Reply $req.Stream 200 'OK' (@{ ok = ($devices.Count -gt 0); address = $best; found = $list } | ConvertTo-Json -Compress -Depth 5)
 			return
 		}
 		if ($req.Method -ne 'POST') { Write-Reply $req.Stream 405 'Method Not Allowed' '{"ok":false,"error":"method"}'; return }

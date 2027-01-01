@@ -1564,12 +1564,51 @@
     if (!line) return;
     line.textContent = text || '';
   }
+  /* What the scan found, one device per line: the way a Wi-Fi list is read, each line its own
+     button, so Down Arrow walks them one at a time and Enter takes the one he is on. */
+  function clearFound() {
+    var box = $('find-list'), ul = $('find-list-ul');
+    if (ul) ul.innerHTML = '';
+    if (box) box.hidden = true;
+  }
+  function chooseFound(address) {
+    var a = setEmbosserAddress(address);
+    if ($('embosser-addr')) $('embosser-addr').value = a;
+    applyRoute();
+    updatePrintRoute();
+    clearFound();
+    findLine(S('addrSaved', { addr: a }));
+    if ($('btn-find-embosser')) $('btn-find-embosser').focus();
+  }
+  function showFound(list) {
+    var box = $('find-list'), ul = $('find-list-ul');
+    if (!box || !ul) { findLine(S('findNone')); return; }
+    ul.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      (function (d) {
+        var li = document.createElement('li');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn find-one';
+        b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
+        b.addEventListener('click', function () { chooseFound(d.address); });
+        li.appendChild(b);
+        ul.appendChild(li);
+      })(list[i]);
+    }
+    box.hidden = false;
+    findLine(S('foundMany', { n: list.length }));
+    var first = ul.querySelector('button');
+    if (first) first.focus();
+  }
+
   function findEmbosser() {
     var tool = CFG.embossTool || {};
     var btn = $('btn-find-embosser');
     if (!tool.url || typeof fetch !== 'function') { findLine(S('findNoTool')); return; }
     var url = String(tool.url).replace(/\/emboss$/, '/find');
     var done = function (text) { findLine(text); if (btn) btn.disabled = false; };
+    clearFound();
     findLine(S('finding'));
     if (btn) btn.disabled = true;
     var ctl = null, timer = null;
@@ -1583,7 +1622,11 @@
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (timer) clearTimeout(timer);
-        if (j && j.ok && j.address) {
+        var list = (j && j.found) ? j.found : [];
+        if (j && j.ok && list.length > 1) {
+          done(S('foundMany', { n: list.length }));
+          showFound(list);
+        } else if (j && j.ok && j.address) {
           var a = setEmbosserAddress(j.address);
           if ($('embosser-addr')) $('embosser-addr').value = a;
           applyRoute();
