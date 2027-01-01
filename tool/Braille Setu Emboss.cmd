@@ -114,33 +114,145 @@ function Get-OpenHosts([string]$prefix) {
 	foreach ($k in @($found.Keys)) { $out += [pscustomobject]@{ Address = $k; Ports = @($found[$k]) } }
 	return $out
 }
-function Get-DeviceTitle([string]$hostIp) {
+function Get-PageText([string]$hostIp) {
+	# the device's own web page, with its status and its title. A page that says 401, 403 or 404
+	# is not a printer's page: it is something that happens to answer.
 	$client = New-Object Net.Sockets.TcpClient
 	try {
 		$t = $client.ConnectAsync($hostIp, $WebPort)
-		if (-not $t.Wait(1200)) { return '' }
-		if ($t.Status -ne 'RanToCompletion') { return '' }
-		$s = $client.GetStream()
-		$s.ReadTimeout = 2000
-		$s.WriteTimeout = 2000
+		if (-not $t.Wait(1200)) { return $null }
+		if ($t.Status -ne 'RanToCompletion') { return $null }
+		$st = $client.GetStream()
+		$st.ReadTimeout = 2000
+		$st.WriteTimeout = 2000
 		$req = "GET / HTTP/1.0`r`nHost: $hostIp`r`nConnection: close`r`n`r`n"
 		$bytes = [Text.Encoding]::ASCII.GetBytes($req)
-		$s.Write($bytes, 0, $bytes.Length)
+		$st.Write($bytes, 0, $bytes.Length)
 		$buf = New-Object byte[] 4096
 		$text = ''
 		$total = 0
-		while ($total -lt 16384) {
+		while ($total -lt 24576) {
 			$n = 0
-			try { $n = $s.Read($buf, 0, $buf.Length) } catch { $n = 0 }
+			try { $n = $st.Read($buf, 0, $buf.Length) } catch { $n = 0 }
 			if ($n -le 0) { break }
 			$total += $n
 			$text += [Text.Encoding]::UTF8.GetString($buf, 0, $n)
-			if ($text -match '(?i)</title>') { break }
 		}
-		$m = [regex]::Match($text, '(?is)<title[^>]*>(.*?)</title>')
-		if ($m.Success) { return (($m.Groups[1].Value -replace '\s+', ' ').Trim()) }
-		return ''
-	} catch { return '' } finally { try { $client.Close() } catch { } }
+		if (-not $text) { return $null }
+		$code = 0
+		$m = [regex]::Match($text, '^HTTP/\d\.\d\s+(\d{3})')
+		if ($m.Success) { $code = [int]$m.Groups[1].Value }
+		$title = ''
+		$mt = [regex]::Match($text, '(?is)<title[^>]*>(.*?)</title>')
+		if ($mt.Success) { $title = (($mt.Groups[1].Value -replace '\s+', ' ').Trim()) }
+		return [pscustomobject]@{ Status = $code; Title = $title; Text = $text }
+	} catch { return $null } finally { try { $client.Close() } catch { } }
+}
+function Get-IppNames([string]$hostIp) {
+	# Ask the device for its printer attributes. Only a real printer answers this with a model,
+	# a name or an info string; an open port that is not a printer answers nothing useful.
+	$uri = 'ipp://' + $hostIp + ':631/ipp/print'
+	$list = New-Object System.Collections.Generic.List[byte]
+	foreach ($b in @(2,0, 0,11, 0,0,0,1, 1)) { $list.Add([byte]$b) }
+	Add-IppAttr $list 0x47 'attributes-charset' 'utf-8'
+	Add-IppAttr $list 0x48 'attributes-natural-language' 'en'
+	Add-IppAttr $list 0x45 'printer-uri' $uri
+	Add-IppAttr $list 0x44 'requested-attributes' 'printer-make-and-model'
+	Add-IppAttr $list 0x44 'requested-attributes' 'printer-info'
+	Add-IppAttr $list 0x44 'requested-attributes' 'printer-name'
+	$list.Add([byte]3)
+	$body = $list.ToArray()
+	try {
+		[Net.ServicePointManager]::Expect100Continue = $false
+		$req = [Net.HttpWebRequest]::Create('http://' + $hostIp + ':631/ipp/print')
+		$req.Method = 'POST'
+		$req.Proxy = $null
+		$req.Timeout = 6000
+		$req.ReadWriteTimeout = 6000
+		$req.ContentType = 'application/ipp'
+		$req.ContentLength = $body.Length
+		$rs0 = $req.GetRequestStream()
+		$rs0.Write($body, 0, $body.Length)
+		$rs0.Close()
+		$resp = $req.GetResponse()
+		$rs = $resp.GetResponseStream()
+		$ms = New-Object System.IO.MemoryStream
+		$buf = New-Object byte[] 4096
+		while ($true) {
+			$n = 0
+			try { $n = $rs.Read($buf, 0, $buf.Length) } catch { $n = 0 }
+			if ($n -le 0) { break }
+			$ms.Write($buf, 0, $n)
+			if ($ms.Length -gt 65536) { break }
+		}
+		$resp.Close()
+		$r = $ms.ToArray()
+		if ($r.Length -lt 8) { return $null }
+		$code = ([int]$r[2] * 256) + [int]$r[3]
+		if ($code -ge 0x0400) { return $null }
+		$out = @{ model = ''; info = ''; name = '' }
+		$i = 8
+		while ($i -lt $r.Length) {
+			$tag = $r[$i]
+			if ($tag -eq 3) { break }
+			$i++
+			if ($i -ge $r.Length) { break }
+			$nl = $r[$i]; $i++
+			if ($i + $nl -gt $r.Length) { break }
+			$nm = [Text.Encoding]::UTF8.GetString($r, $i, $nl); $i += $nl
+			if ($i + 2 -gt $r.Length) { break }
+			$vl = ([int]$r[$i] * 256) + [int]$r[$i + 1]; $i += 2
+			if ($i + $vl -gt $r.Length) { break }
+			$val = [Text.Encoding]::UTF8.GetString($r, $i, $vl); $i += $vl
+			if ($tag -ge 0x41 -and $tag -le 0x49) {
+				if ($nm -eq 'printer-make-and-model' -and -not $out.model) { $out.model = $val.Trim() }
+				elseif ($nm -eq 'printer-info' -and -not $out.info) { $out.info = $val.Trim() }
+				elseif ($nm -eq 'printer-name' -and -not $out.name) { $out.name = $val.Trim() }
+			}
+		}
+		return $out
+	} catch { return $null }
+}
+function Test-GenericName([string]$name) {
+	if (-not $name) { return $true }
+	$n = $name.Trim()
+	if ($n.Length -lt 3) { return $true }
+	if ($n -match '^(?i)(printer control|printer|home|index|login|log in|sign in|welcome|admin|administration|configuration|settings|web server|http server|router|gateway|untitled|device|status|ipp|default|test page|index of.*)$') { return $true }
+	if ($n -match '^\d+\.\d+\.\d+\.\d+$') { return $true }
+	return $false
+}
+function Get-ModelFromText([string]$text) {
+	$m = [regex]::Match($text, '(?i)(index\s+everest[- ]?[a-z0-9]*|everest[- ]?d ?v?[0-9]*|braille ?box|basic[- ]d|envision ?[a-z0-9]*|juliet ?[0-9]*|romeo ?[0-9]*|embraille[a-z ]*|piaf|viewplus|tiger ?[a-z0-9]*|elotype ?[0-9]*|mountbatten|hp [a-z0-9\-]{2,20}|canon [a-z0-9\-]{2,20}|epson [a-z0-9\-]{2,20}|brother [a-z0-9\-]{2,20}|lexmark [a-z0-9\-]{2,20}|kyocera [a-z0-9\-]{2,20}|ricoh [a-z0-9\-]{2,20}|xerox [a-z0-9\-]{2,20})')
+	if ($m.Success) { return (($m.Groups[1].Value -replace '\s+', ' ').Trim()) }
+	return ''
+}
+function Get-DeviceInfo([string]$hostIp, [int[]]$ports) {
+	$name = ''
+	$qualifies = $false
+	if ($ports -contains 631) {
+		$ipp = Get-IppNames $hostIp
+		if ($ipp) {
+			$qualifies = $true
+			if ($ipp.model) { $name = $ipp.model }
+			elseif ($ipp.info) { $name = $ipp.info }
+			elseif ($ipp.name) { $name = $ipp.name }
+		}
+	}
+	$page = Get-PageText $hostIp
+	if ($page -and $page.Status -ge 200 -and $page.Status -lt 400) {
+		$namesEmbosser = [bool]($page.Text -match '(?i)index|everest|braille|emboss')
+		$namesMake = [bool]($page.Text -match '(?i)hewlett|canon|epson|brother|lexmark|kyocera|ricoh|xerox|konica|sharp|samsung|oki |zebra|citizen|print server|jetdirect')
+		$hasForm = [bool]($page.Text -match '(?i)cgi-bin/print/idb')
+		if ($namesEmbosser -or $hasForm) { $qualifies = $true }
+		elseif ($namesMake -and (@($ports | Where-Object { $_ -ne $WebPort }).Count -gt 0)) { $qualifies = $true }
+		if (-not $name) {
+			if (-not (Test-GenericName $page.Title)) { $name = $page.Title }
+			else { $name = (Get-ModelFromText $page.Text) }
+		}
+	}
+	if (-not $qualifies) { return $null }
+	if (Test-GenericName $name) { $name = '' }
+	return [pscustomobject]@{ Address = $hostIp; Title = $name; Ports = $ports }
 }
 function Find-Embosser {
 	# every device that answers on a print port is listed, the way a Wi-Fi list is: an address,
@@ -157,7 +269,8 @@ function Find-Embosser {
 			} catch { } finally { try { $c.Close() } catch { } }
 		}
 		if ($ports.Count -gt 0) {
-			$devices += [pscustomobject]@{ Address = $savedAddr; Title = (Get-DeviceTitle $savedAddr); Ports = $ports }
+			$one = Get-DeviceInfo $savedAddr $ports
+			if ($one) { $devices += $one }
 		}
 	}
 	foreach ($prefix in @(Get-LocalPrefixes)) {
@@ -165,7 +278,8 @@ function Find-Embosser {
 		Write-Log ('find: ' + $prefix + '.x answered on ' + $open.Count + ' host(s)')
 		foreach ($d in $open) {
 			if ($devices | Where-Object { $_.Address -eq $d.Address }) { continue }
-			$devices += [pscustomobject]@{ Address = $d.Address; Title = (Get-DeviceTitle $d.Address); Ports = @($d.Ports) }
+			$one = Get-DeviceInfo $d.Address @($d.Ports)
+			if ($one) { $devices += $one }
 		}
 	}
 	return $devices
