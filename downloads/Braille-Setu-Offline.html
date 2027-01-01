@@ -26,7 +26,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@type":"Organization","name":"Accessible Tantra","url":"https://accesstantra.com"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20261231140042">
+<link rel="stylesheet" href="style.css?v=20270101021528">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -74,11 +74,6 @@
           <li><button type="button" id="lang-hi" class="chip" aria-pressed="false" lang="hi">हिंदी</button></li>
         </ul>
       </nav>
-
-          <!-- The one file lives here, for whoever needs it, and never sits on the page. -->
-          <p class="print-tool" id="print-tool">
-            <a class="link-strong" id="tool-download" href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
-          </p>
 
           <div class="menu-settings" role="group" aria-labelledby="settings-heading">
             <!-- The address field is always here, empty until there is one: a reader with no
@@ -145,9 +140,19 @@
           <p class="menu-addr-line" id="addr-line">No embosser address yet.</p>
 
           <!-- The Windows tool, in one place. One line says what it is. -->
+          <!-- The one file lives here. Pressing the line does not start a download: it opens
+               a panel with its own Download button, and that button shows a real progress bar
+               while the bytes come in. -->
           <div class="menu-tool" id="menu-tool">
-            <a class="btn" id="tool-download-menu" href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" download data-t="toolDownload">Download the Windows tool</a>
-            <p class="menu-tool-what" data-t="toolWhat">Unzip the folder, then open "1 Set up Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</p>
+            <div class="dl" data-dl data-file="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip" data-name="Braille-Setu-Emboss-Windows.zip">
+              <button type="button" class="btn" id="tool-download-menu" data-dl-open aria-expanded="false" aria-controls="dl-panel-menu" data-t="toolDownload">Download the braille printer program</button>
+              <div class="dl-panel" id="dl-panel-menu" hidden>
+                <button type="button" class="btn primary" data-dl-start data-t="dlStart">Download</button>
+                <div class="dl-bar" data-t-aria="dlProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span class="dl-fill"></span></div>
+                <p class="dl-line" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+            <p class="menu-tool-what" data-t="toolWhat">Unzip the file, then open "Braille Setu Emboss.cmd" once. It prints from the computer it runs on.</p>
           </div>
         </div>
       </div>
@@ -676,6 +681,12 @@ window.STRINGS = {
     copiesLabel: "Copies",
     printNoTool: "The Braille Setu Emboss tool is not running. Start it, then press Print again.",
     toolDownload: "Download the braille printer program",
+    toolWhat: "Unzip the file, then open \"Braille Setu Emboss.cmd\" once. It prints from the computer it runs on.",
+    dlStart: "Download",
+    dlProgress: "Download progress",
+    dlWorking: "Downloading… {pct}%",
+    dlSaved: "Saved: {name} ({size}).",
+    dlFailed: "The download did not finish. Press Download again.",
     printOpensPage: "The embosser's page is open. Choose the file there.",
     printBlocked: "The browser blocked the embosser's page. Allow pop-ups for this site.",
     printEdgePage: "This browser will not send the sheet straight to the embosser, so the sheet is opened on the embosser's page. Choose the file there.",
@@ -882,6 +893,12 @@ window.STRINGS = {
     copiesLabel: "प्रतियाँ",
     printNoTool: "Braille Setu Emboss टूल चालू नहीं है। उसे चालू कीजिए, फिर Print दबाइए।",
     toolDownload: "ब्रेल प्रिंटर प्रोग्राम डाउनलोड कीजिए",
+    toolWhat: "फ़ाइल अनज़िप कीजिए, फिर \"Braille Setu Emboss.cmd\" एक बार खोलिए। यह जिस कंप्यूटर पर चलता है, वहीं से प्रिंट करता है।",
+    dlStart: "Download",
+    dlProgress: "डाउनलोड की प्रगति",
+    dlWorking: "Download हो रहा है… {pct}%",
+    dlSaved: "सेव हो गया: {name} ({size})।",
+    dlFailed: "Download पूरा नहीं हुआ। फिर से Download दबाइए।",
     printOpensPage: "एम्बॉसर का पेज खुल गया। वहाँ फ़ाइल चुनिए।",
     printBlocked: "ब्राउज़र ने एम्बॉसर का पेज नहीं खोला। इस साइट के लिए पॉप-अप की अनुमति दीजिए।",
     printDirectNote: "Print शीट सीधे वाई-फ़ाई से एम्बॉसर को भेजता है, उसका पेज खोले बिना। Safari चेतावनी देगा कि यह असुरक्षित फ़ॉर्म है। Continue दबाइए।",
@@ -2620,6 +2637,12 @@ window.STRINGS = {
     Object.keys(matra).forEach(function (d) { if (d.indexOf(" ") < 0) addSeq(d, matra[d], "matra"); });
     PUNCT.forEach(function (p) { if (p[0].indexOf(" ") < 0) addSeq(p[0], p[1], "punct"); });
     Object.keys(SYM).forEach(function (c) { if (SYM[c].indexOf(" ") < 0) addSeq(SYM[c], c, "punct"); });
+
+    /* One cell is both the comma and the avagraha, and the matra pass above claimed it. In
+       Hindi prose a mark after a word is a comma far more often than an avagraha, and a .brf
+       the page itself wrote has to read back as the text that went in, so the comma takes the
+       cell here. The forward table still writes ऽ into it. */
+    if (seq["2"]) seq["2"] = { ch: ",", kind: "punct" };
 
     HI = {
       cons: cons, vowel: vowel, matra: matra, digit: digit, nukta: nukta, latin: latin, seq: seq,
@@ -5163,6 +5186,105 @@ window.STRINGS = {
     ta.focus();
   }
 
+  /* ---------- the Windows tool, downloaded on purpose ----------
+     The line used to start the download the moment it was pressed, with nothing on screen
+     while it ran. Now the line opens a small panel with its own Download button, and that
+     button shows a real progress bar: the bytes are read here as they arrive, so the bar moves
+     with them, and the browser is handed the file only once it is whole. */
+  function fmtSize(n) {
+    if (typeof n !== 'number' || isNaN(n)) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function wireDownloads() {
+    var blocks = document.querySelectorAll('[data-dl]');
+    Array.prototype.forEach.call(blocks, function (block) {
+      var opener = block.querySelector('[data-dl-open]');
+      var panel = block.querySelector('.dl-panel');
+      var start = block.querySelector('[data-dl-start]');
+      var bar = block.querySelector('.dl-bar');
+      var fill = block.querySelector('.dl-fill');
+      var line = block.querySelector('.dl-line');
+      var href = block.getAttribute('data-file') || '';
+      var name = block.getAttribute('data-name') || href.split('/').pop();
+      if (!opener || !panel || !start || !bar || !fill || !line || !href) return;
+      var busy = false, lastPct = -10;
+
+      function setBar(pct) {
+        bar.hidden = false;
+        fill.style.width = pct + '%';
+        bar.setAttribute('aria-valuenow', String(pct));
+        bar.setAttribute('aria-valuetext', pct + '%');
+      }
+
+      function fail() {
+        busy = false;
+        start.disabled = false;
+        start.removeAttribute('aria-busy');
+        line.textContent = S('dlFailed');
+      }
+
+      function save(blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          if (a.parentNode) a.parentNode.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 20000);
+      }
+
+      opener.addEventListener('click', function () {
+        var open = panel.hidden;
+        panel.hidden = !open;
+        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) start.focus();
+      });
+
+      start.addEventListener('click', function () {
+        if (busy) return;
+        busy = true;
+        lastPct = -10;
+        start.disabled = true;
+        start.setAttribute('aria-busy', 'true');
+        setBar(0);
+        line.textContent = S('dlWorking', { pct: 0 });
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', href, true);
+        xhr.responseType = 'blob';
+        xhr.onprogress = function (e) {
+          if (!e.lengthComputable) return;
+          var pct = Math.max(0, Math.min(100, Math.round((e.loaded / e.total) * 100)));
+          setBar(pct);
+          /* the bar moves with every byte; the spoken line moves in tens, so it is news and
+             not noise */
+          if (pct - lastPct >= 10 && pct < 100) {
+            lastPct = pct;
+            line.textContent = S('dlWorking', { pct: pct });
+          }
+        };
+        xhr.onload = function () {
+          if (xhr.status < 200 || xhr.status >= 300) { fail(); return; }
+          setBar(100);
+          busy = false;
+          start.disabled = false;
+          start.removeAttribute('aria-busy');
+          save(xhr.response);
+          line.textContent = S('dlSaved', { name: name, size: fmtSize(xhr.response.size) });
+        };
+        xhr.onerror = fail;
+        xhr.ontimeout = fail;
+        xhr.send();
+      });
+    });
+  }
+
   /* ---------- More: the download and the print, out of the middle of the page ---------- */
   /* A disclosure, not a menu widget: one button that says whether it is open, and two plain
      buttons and one line of text under it. Enter or Space opens it and puts focus on the
@@ -5754,6 +5876,8 @@ window.STRINGS = {
     updateGradeVisibility();
 
     restoreGrade(kept('grade'));
+
+    wireDownloads();
 
     /* the page opens with what belongs on an empty box: the two choices wait until there is
        text or the box has the focus, and Clear waits for text */

@@ -240,6 +240,12 @@
     PUNCT.forEach(function (p) { if (p[0].indexOf(" ") < 0) addSeq(p[0], p[1], "punct"); });
     Object.keys(SYM).forEach(function (c) { if (SYM[c].indexOf(" ") < 0) addSeq(SYM[c], c, "punct"); });
 
+    /* One cell is both the comma and the avagraha, and the matra pass above claimed it. In
+       Hindi prose a mark after a word is a comma far more often than an avagraha, and a .brf
+       the page itself wrote has to read back as the text that went in, so the comma takes the
+       cell here. The forward table still writes ऽ into it. */
+    if (seq["2"]) seq["2"] = { ch: ",", kind: "punct" };
+
     HI = {
       cons: cons, vowel: vowel, matra: matra, digit: digit, nukta: nukta, latin: latin, seq: seq,
       /* the marks that may sit inside a number without a second number sign */

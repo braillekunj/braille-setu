@@ -104,6 +104,10 @@ def main():
     # the tool's zip lives on the site; here the address is the honest pointer
     html = html.replace('href="downloads/Braille-Setu-Emboss-Windows.zip"',
                         'href="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip"')
+    # the tool's own download reads its address from data-file, so the one-file page asks the
+    # site for it by its full address too
+    html = html.replace('data-file="downloads/Braille-Setu-Emboss-Windows.zip"',
+                        'data-file="https://braillekunj.github.io/braille-setu/downloads/Braille-Setu-Emboss-Windows.zip"')
 
     # every script inline, in the same order, with the shim first
     def inline(m):

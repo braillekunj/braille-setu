@@ -2224,6 +2224,105 @@
     ta.focus();
   }
 
+  /* ---------- the Windows tool, downloaded on purpose ----------
+     The line used to start the download the moment it was pressed, with nothing on screen
+     while it ran. Now the line opens a small panel with its own Download button, and that
+     button shows a real progress bar: the bytes are read here as they arrive, so the bar moves
+     with them, and the browser is handed the file only once it is whole. */
+  function fmtSize(n) {
+    if (typeof n !== 'number' || isNaN(n)) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function wireDownloads() {
+    var blocks = document.querySelectorAll('[data-dl]');
+    Array.prototype.forEach.call(blocks, function (block) {
+      var opener = block.querySelector('[data-dl-open]');
+      var panel = block.querySelector('.dl-panel');
+      var start = block.querySelector('[data-dl-start]');
+      var bar = block.querySelector('.dl-bar');
+      var fill = block.querySelector('.dl-fill');
+      var line = block.querySelector('.dl-line');
+      var href = block.getAttribute('data-file') || '';
+      var name = block.getAttribute('data-name') || href.split('/').pop();
+      if (!opener || !panel || !start || !bar || !fill || !line || !href) return;
+      var busy = false, lastPct = -10;
+
+      function setBar(pct) {
+        bar.hidden = false;
+        fill.style.width = pct + '%';
+        bar.setAttribute('aria-valuenow', String(pct));
+        bar.setAttribute('aria-valuetext', pct + '%');
+      }
+
+      function fail() {
+        busy = false;
+        start.disabled = false;
+        start.removeAttribute('aria-busy');
+        line.textContent = S('dlFailed');
+      }
+
+      function save(blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          if (a.parentNode) a.parentNode.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 20000);
+      }
+
+      opener.addEventListener('click', function () {
+        var open = panel.hidden;
+        panel.hidden = !open;
+        opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) start.focus();
+      });
+
+      start.addEventListener('click', function () {
+        if (busy) return;
+        busy = true;
+        lastPct = -10;
+        start.disabled = true;
+        start.setAttribute('aria-busy', 'true');
+        setBar(0);
+        line.textContent = S('dlWorking', { pct: 0 });
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', href, true);
+        xhr.responseType = 'blob';
+        xhr.onprogress = function (e) {
+          if (!e.lengthComputable) return;
+          var pct = Math.max(0, Math.min(100, Math.round((e.loaded / e.total) * 100)));
+          setBar(pct);
+          /* the bar moves with every byte; the spoken line moves in tens, so it is news and
+             not noise */
+          if (pct - lastPct >= 10 && pct < 100) {
+            lastPct = pct;
+            line.textContent = S('dlWorking', { pct: pct });
+          }
+        };
+        xhr.onload = function () {
+          if (xhr.status < 200 || xhr.status >= 300) { fail(); return; }
+          setBar(100);
+          busy = false;
+          start.disabled = false;
+          start.removeAttribute('aria-busy');
+          save(xhr.response);
+          line.textContent = S('dlSaved', { name: name, size: fmtSize(xhr.response.size) });
+        };
+        xhr.onerror = fail;
+        xhr.ontimeout = fail;
+        xhr.send();
+      });
+    });
+  }
+
   /* ---------- More: the download and the print, out of the middle of the page ---------- */
   /* A disclosure, not a menu widget: one button that says whether it is open, and two plain
      buttons and one line of text under it. Enter or Space opens it and puts focus on the
@@ -2815,6 +2914,8 @@
     updateGradeVisibility();
 
     restoreGrade(kept('grade'));
+
+    wireDownloads();
 
     /* the page opens with what belongs on an empty box: the two choices wait until there is
        text or the box has the focus, and Clear waits for text */
