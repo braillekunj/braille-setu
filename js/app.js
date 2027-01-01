@@ -3641,17 +3641,28 @@
       parts.push(S('tacPictures', { n: n }));
       for (var i = 0; i < out.placed.length; i++) {
         var place = i === 0 ? S('tacPlace1') : (i === 1 ? S('tacPlace2') : S('tacPlace3'));
-        parts.push(S('tacWhere', {
-          place: place,
-          pos: out.placed[i].pos || '',
-          w: Math.round(out.placed[i].w),
-          h: Math.round(out.placed[i].h)
-        }));
+        parts.push(out.placed[i].label
+          ? S('tacWhereLab', {
+            place: place,
+            pos: out.placed[i].pos || '',
+            label: out.placed[i].label,
+            w: Math.round(out.placed[i].w),
+            h: Math.round(out.placed[i].h)
+          })
+          : S('tacWhere', {
+            place: place,
+            pos: out.placed[i].pos || '',
+            w: Math.round(out.placed[i].w),
+            h: Math.round(out.placed[i].h)
+          }));
       }
     } else {
       parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
       parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
+      var only = out.placed && out.placed[0];
+      if (only && only.label) parts.push(S('tacLabelSaid', { text: only.label }));
     }
+    if (out.labelsCut) parts.push(String(S('tacLabelCut')).replace(/\.$/, ''));
     if (tacWasFitted(out)) parts.push(String(S('tacFit')).replace(/\.$/, ''));
     parts.push(tacRemovedText(out));
     return parts.join('. ') + '.';
@@ -3668,6 +3679,10 @@
     if ($('tactile-size-line')) $('tactile-size-line').textContent = S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) });
     if ($('tactile-removed')) $('tactile-removed').textContent = tacRemovedText(out);
     /* the line appears only when the picture really was too big for the sheet */
+    if ($('tactile-label-cut')) {
+      $('tactile-label-cut').hidden = !out.labelsCut;
+      $('tactile-label-cut').textContent = out.labelsCut ? S('tacLabelCut') : '';
+    }
     if ($('tactile-fit')) {
       $('tactile-fit').hidden = !tacWasFitted(out);
       $('tactile-fit').textContent = tacWasFitted(out) ? S('tacFit') : '';
@@ -3739,8 +3754,70 @@
         row.appendChild(lab);
         row.appendChild(sel);
         box.appendChild(row);
+
+        /* its own label, brailled under the picture in the same place */
+        var lrow = document.createElement('p');
+        lrow.className = 'setting';
+        var llab = document.createElement('label');
+        llab.setAttribute('for', 'tactile-lab-' + n);
+        llab.textContent = S('labelLabel');
+        var linput = document.createElement('input');
+        linput.type = 'text';
+        linput.id = 'tactile-lab-' + n;
+        linput.autocomplete = 'off';
+        linput.spellcheck = false;
+        linput.value = TAC.items[n].label || '';
+        linput.addEventListener('change', function () {
+          TAC.items[n].label = String(linput.value || '');
+          tacBuild(false);
+        });
+        lrow.appendChild(llab);
+        lrow.appendChild(linput);
+        box.appendChild(lrow);
       })(i);
     }
+  }
+
+  /* One picture's own label: braille cells under that picture, no wider than the place the
+     picture has. A label that will not fit in two lines is cut, and the page says so once. */
+  function tacPicLabelSpots(text, maxW) {
+    var none = { spots: [], height: 0, width: 0, cut: false };
+    text = String(text || '').trim();
+    if (!text || !window.MixedBraille || !TACTILE) return none;
+    var lines = [];
+    try {
+      var r = window.MixedBraille.translate(text, { grade: 'g1', lang: 'auto' });
+      lines = (r && r.lines) ? r.lines : [];
+    } catch (e) { lines = []; }
+    if (!lines.length) return none;
+    var perLine = Math.max(1, Math.floor(maxW / BRAILLE_CELL_MM));
+    var keep = [], cut = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = (lines[i] || []).slice();
+      if (line.length > perLine) { line = line.slice(0, perLine); cut = true; }
+      if (keep.length < 2) keep.push(line);
+      else cut = true;
+    }
+    var spots = [], used = 0, widest = 0;
+    for (var l = 0; l < keep.length; l++) {
+      var cells = keep[l];
+      if (cells.length > widest) widest = cells.length;
+      for (var c = 0; c < cells.length; c++) {
+        var dots = cells[c];
+        if (!dots || dots === '0') continue;
+        for (var d = 0; d < dots.length; d++) {
+          var dn = parseInt(dots[d], 10);
+          if (!dn || dn > 6) continue;
+          var col = (dn - 1) % 2, row = Math.floor((dn - 1) / 2);
+          spots.push({
+            x: c * BRAILLE_CELL_MM + col * BRAILLE_DOT_MM + BRAILLE_DOT_MM / 2,
+            y: used + row * BRAILLE_DOT_MM + BRAILLE_DOT_MM / 2
+          });
+        }
+      }
+      used += BRAILLE_LINE_MM;
+    }
+    return { spots: spots, height: used ? used + 3 : 0, width: widest * BRAILLE_CELL_MM, cut: cut };
   }
 
   function tacSizeMm() {
@@ -3768,7 +3845,7 @@
     var spots = [];
     var used = 0;
     for (var i = 0; i < lines.length && i < 3; i++) {
-      var cells = String(lines[i] || '').slice(0, perLine);
+      var cells = (lines[i] || []).slice(0, perLine);
       for (var c = 0; c < cells.length; c++) {
         var dots = cells[c];
         if (!dots || dots === '0') continue;
@@ -3935,7 +4012,7 @@
       }
     }
     var spots = lab.spots.slice();
-    var totalShapes = 0, totalRemoved = 0, widest = 0, tallest = 0, anyFitted = false;
+    var totalShapes = 0, totalRemoved = 0, widest = 0, tallest = 0, anyFitted = false, anyLabelCut = false;
     var placed = [];
     for (var i2 = 0; i2 < n; i2++) {
       var it = TAC.items[i2];
@@ -3944,7 +4021,10 @@
       for (var k in base) opts[k] = base[k];
       opts.colour = it.colour;
       var want = tacSizeMm();
-      var room = Math.min(reg.w, reg.h);
+      /* its own label takes room under it, so the picture shrinks to leave that room */
+      var picLab = tacPicLabelSpots(it.label, reg.w - 2);
+      if (picLab.height && reg.h - picLab.height < 12) picLab = { spots: [], height: 0, width: 0, cut: true };
+      var room = Math.min(reg.w, reg.h - (picLab.height || 0));
       opts.maxMm = want ? Math.min(want, room) : room;
       var out = null;
       try { out = TACTILE.page(it.gray, it.w, it.h, opts); } catch (e) { out = null; }
@@ -3957,17 +4037,31 @@
         return;
       }
       var blk = TACTILE.block(out);
-      /* the named place is where the picture sits: against that edge or corner of its room */
-      var dx = reg.ah === 'left' ? reg.x
-        : reg.ah === 'right' ? reg.x + reg.w - blk.w
-        : reg.x + (reg.w - blk.w) / 2;
-      var dy = reg.av === 'top' ? reg.y + reg.h - blk.h
+      /* the picture and its own label are one block: the label sits under the picture, and
+         both stay inside this picture's place */
+      var labH = picLab.height || 0;
+      var blockH = blk.h + labH;
+      var blockW = Math.max(blk.w, picLab.width || 0);
+      var bx = reg.ah === 'left' ? reg.x
+        : reg.ah === 'right' ? reg.x + reg.w - blockW
+        : reg.x + (reg.w - blockW) / 2;
+      var by = reg.av === 'top' ? reg.y + reg.h - blockH
         : reg.av === 'bottom' ? reg.y
-        : reg.y + Math.max(0, (reg.h - blk.h) / 2);
-      dx = Math.max(reg.x, Math.min(dx, reg.x + reg.w - blk.w));
-      dy = Math.max(reg.y, Math.min(dy, reg.y + reg.h - blk.h));
+        : reg.y + Math.max(0, (reg.h - blockH) / 2);
+      bx = Math.max(reg.x, Math.min(bx, reg.x + reg.w - blockW));
+      by = Math.max(reg.y, Math.min(by, reg.y + reg.h - blockH));
+      var dx = bx + (blockW - blk.w) / 2;
+      /* the name comes first and the drawing under it */
+      var dy = by;
       for (var s2 = 0; s2 < blk.spots.length; s2++) {
         spots.push({ x: blk.spots[s2].x + dx, y: blk.spots[s2].y + dy });
+      }
+      if (labH) {
+        var labX = dx + (blk.w - (picLab.width || 0)) / 2;
+        for (var s3 = 0; s3 < picLab.spots.length; s3++) {
+          spots.push({ x: picLab.spots[s3].x + labX, y: dy + blk.h + 3 - picLab.spots[s3].y });
+        }
+        if (picLab.cut) anyLabelCut = true;
       }
       totalShapes += out.shapes;
       totalRemoved += out.removed;
@@ -3978,7 +4072,7 @@
       var capMm = want ? Math.min(want, room) : room;
       if (want && room < want - 0.5) anyFitted = true;
       if (out.scale < 0.999 && Math.max(blk.w, blk.h) < capMm - 1) anyFitted = true;
-      placed.push({ w: blk.w, h: blk.h, pos: posWords[i2] });
+      placed.push({ w: blk.w, h: blk.h, pos: posWords[i2], label: String(it.label || '').trim(), cut: !!(picLab && picLab.cut) });
     }
     var pageOut = {
       ok: true,
@@ -3992,6 +4086,7 @@
       hmm: tallest,
       scale: anyFitted ? 0.5 : 1,
       placed: placed,
+      labelsCut: anyLabelCut,
       topReserve: 0
     };
     TAC.out = pageOut;
@@ -4063,7 +4158,7 @@
         mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
         if (mx > 0) sat += (mx - mn) / mx;
       }
-      TAC.items.push({ gray: gray, w: cw, h: ch, colour: sat / gray.length, name: name });
+      TAC.items.push({ gray: gray, w: cw, h: ch, colour: sat / gray.length, name: name, label: '' });
       if ($('tactile-name')) $('tactile-name').textContent = TAC.items.map(function (it) { return it.name; }).join(', ');
       done();
     };
