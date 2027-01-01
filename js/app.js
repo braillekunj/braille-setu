@@ -1312,6 +1312,9 @@
      kept between visits so a reader who prints three copies twice does not retype it. */
   function copiesValue() {
     var el = $('copies');
+    var row = $('copies-row');
+    /* the field is not on screen on the direct route, so its number is not used either */
+    if (row && row.hidden) return 1;
     var n = el ? parseInt(String(el.value), 10) : 1;
     if (!(n >= 1)) n = 1;
     if (n > 50) n = 50;
@@ -1325,8 +1328,11 @@
   function updateCopiesVisibility() {
     var row = $('copies-row');
     if (!row) return;
-    /* how many copies is asked every time: it is what printing needs, not a route detail */
-    row.hidden = false;
+    /* The direct post carries the sheet and nothing else: the copies setting lives in the
+       embosser's own settings, whose shape this page does not know, so a number typed here
+       would be a promise the page cannot keep. With no address the tool is the route, and the
+       tool does take copies. */
+    row.hidden = !!embosserAddress();
   }
   /* The step carries the route Settings configures, and only that one. On Wi-Fi the sheet
      goes straight to the embosser, so the Safari warning and the way back to the printer's
@@ -1368,7 +1374,9 @@
     /* nothing can print here: the step says what is missing and offers the one thing that
        fixes it, in the same place the button would have been */
     if ($('print-tool')) $('print-tool').hidden = false;
-    if ($('btn-to-settings')) $('btn-to-settings').hidden = !!(local || wifi);
+    /* Print itself opens the Menu when there is no address, so the step needs no second
+       control that does the same thing */
+    if ($('btn-to-settings')) $('btn-to-settings').hidden = true;
     /* The way to get the tool, offered only where the tool is not answering: on the
        computer it runs on it is already there, so the offer would be noise. */
     if ($('print-tool')) $('print-tool').hidden = canPrint;
@@ -1477,32 +1485,28 @@
     });
   }
 
-  /* Nothing could leave: this is the only place the one line and the one file are shown. */
-  /* Nothing could leave. Two words, and nothing else: the explanation and the fix are in
-     Settings, and the page carries no sentence about browsers, files or downloads. */
-  function offerTheFile() {
-    status(S('notSent'), 'bad');
-  }
-
+  /* One press, one route: the sheet goes straight from this page to the embosser. The tool is
+     only the fallback, and only for a browser that cannot put the file into the form. */
   function printResult() {
     if (!last) return;
     var address = embosserAddress();
-    /* An address is the route: the sheet goes to it over Wi-Fi. The tool makes that request
-       when it is running, because it can do it from any browser and needs no printer driver;
-       without the tool the page makes the same request itself. With no address, the Windows
-       printer on this computer is the route. He presses Print once and never chooses. */
-    if (address) {
-      if (localAvailable()) sendToTool();
-      else sendDirect(address);
-      return;
-    }
+    if (address) { sendDirectToPrinter(address); return; }
     if (localAvailable()) { sendToTool(); return; }
-    offerTheFile();
+    /* nothing can leave without an address: say so, and put the reader in the field that fixes
+       it rather than leaving them on a button that cannot work */
+    status(S('printNoAddress'), 'bad');
+    closePrintStep();
+    /* opened after this press has finished: the page's own outside-click handler would
+       otherwise see the same click and close the menu again in the same breath */
+    setTimeout(function () {
+      openMore();
+      if ($('embosser-addr')) $('embosser-addr').focus();
+    }, 0);
   }
-  /* the second button on the step: whichever route the main one is not */
+  /* the second button on the step, when both routes are on offer */
   function printResultAlt() {
     if (!last) return;
-    if (primaryIsLocal()) { var address = embosserAddress(); if (address) sendDirect(address); return; }
+    if (primaryIsLocal()) { var address = embosserAddress(); if (address) sendDirectToPrinter(address); return; }
     sendToTool();
   }
 
@@ -1621,120 +1625,76 @@
     line.hidden = false;
   }
 
-  /* The sheet goes out as a multipart POST the browser does not need to read: multipart is a
-     CORS-safelisted body, so a no-cors request is sent and the reply is simply not read. This is
-     the same kind of request the Check button makes, and where that check answers this one
-     leaves too. If the browser refuses it, the form post is tried; if that cannot work either,
-     the step has already offered the one file. */
-  function sendDirect(address) {
-    if (!last || !last.brf) { status(S('notSent'), 'bad'); return; }
-    var name = brfName(last.brf.cols, last.brf.rows);
-    status(S('printing'), 'good');
-    /* over Wi-Fi the browser cannot read the embosser's answer: a wrong address and a right
-       one look the same from here, so the line says only what is certain */
-    notePrint(address, 'unseen');
-    var fellBack = false;
-    var fallBack = function () {
-      if (fellBack) return;
-      fellBack = true;
-      postWithForm(address);
-    };
-    try {
-      var box = new FormData();
-      box.append('file0', new File([selectedText()], name, { type: 'text/plain' }));
-      box.append('additionalParameters0', '');
-      fetch('http://' + address + PRINT_ENDPOINT, { method: 'POST', mode: 'no-cors', body: box })
-        .then(function () { status(S('printSent', { name: embosserLabel() }), 'good'); })
-        .catch(fallBack);
-    } catch (e) {
-      fallBack();
-    }
+  /* ---------- straight to the embosser ---------- */
+  /* The sheet goes to the embosser's own upload endpoint as a real form post. A top-level form
+     navigation is not mixed content, so an https page can send it where fetch and XHR cannot:
+     this is the route that works from the site, from the offline copy and from a phone, with
+     nothing installed. The .brf goes into the form's file field through DataTransfer; a browser
+     that will not take a file that way is given the embosser's own page instead. */
+  var REPLY_WAIT_MS = 8000;
+  function canAttachSheet() {
+    return typeof window.DataTransfer === 'function' && typeof window.File === 'function';
   }
 
-  function postWithForm(address) {
+  function sendDirectToPrinter(address) {
+    if (!last || !last.brf) { status(S('notSent'), 'bad'); return; }
     var form = $('print-form'), input = $('print-file');
-    if (!form || !input || !last || !last.brf) { offerTheFile(); return; }
+    if (!form || !input) { printWithPrinterPage(address); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
-    if (!attachSheet(input, selectedText(), name)) {
-      /* this browser will not take a file into a form either: nothing can leave from here */
-      offerTheFile();
+    if (!canAttachSheet() || !attachSheet(input, selectedText(), name)) {
+      printWithPrinterPage(address);
       return;
     }
-    /* The reply opens in a window this page holds the handle to, so it can be closed again
-       once the sheet is on its way. The window is opened here, inside the press, because a
-       popup opened later than the click is refused. If the browser refuses it, the form opens
-       the reply the old way and the reader is told where it is. */
+    status(S('printing'), 'good');
+    notePrint(address, 'unseen');
+    /* The reply opens in a window this page holds the handle to, opened inside the press
+       because a window opened later is refused. With no handle the reply opens as an ordinary
+       tab, and the page says only that the sheet left. */
     var replyWin = null;
     try {
       replyWin = window.open('', 'brailleSetuReply');
-      /* only trust a window this page can still reach: if the browser handed back something
-         it will not let us close, the reply goes to an ordinary tab as it does today */
       if (replyWin && (replyWin.closed || replyWin.location.href !== 'about:blank')) replyWin = null;
     } catch (e) { replyWin = null; }
     form.target = replyWin ? 'brailleSetuReply' : '_blank';
     form.action = 'http://' + address + PRINT_ENDPOINT;
-    status(S('printing'), 'good');
-    /* sent, and only sent: whether anything came back is decided by watchReply below */
-    /* over Wi-Fi the browser cannot read the embosser's answer: a wrong address and a right
-       one look the same from here, so the line says only what is certain */
-    notePrint(address, 'unseen');
     try {
       form.submit();
     } catch (e) {
       status(S('notSent'), 'bad');
       return;
     }
-    /* What he hears now depends on what the reply window does. With a window this page holds,
-       the reply is watched: it has arrived when that window is no longer about:blank (reading
-       its address from here throws once it is on the printer's own page, which is the signal).
-       Nothing is claimed as sent before that. */
-    if (replyWin) {
-      watchReply(replyWin);
-      return;
-    }
-    /* no window to watch (the browser refused the popup): the reply is in an ordinary tab, and
-       the old wording is the honest one */
-    status(S('printSent', { name: embosserLabel() }), 'good');
+    if (replyWin) watchReply(replyWin);
+    else status(S('printSent', { name: embosserLabel() }), 'good');
   }
 
-  /* The reply window is watched until it says something, then closed and focus comes back.
-     If nothing ever comes back, that is said too, rather than leaving him waiting. */
+  /* The reply tab is the embosser's own answer, and it stays open so it can be read: the page
+     cannot read another origin's reply, so that tab is the only place the answer is. What the
+     page can see is whether the tab ever left the blank page it was opened on. A tab that stays
+     blank means no answer came: the browser refused the post, or the embosser is not there.
+     That is said plainly, and nothing else is claimed. */
   function watchReply(win) {
     var started = Date.now();
     var tick = setInterval(function () {
-      var arrived = false, closed = false;
+      var left = false;
       try {
-        if (win.closed) closed = true;
-        else arrived = (win.location.href !== 'about:blank');
+        if (win.closed) { clearInterval(tick); return; }
+        left = (win.location.href !== 'about:blank');
       } catch (e) {
-        arrived = true;   /* another origin: the printer's page is loaded */
+        left = true;   /* another origin: something answered */
       }
-      if (arrived) { clearInterval(tick); replyArrived(win); return; }
-      if (closed) {
+      if (left) { clearInterval(tick); status(S('printSent', { name: embosserLabel() }), 'good'); return; }
+      if (Date.now() - started > REPLY_WAIT_MS) {
         clearInterval(tick);
-        status(S('printSent', { name: embosserLabel() }), 'good');
-        return;
+        status(S('printNoAnswer', { name: embosserLabel() }), 'bad');
       }
-      if (Date.now() - started > 15000) {
-        clearInterval(tick);
-        status(S('printNoReply'), 'bad');
-      }
-    }, 400);
+    }, 300);
   }
 
-  function replyArrived(win) {
-    status(S('printSent', { name: embosserLabel() }), 'good');
-    /* a beat to read the reply, then the window goes and the page comes back */
-    setTimeout(function () {
-      var still = false;
-      try {
-        if (win && !win.closed) win.close();
-        still = !!(win && !win.closed);
-      } catch (e) { still = true; }
-      try { if (window.focus) window.focus(); } catch (e) {}
-      if (still) { status(S('printSentOtherTab', { name: embosserLabel() }), 'good'); return; }
-      if ($('result-title')) $('result-title').focus();
-    }, 1400);
+  /* The file cannot be put into the form here, so the embosser's own page is the route: it is a
+     plain navigation, and the file is chosen on that page. */
+  function printWithPrinterPage(address) {
+    if (openEmbosserPage(address)) status(S('printOpensPage'), 'bad');
+    else status(S('printBlocked'), 'bad');
   }
 
   function openPrinterPage() {
@@ -2016,6 +1976,7 @@
     /* the print step's own line is not a data-t node, so it is rebuilt here: a language switch
        with the step open used to leave the page count in the language it was opened in */
     updatePrintInfo();
+    renderAddrSaved();
     if (lastOutcome && lastOutcome.key === 'ready') announceReady();
     else if (lastOutcome) status(S(lastOutcome.key), lastOutcome.kind);
   }
@@ -2343,7 +2304,10 @@
   /* While the menu is open the rest of the page is inert: out of the reading order and out of
      the Tab order, so a screen reader hears the menu's own items and nothing else. Closing it
      puts the page back exactly as it was. */
-  var INERT_IDS = ['main', 'brand', 'lang-nav', 'skip', 'foot'];
+  /* Everything the page keeps outside the menu. The language chips are not here: they live
+     inside the menu, and making their nav inert would take them out of the Tab order while the
+     menu is open, which is the only time they are on screen. */
+  var INERT_IDS = ['main', 'brand', 'skip', 'foot'];
   function setPageInert(on) {
     INERT_IDS.forEach(function (id) {
       var el = $(id) || document.querySelector('.' + id);
@@ -2617,6 +2581,18 @@
     updatePrintRoute();
   }
 
+  /* The Save button's own line: what the press did, said in the language on screen. Kept in a
+     variable so a language switch repeats it in the new language instead of leaving the old one. */
+  var savedAddrNote = null;   /* null: nothing to say; '': saved with nothing in it; else the address */
+  function renderAddrSaved() {
+    var line = $('addr-saved-line');
+    if (!line) return;
+    /* the line is a live region that is always in the tree: text that arrives in a hidden
+       element is not reliably spoken, so only its words change here */
+    if (savedAddrNote === null) { line.textContent = ''; return; }
+    line.textContent = savedAddrNote ? S('addrSaved', { addr: savedAddrNote }) : S('addrSavedNone');
+  }
+
   function storedName() {
     try { return localStorage.getItem(NAME_KEY); } catch (e) { return null; }
   }
@@ -2643,15 +2619,13 @@
   function updateAddrLine() {
     var line = $('addr-line');
     if (!line) return;
-    /* the line names the route this device will use, and says plainly when there is none */
-    if (!localAvailable() && !wifiAvailable()) {
-      line.textContent = S(toolAskedMissing ? 'toolMissing' : 'addrNoRoute');
-      if ($('tool-start-row')) $('tool-start-row').hidden = false;
-      if ($('btn-get-tool')) $('btn-get-tool').hidden = !toolAskedMissing;
-      return;
-    }
-    if ($('tool-start-row')) $('tool-start-row').hidden = true;
-    if (primaryIsLocal()) { line.textContent = S('addrReadyLocal'); return; }
+    /* The page prints straight to the embosser, so the address is the route. The tool is the
+       fallback for a browser that cannot put the file into the form, and it is offered only
+       there: on every other browser it would be a second way to do the same thing. */
+    var fallback = !canAttachSheet();
+    if ($('tool-start-row')) $('tool-start-row').hidden = !fallback;
+    if ($('btn-get-tool')) $('btn-get-tool').hidden = !(fallback && toolAskedMissing);
+    if (!wifiAvailable()) { line.textContent = S('addrNoRoute'); return; }
     if (embosserName()) line.textContent = S('addrReadyLine', { name: embosserName() });
     else line.textContent = S('addrReadyPlain');
   }
@@ -2684,6 +2658,19 @@
       };
       addr.addEventListener('change', saveAddr);
       addr.addEventListener('blur', saveAddr);
+      /* the field also saves when it loses focus, but a silent save tells a reader nothing: the
+         Save button is the control that saves on purpose and then says so, right under the field */
+      if ($('btn-save-addr')) $('btn-save-addr').addEventListener('click', function () {
+        saveAddr();
+        savedAddrNote = embosserAddress();
+        renderAddrSaved();
+      });
+      /* typing again makes the old confirmation stale, so it goes with the first keypress */
+      addr.addEventListener('input', function () {
+        if (savedAddrNote === null) return;
+        savedAddrNote = null;
+        renderAddrSaved();
+      });
     }
     if ($('btn-check-addr')) $('btn-check-addr').addEventListener('click', checkEmbosser);
     /* removal is its own control: the field edits, this deletes. The control goes with the
@@ -2746,7 +2733,9 @@
           if ($(cfg.btn + '-back')) $(cfg.btn + '-back').addEventListener('click', function () { closePanel(cfg, true); });
         })(PANELS[pi]);
       }
-      if ($('btn-settings-back')) $('btn-settings-back').addEventListener('click', function () { closeMore(true); });
+      /* the Done that closes the menu sits in the group whose values it closes: page size,
+         margins, page numbers and blank lines are the settings a reader changes and finishes */
+      if ($('btn-setup-done')) $('btn-setup-done').addEventListener('click', function () { closeMore(true); });
       if ($('btn-print')) $('btn-print').addEventListener('click', function () { openPrintStep(); });
       /* One press asks Windows for the tool by the name it registered. Nothing on the page can
          start a program by itself, so this is the one route there is; if the tool does not
