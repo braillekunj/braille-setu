@@ -1514,6 +1514,28 @@
     try { return navigator.standalone !== true; } catch (e) { return true; }
   }
 
+  /* A browser that will not open a print dialog says nothing when asked. The beforeprint event
+     is the only sign that a dialog really opened, so a press that produces no such sign is
+     treated as a browser that cannot print: the buttons give way to the Files route. */
+  function watchPrintOpened() {
+    var opened = false;
+    var mark = function () { opened = true; };
+    window.addEventListener('beforeprint', mark);
+    setTimeout(function () {
+      window.removeEventListener('beforeprint', mark);
+      if (opened) return;
+      if ($('btn-print-dialog')) $('btn-print-dialog').hidden = true;
+      if ($('btn-tactile-print')) $('btn-tactile-print').hidden = true;
+      if ($('print-here-line')) $('print-here-line').hidden = false;
+      if ($('tactile-print-line')) $('tactile-print-line').hidden = false;
+      if ($('tactile-status') && $('tactile-result') && !$('tactile-result').hidden) {
+        tacStatus(S('printUseFiles'), 'bad');
+      } else {
+        status(S('printUseFiles'), 'bad');
+      }
+    }, 900);
+  }
+
   function applyPrintAvailability() {
     var can = printDialogPossible();
     if ($('btn-print-dialog')) $('btn-print-dialog').hidden = !can;
@@ -1527,6 +1549,7 @@
     if (!pre) { status(S('notSent'), 'bad'); return; }
     pre.textContent = selectedText();
     status(S('printBrowserSent'), 'good');
+    watchPrintOpened();
     try { window.print(); } catch (e) { }
   }
   /* No address saved: the tool is asked for the printer rather than making him type one. */
@@ -3720,6 +3743,7 @@
     void document.body.offsetHeight;
     tacStatus(S('printDialogOpened'), 'good');
     window.addEventListener('afterprint', tacPrintClosed);
+    watchPrintOpened();
     try {
       window.print();
     } catch (e) {
