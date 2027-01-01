@@ -2270,6 +2270,10 @@
         a.href = url;
         a.download = name;
         a.style.display = 'none';
+        a.tabIndex = -1;
+        /* the save click must not reach the page's outside-click handler, or Settings would
+           close under the reader's hand and take the bar with it */
+        a.addEventListener('click', function (ev) { ev.stopPropagation(); });
         document.body.appendChild(a);
         a.click();
         setTimeout(function () {
