@@ -1912,6 +1912,31 @@
     } catch (e) { finish(false); }
   }
 
+  /* The https route: the sheet goes to its own window, because only a top-level navigation is
+     allowed to reach a plain http address from an https page. The page he is on keeps its place;
+     the reply, or the browser's error, is in the other tab. */
+  function postViaWindow(address, moved) {
+    var form = $('print-form');
+    if (!form) { status(S('notSent'), 'bad'); return; }
+    var count = copiesValue();
+    rememberCopies(count);
+    var win = null;
+    try {
+      win = window.open('', 'brailleSetuReply');
+      if (win && (win.closed || win.location.href !== 'about:blank')) win = null;
+    } catch (e) { win = null; }
+    form.target = win ? 'brailleSetuReply' : '_blank';
+    form.action = 'http://' + address + PRINT_ENDPOINT;
+    var sent = 0;
+    var posting = function () {
+      sent++;
+      try { form.submit(); } catch (e) { status(S('notSent'), 'bad'); return; }
+      if (sent < count) setTimeout(posting, COPY_GAP_MS);
+    };
+    posting();
+    status(S('printSentWindow'), 'good');
+  }
+
   /* The post itself, into the frame. A frame that stays on about:blank did not reach the
      printer: the browser refused it, or nothing answered. A frame that moved is another
      origin answering, and the page cannot read more than that, so it says the sheet was sent
@@ -1919,6 +1944,11 @@
   function postViaFrame(address, moved, unverified) {
     var form = $('print-form'), frame = $('print-frame');
     if (!form || !frame) { status(S('notSent'), 'bad'); return; }
+    /* A frame is a subresource: on an https page the browser blocks its navigation to a plain
+       http embosser as mixed content, and the sheet never leaves. A top-level navigation is not
+       blocked, so on https the post goes to its own window, exactly as it did before the frame
+       was introduced. On http the frame works and the page stays where it is. */
+    if (location.protocol === 'https:') { postViaWindow(address, moved); return; }
     var count = copiesValue();
     rememberCopies(count);
     var token = ++frameToken;
