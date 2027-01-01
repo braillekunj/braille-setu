@@ -3587,7 +3587,7 @@
      of dots on A4. The page is said in words first, because it is meant for fingers; the
      drawing beside those words is for anyone watching. A photograph has nothing to feel, so
      it is refused rather than turned into a page of noise. */
-  var TAC = { items: [], out: null, pages: [], bytes: null, printUrl: '', more: 0, pageCount: 1 };
+  var TAC = { items: [], out: null, pages: [], bytes: null, printUrl: '', more: 0, pageCount: 1, note: '' };
   var TAC_SIDE = 1400;          /* a bigger picture is read at this, not at its full size */
   var TAC_PT = 72 / 25.4;
 
@@ -3792,6 +3792,52 @@
         lrow.appendChild(llab);
         lrow.appendChild(linput);
         box.appendChild(lrow);
+
+        /* aids for a sighted helper: the same page, nudged, resized or turned, and every
+           change is said in words so nothing happens behind his back */
+        var det = document.createElement('details');
+        det.className = 'tactile-helper';
+        var sum = document.createElement('summary');
+        sum.textContent = S('tacAids');
+        det.appendChild(sum);
+        var arow = document.createElement('p');
+        arow.className = 'setting tactile-aids';
+        var aids = [
+          ['left', S('tacAidLeft'), function () { TAC.items[n].dx -= 5; TAC.note = S('tacMoved', { mm: 5, dir: S('tacAidLeft') }); tacBuild(false); }],
+          ['right', S('tacAidRight'), function () { TAC.items[n].dx += 5; TAC.note = S('tacMoved', { mm: 5, dir: S('tacAidRight') }); tacBuild(false); }],
+          ['up', S('tacAidUp'), function () { TAC.items[n].dy += 5; TAC.note = S('tacMoved', { mm: 5, dir: S('tacAidUp') }); tacBuild(false); }],
+          ['down', S('tacAidDown'), function () { TAC.items[n].dy -= 5; TAC.note = S('tacMoved', { mm: 5, dir: S('tacAidDown') }); tacBuild(false); }],
+          ['bigger', S('tacAidBigger'), function () {
+            var cur = TAC.items[n].cap || tacSizeMm() || 150;
+            TAC.items[n].cap = Math.min(200, cur + 10);
+            TAC.note = S('tacNowMm', { mm: Math.round(TAC.items[n].cap) });
+            tacBuild(false);
+          }],
+          ['smaller', S('tacAidSmaller'), function () {
+            var cur2 = TAC.items[n].cap || tacSizeMm() || 150;
+            TAC.items[n].cap = Math.max(20, cur2 - 10);
+            TAC.note = S('tacNowMm', { mm: Math.round(TAC.items[n].cap) });
+            tacBuild(false);
+          }],
+          ['rotate', S('tacAidRotate'), function () {
+            tacRotateItem(TAC.items[n]);
+            TAC.note = S('tacRotated');
+            tacBuild(false);
+          }]
+        ];
+        for (var a = 0; a < aids.length; a++) {
+          (function (id, text, fn) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn small';
+            b.id = 'tactile-' + id + '-' + n;
+            b.textContent = text;
+            b.addEventListener('click', fn);
+            arow.appendChild(b);
+          })(aids[a][0], aids[a][1], aids[a][2]);
+        }
+        det.appendChild(arow);
+        box.appendChild(det);
       })(i);
     }
   }
@@ -3836,6 +3882,20 @@
       used += BRAILLE_LINE_MM;
     }
     return { spots: spots, height: used ? used + 3 : 0, width: widest * BRAILLE_CELL_MM, cut: cut };
+  }
+
+  /* A sighted helper may turn a picture in quarter steps; the braille follows the picture. */
+  function tacRotateItem(it) {
+    var w = it.w, h = it.h, src = it.gray;
+    var out = new Uint8Array(w * h);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        out[x * h + (h - 1 - y)] = src[y * w + x];
+      }
+    }
+    it.gray = out;
+    it.w = h;
+    it.h = w;
   }
 
   function tacSizeMm() {
@@ -3981,9 +4041,10 @@
       var itB = TAC.items[b1];
       var picLab = tacPicLabelSpots(itB.label, area.w);
       if (picLab.cut) anyLabelCut = true;
+      var capB = itB.cap ? itB.cap : (want || area.w);
       var optsB = {
         pitch: base.pitch, detail: base.detail, thickness: base.thickness,
-        colour: itB.colour, maxMm: want ? Math.min(want, area.w) : area.w
+        colour: itB.colour, maxMm: Math.min(capB, area.w)
       };
       var outB = null;
       try { outB = TACTILE.page(itB.gray, itB.w, itB.h, optsB); } catch (e) { outB = null; }
@@ -4117,6 +4178,21 @@
       for (var qi = 0; qi < pgO.placed.length; qi++) {
         var pl = pgO.placed[qi];
         var blk = pl.bl.blk, r = pl.rect;
+        var itN = pl.bl.item;
+        if (itN.dx || itN.dy) {
+          var moved = { x: r.x + (itN.dx || 0), y: r.y + (itN.dy || 0), w: r.w, h: r.h };
+          var fits = moved.x >= area.x - 0.01 && moved.y >= area.y - 0.01 &&
+                     moved.x + moved.w <= area.x + area.w + 0.01 &&
+                     moved.y + moved.h <= area.y + area.h + 0.01;
+          if (fits) {
+            for (var ri = 0; ri < pgO.rects.length; ri++) {
+              if (pgO.rects[ri] === r) continue;
+              if (!apart(pgO.rects[ri], moved, 2)) { fits = false; break; }
+            }
+          }
+          if (fits) r = moved;
+          else if (!TAC.note) TAC.note = S('tacNoRoom');
+        }
         var dx = r.x + (r.w - blk.w) / 2;
         var dy = r.y;
         for (var s2 = 0; s2 < blk.spots.length; s2++) {
@@ -4166,12 +4242,14 @@
     if ($('tactile-result')) $('tactile-result').hidden = false;
     tacRender();
     tacDraw();
+    var note = TAC.note || '';
+    TAC.note = '';
     var capWords = tacCapacity();
     if ($('tactile-capacity')) {
       $('tactile-capacity').hidden = false;
       $('tactile-capacity').textContent = capWords;
     }
-    tacStatus(S('tactileReady') + ' ' + tacWords(pageOuts) + ' ' + capWords, 'good');
+    tacStatus((note ? note + ' ' : '') + S('tactileReady') + ' ' + tacWords(pageOuts) + ' ' + capWords, 'good');
     applyPrintAvailability();
     if (fresh && $('tactile-preview-head')) {
       try { $('tactile-preview-head').focus(); } catch (e) {}
@@ -4233,7 +4311,7 @@
         mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
         if (mx > 0) sat += (mx - mn) / mx;
       }
-      TAC.items.push({ gray: gray, w: cw, h: ch, colour: sat / gray.length, name: name, label: '' });
+      TAC.items.push({ gray: gray, w: cw, h: ch, colour: sat / gray.length, name: name, label: '', cap: 0, dx: 0, dy: 0 });
       if ($('tactile-name')) $('tactile-name').textContent = TAC.items.map(function (it) { return it.name; }).join(', ');
       done();
     };

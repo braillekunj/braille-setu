@@ -479,3 +479,8 @@ h3{font-size:var(--step-2);}
 .tactile-page canvas{display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line-strong); border-radius:6px}
 
 #print-tactile{display:none}
+
+.tactile-aids{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.tactile-aids .btn{padding:4px 10px;font-size:.9rem}
+.tactile-helper{margin:2px 0 10px}
+.tactile-helper summary{cursor:pointer;font-size:.9rem;color:var(--ink-soft,#555)}
