@@ -1487,21 +1487,59 @@
 
   /* One press, one route: the sheet goes straight from this page to the embosser. The tool is
      only the fallback, and only for a browser that cannot put the file into the form. */
+  /* ---------- the browser's own print dialog ---------- */
+  /* A phone cannot open a socket to a printer, and a page cannot see one cabled to the
+     computer. Both print the same way: the sheet goes into the page as plain text and the
+     browser's own dialog opens, where the installed embosser or AirPrint is chosen. It is the
+     one route every device has, so it is also where a direct send hands over. */
+  function isPhone() {
+    var ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua)) return true;
+    /* an iPad reports a desktop Safari string; the touch screen is what gives it away */
+    return (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+  }
+  function printWithBrowser() {
+    var pre = $('print-sheet-pre');
+    if (!pre) { status(S('notSent'), 'bad'); return; }
+    pre.textContent = selectedText();
+    status(S('printBrowserSent'), 'good');
+    try { window.print(); } catch (e) { }
+  }
+  /* No address saved: the tool is asked for the printer rather than making him type one. */
+  function findThenPrint() {
+    var tool = CFG.embossTool || {};
+    if (!tool.url || typeof fetch !== 'function') { printWithBrowser(); return; }
+    var url = String(tool.url).replace(/\/emboss$/, '/find');
+    status(S('printLooking'), 'good');
+    fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var list = (j && j.found) ? j.found : [];
+        if (list.length === 1 && list[0].address) {
+          var a = setEmbosserAddress(list[0].address);
+          if ($('embosser-addr')) $('embosser-addr').value = a;
+          applyRoute();
+          updatePrintRoute();
+          sendDirectToPrinter(a, 'found');
+          return;
+        }
+        if (list.length > 1) {
+          showFound(list, function (address) { sendDirectToPrinter(address, 'found'); });
+          status(S('printChoose'), 'bad');
+          return;
+        }
+        printWithBrowser();
+      })
+      .catch(function () { printWithBrowser(); });
+  }
+
   function printResult() {
     if (!last) return;
+    /* a phone has no socket to a printer: its own print dialog is the route */
+    if (isPhone()) { printWithBrowser(); return; }
     var address = embosserAddress();
     if (address) { sendDirectToPrinter(address); return; }
-    if (localAvailable()) { sendToTool(); return; }
-    /* nothing can leave without an address: say so, and put the reader in the field that fixes
-       it rather than leaving them on a button that cannot work */
-    status(S('printNoAddress'), 'bad');
-    closePrintStep();
-    /* opened after this press has finished: the page's own outside-click handler would
-       otherwise see the same click and close the menu again in the same breath */
-    setTimeout(function () {
-      openMore();
-      if ($('embosser-addr')) $('embosser-addr').focus();
-    }, 0);
+    findThenPrint();
   }
   /* the second button on the step, when both routes are on offer */
   function printResultAlt() {
@@ -1775,7 +1813,10 @@
       }
       if (left) {
         clearInterval(tick);
-        status(moved ? S('printMovedSent', { addr: address }) : S('printSent', { name: embosserLabel() }), 'good');
+        var line = moved === 'found' ? S('printFoundSent', { addr: address })
+          : moved ? S('printMovedSent', { addr: address })
+          : S('printSent', { name: embosserLabel() });
+        status(line, 'good');
         return;
       }
       if (Date.now() - started > REPLY_WAIT_MS) {
@@ -1804,7 +1845,7 @@
           if ($('embosser-addr')) $('embosser-addr').value = a;
           applyRoute();
           updatePrintRoute();
-          sendDirectToPrinter(a, true);
+          sendDirectToPrinter(a, 'moved');
           return;
         }
         if (list.length > 1) {
@@ -1814,9 +1855,9 @@
           status(S('printChoose'), 'bad');
           return;
         }
-        status(S('printNoAnswer', { addr: oldAddr }), 'bad');
+        printWithBrowser();
       })
-      .catch(function () { status(S('printNoAnswer', { addr: oldAddr }), 'bad'); });
+      .catch(function () { printWithBrowser(); });
   }
 
   /* The file cannot be put into the form here, so the embosser's own page is the route: it is a
