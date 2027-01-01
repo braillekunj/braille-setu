@@ -1535,10 +1535,12 @@
 
   function printResult() {
     if (!last) return;
-    /* a phone has no socket to a printer: its own print dialog is the route */
-    if (isPhone()) { printWithBrowser(); return; }
     var address = embosserAddress();
+    /* A saved address works on a phone too: the sheet leaves as a top-level form navigation,
+       which no browser stops from an https page. Only a phone with no address saved falls back
+       to its own print dialog, because a phone cannot go looking for a printer. */
     if (address) { sendDirectToPrinter(address); return; }
+    if (isPhone()) { printWithBrowser(); return; }
     findThenPrint();
   }
   /* the second button on the step, when both routes are on offer */
