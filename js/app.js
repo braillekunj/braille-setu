@@ -3575,7 +3575,7 @@
     if (label) parts.push(S('tacLabelSaid', { text: label }));
     parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
     parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
-    if (tacWasFitted(out)) parts.push(S('tacFit'));
+    if (tacWasFitted(out)) parts.push(String(S('tacFit')).replace(/\.$/, ''));
     parts.push(tacRemovedText(out));
     return parts.join('. ') + '.';
   }
