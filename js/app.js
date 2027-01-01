@@ -770,11 +770,24 @@
     if (n === 1) return S('paperOne');
     return S('paperLine', { pages: n, sheets: n });
   }
+
+  /* How long the sheet will take. It is an estimate from the number of cells and the speed
+     written in js/config.js, and it says the speed it used, so a wrong machine is visible in
+     the sentence rather than hidden behind a number. */
+  function timeText(cells) {
+    var cps = (CFG && CFG.embossCps) || 100;
+    var n = Math.round((cells || 0) / cps / 60 * 10) / 10;
+    if (n < 1) return S('paperTimeOne', { cps: cps });
+    return S('paperTime', { n: n < 10 ? n.toFixed(1) : String(Math.round(n)), cps: cps });
+  }
   function renderSummary() {
     renderProof();
     if (!last || last.fromFile) return;
     var opts = settings();
-    if ($('paper-line')) $('paper-line').textContent = paperText(last.brf.pageCount) + '.';
+    if ($('paper-line')) {
+      $('paper-line').textContent = paperText(last.brf.pageCount) + '.' +
+        (last.cells ? ' ' + timeText(last.cells) : '');
+    }
     $('summary').textContent = S('summary', {
       chars: last.result.characters, cells: last.cells,
       cols: opts.cols, rows: opts.rows, tables: languageLabel(last.result)
@@ -4649,6 +4662,91 @@
     if (el) el.textContent = text || '';
   }
 
+  /* ---------- geometry ---------- */
+  /* js/geometry.js draws at one millimetre to one millimetre, so the page can be measured
+     with a ruler and a protractor. The scale is written on the page itself. */
+  function geoStatus(text, kind) {
+    var el = $('geo-status');
+    if (el) el.textContent = text || '';
+  }
+
+  function geoMake() {
+    if (!window.TACTILE) { geoStatus(S('tactileNoEngine'), 'bad'); return; }
+    if (!window.Geometry) { geoStatus(S('geoNoEngine'), 'bad'); return; }
+    var kind = $('geo-kind') ? $('geo-kind').value : 'triangle';
+    var built = null;
+    try {
+      built = window.Geometry.build(kind, {
+        a4: TACTILE.A4,
+        a: $('geo-a') ? $('geo-a').value : 8,
+        b: $('geo-a') ? $('geo-a').value : 8,
+        degrees: $('geo-degrees') ? $('geo-degrees').value : 60,
+        scaleText: S('geoScale'),
+        translate: function (text) { return tacBookLines(text, 40)[0] || []; }
+      });
+    } catch (e) { built = null; }
+    if (!built || !built.spots.length) { geoStatus(S('geoNoEngine'), 'bad'); return; }
+    showModelPage(built, function (check) {
+      geoStatus(S('geoReady') + (check ? ' ' + check : ''), 'good');
+    });
+  }
+
+  /* ---------- a table from a CSV ---------- */
+  /* js/table.js lines the columns up; here the file is read and the sheet is handed to the
+     same Emboss and Download BRF buttons a book uses. */
+  var TABLE = { rows: [], name: 'table' };
+
+  function tableStatus(text, kind) {
+    var el = $('table-status');
+    if (el) el.textContent = text || '';
+  }
+
+  function tableRead(file, done) {
+    if (!file) { done(); return; }
+    tableStatus(S('tactileWorking'), 'good');
+    file.text().then(function (text) {
+      TABLE.rows = window.Table ? window.Table.parse(text) : [];
+      TABLE.name = String(file.name || 'table').replace(/\.[^.]+$/, '');
+      if ($('table-name')) $('table-name').textContent = file.name || '';
+      if (!TABLE.rows.length) { tableStatus(S('tableEmpty'), 'bad'); done(); return; }
+      tableMake();
+      done();
+    }).catch(function () { tableStatus(S('tactileBadType'), 'bad'); done(); });
+  }
+
+  function tableMake() {
+    if (!window.Table) { tableStatus(S('tableNoEngine'), 'bad'); return; }
+    var opts = settings();
+    var built = null;
+    try {
+      built = window.Table.build(TABLE.rows, {
+        cols: opts.cols,
+        translate: function (text) { return tacBookLines(text, 40)[0] || []; }
+      });
+    } catch (e) { built = null; }
+    if (!built || !built.blocks.length) { tableStatus(S('tableEmpty'), 'bad'); return; }
+    var brf = window.BRF.build(built.blocks, opts, built.breaks);
+    SHEET = { text: brf.text, name: (TABLE.name || 'table') + '.brf', brf: brf };
+    if ($('table-line')) {
+      $('table-line').textContent = S('tableReady', { rows: built.rows, cols: built.columns }) +
+        (built.tooWide ? ' ' + S('tableWide') : '');
+    }
+    if ($('table-result')) $('table-result').hidden = false;
+    tableStatus(built.tooWide ? S('tableWide') : S('tableReady', { rows: built.rows, cols: built.columns }),
+      built.tooWide ? 'bad' : 'good');
+  }
+
+  function wireTable() {
+    on('file-table', 'change', function () {
+      var file = this.files && this.files[0];
+      this.value = '';
+      tableRead(file, function () {});
+    });
+    on('geo-make', 'click', geoMake);
+    on('btn-table-emboss', 'click', sheetEmboss);
+    on('btn-table-brf', 'click', sheetDownload);
+  }
+
   /* ---------- the map ---------- */
   /* The boundaries are Natural Earth's, public domain, and live in js/india.js; js/map.js
      turns them into dots. North is up and the country is not stretched sideways. */
@@ -4943,6 +5041,9 @@
      to be renamed or uploaded again to move a chapter. The braille itself is made by
      js/book.js, which lays each chapter on its own pages and numbers the whole book once. */
   var BOOK = { parts: [], result: null };
+  /* The sheet the Emboss and Download BRF buttons act on. A book and a table are both "a
+     sheet I made", so both hand it to the same two buttons instead of growing their own. */
+  var SHEET = null;
 
   function bookStatus(text, kind) {
     var line = $('book-status');
@@ -5135,6 +5236,11 @@
     } catch (e) { built = null; }
     if (!built || !built.text) { bookStatus(S('bookFail'), 'bad'); return; }
     BOOK.result = built;
+    SHEET = { text: built.text, name: bookFileName(), brf: {
+      text: built.text, cols: built.cols, rows: built.rows,
+      pages: built.pages, pageCount: built.pageCount, numbered: true,
+      topMargin: 0, leftMargin: 0
+    } };
     if ($('book-line')) {
       $('book-line').textContent = S('bookMade', {
         n: built.chapters.length, pages: bookPagesText(built.pageCount)
@@ -5158,23 +5264,21 @@
     return safe + '-book.brf';
   }
 
-  function bookDownload() {
-    if (!BOOK.result) return;
-    saveBlob(new Blob([BOOK.result.text], { type: 'application/octet-stream' }), bookFileName());
-    bookStatus(S('textSaved', { name: bookFileName() }), 'good');
+  function sheetDownload() {
+    if (!SHEET) return;
+    saveBlob(new Blob([SHEET.text], { type: 'application/octet-stream' }), SHEET.name);
+    bookStatus(S('textSaved', { name: SHEET.name }), 'good');
   }
 
-  function bookShare() {
-    if (!BOOK.result) return;
-    var file = new File([BOOK.result.text], bookFileName(), { type: 'application/octet-stream' });
-    shareFile(file, bookDownload);
+  function sheetShare() {
+    if (!SHEET) return;
+    var file = new File([SHEET.text], SHEET.name, { type: 'application/octet-stream' });
+    shareFile(file, sheetDownload);
   }
 
-  function bookEmboss() {
-    if (!BOOK.result) return;
-    withPrintTarget({ text: BOOK.result.text, cols: BOOK.result.cols, rows: BOOK.result.rows,
-      pages: BOOK.result.pages, pageCount: BOOK.result.pageCount,
-      numbered: true, topMargin: 0, leftMargin: 0 }, function () { printResult(); });
+  function sheetEmboss() {
+    if (!SHEET || !SHEET.brf) return;
+    withPrintTarget(SHEET.brf, function () { printResult(); });
   }
 
   function wireBook() {
@@ -5189,9 +5293,9 @@
       });
     }
     if ($('book-make')) on('book-make', 'click', makeBook);
-    if ($('btn-book-brf')) on('btn-book-brf', 'click', bookDownload);
-    if ($('btn-book-share')) on('btn-book-share', 'click', bookShare);
-    if ($('btn-book-emboss')) on('btn-book-emboss', 'click', bookEmboss);
+    on('btn-book-brf', 'click', sheetDownload);
+    on('btn-book-share', 'click', sheetShare);
+    on('btn-book-emboss', 'click', sheetEmboss);
     on('btn-tactile-desc', 'click', tactileDescription);
   }
 
@@ -5367,6 +5471,7 @@
     if ($('math-make')) on('math-make', 'click', mathMake);
     on('pic-make', 'click', picMake);
     on('map-make', 'click', mapMake);
+    wireTable();
     if ($('btn-tactile-pdf')) on('btn-tactile-pdf', 'click', tacSavePdf);
     if ($('btn-tactile-print')) on('btn-tactile-print', 'click', tacPrint);
   }

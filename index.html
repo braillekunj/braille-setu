@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@id":"https://accesstantra.com/#organization"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270101174153">
+<link rel="stylesheet" href="style.css?v=20270101175102">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -349,6 +349,47 @@
 </main>
 
 <section id="print-sheet" aria-hidden="true"><pre id="print-sheet-pre"></pre></section>
+<section class="card" id="geometry" aria-labelledby="geo-heading">
+    <h2 id="geo-heading" data-t="geoHeading">Geometry</h2>
+    <p class="setting">
+      <label for="geo-kind" data-t="geoKind">Figure</label>
+      <select id="geo-kind">
+        <option value="triangle" data-t="geoTriangle">Triangle</option>
+        <option value="rightTriangle" data-t="geoRightTriangle">Right triangle</option>
+        <option value="angle" data-t="geoAngle">Angle</option>
+        <option value="circle" data-t="geoCircle">Circle</option>
+        <option value="pythagoras" data-t="geoPythagoras">Pythagoras</option>
+      </select>
+    </p>
+    <p class="setting">
+      <label for="geo-a" data-t="geoSize">Side (cm)</label>
+      <input type="text" id="geo-a" inputmode="decimal" autocomplete="off" value="8">
+    </p>
+    <p class="setting">
+      <label for="geo-degrees" data-t="geoDegrees">Angle (degrees)</label>
+      <input type="text" id="geo-degrees" inputmode="numeric" autocomplete="off" value="60">
+    </p>
+    <p><button type="button" class="btn primary" id="geo-make" data-t="geoMake">Make page</button></p>
+    <p class="status" id="geo-status" role="status" aria-live="polite"></p>
+  </section>
+
+<section class="card" id="tables" aria-labelledby="table-heading">
+    <h2 id="table-heading" data-t="tableHeading">Table</h2>
+    <div class="file-row">
+      <label class="btn file" for="file-table"><span data-t="tableAdd">Add CSV</span></label>
+      <input type="file" id="file-table" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
+      <p class="file-name" id="table-name"></p>
+    </div>
+    <p class="status" id="table-status" role="status" aria-live="polite"></p>
+    <div id="table-result" hidden>
+      <p class="paper-line" id="table-line"></p>
+      <div class="result-actions">
+        <button type="button" class="btn primary" id="btn-table-emboss" data-t="embossBtn" data-t-aria="embossBtnAria">Emboss</button>
+        <button type="button" class="btn" id="btn-table-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download BRF</button>
+      </div>
+    </div>
+  </section>
+
 <section class="card" id="maps" aria-labelledby="map-heading">
     <h2 id="map-heading" data-t="mapHeading">Map</h2>
     <p><button type="button" class="btn primary" id="map-make" data-t="mapIndia">India</button></p>
@@ -463,27 +504,29 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270101174153"></script>
-<script src="js/min/config.js?v=20270101174153"></script>
-<script src="js/min/site.js?v=20270101174153"></script>
-<script src="js/min/strings.js?v=20270101174153"></script>
-<script src="js/min/hindi.js?v=20270101174153"></script>
-<script src="js/min/english.js?v=20270101174153"></script>
-<script src="js/min/english2.js?v=20270101174153"></script>
-<script src="js/min/mixed.js?v=20270101174153"></script>
-<script src="js/min/brf.js?v=20270101174153"></script>
-<script src="js/min/docx.js?v=20270101174153"></script>
-<script src="js/min/zip.js?v=20270101174153"></script>
-<script src="js/min/epub.js?v=20270101174153"></script>
-<script src="js/min/docxout.js?v=20270101174153"></script>
-<script src="js/min/brfread.js?v=20270101174153"></script>
-<script src="js/min/tactile.js?v=20270101174153"></script>
-<script src="js/min/tactilemath.js?v=20270101174153"></script>
-<script src="js/min/library.js?v=20270101174153"></script>
-<script src="js/min/map.js?v=20270101174153"></script>
-<script src="js/min/india.js?v=20270101174153"></script>
-<script src="js/min/book.js?v=20270101174153"></script>
-<script src="js/min/proof.js?v=20270101174153"></script>
-<script src="js/min/app.js?v=20270101174153"></script>
+<script src="js/min/fresh.js?v=20270101175102"></script>
+<script src="js/min/config.js?v=20270101175102"></script>
+<script src="js/min/site.js?v=20270101175102"></script>
+<script src="js/min/strings.js?v=20270101175102"></script>
+<script src="js/min/hindi.js?v=20270101175102"></script>
+<script src="js/min/english.js?v=20270101175102"></script>
+<script src="js/min/english2.js?v=20270101175102"></script>
+<script src="js/min/mixed.js?v=20270101175102"></script>
+<script src="js/min/brf.js?v=20270101175102"></script>
+<script src="js/min/docx.js?v=20270101175102"></script>
+<script src="js/min/zip.js?v=20270101175102"></script>
+<script src="js/min/epub.js?v=20270101175102"></script>
+<script src="js/min/docxout.js?v=20270101175102"></script>
+<script src="js/min/brfread.js?v=20270101175102"></script>
+<script src="js/min/tactile.js?v=20270101175102"></script>
+<script src="js/min/tactilemath.js?v=20270101175102"></script>
+<script src="js/min/library.js?v=20270101175102"></script>
+<script src="js/min/map.js?v=20270101175102"></script>
+<script src="js/min/table.js?v=20270101175102"></script>
+<script src="js/min/geometry.js?v=20270101175102"></script>
+<script src="js/min/india.js?v=20270101175102"></script>
+<script src="js/min/book.js?v=20270101175102"></script>
+<script src="js/min/proof.js?v=20270101175102"></script>
+<script src="js/min/app.js?v=20270101175102"></script>
 </body>
 </html>

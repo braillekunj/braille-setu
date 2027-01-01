@@ -16,6 +16,9 @@ window.PORTAL = {
   creditUrl: "https://accesstantra.com",
   filePrefix: "braille-setu",
   defaults: { cols: 40, rows: 25, pageNumbers: true },
+  /* The embosser's speed, in cells a second, for the time estimate on the result. An Everest-D
+     V5 is quoted at 100; change this one number if the machine here is faster or slower. */
+  embossCps: 100,
   /* Page formats, labelled by paper size only: no model name is claimed, because the same
      numbers come from two places. The 40 × 25 default and 40 × 28 are Duxbury's defaults for
      the 11.5 × 11 and 11.5 × 12 forms on an Index V5; 41 × 29, 30 × 26 and 30 × 28 are Index's

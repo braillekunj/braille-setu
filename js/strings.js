@@ -395,6 +395,8 @@ window.STRINGS = {
     proofLatin: "{n} English words in the Hindi text: {words}",
     proofLatinOne: "1 English word in the Hindi text: {words}",
     proofSplitWord: "a word is broken across two lines on page {n}",
+    paperTime: "About {n} minutes at {cps} cells a second.",
+    paperTimeOne: "Under a minute at {cps} cells a second.",
 
     /* the shelf of ready pictures */
     picHeading: "Pictures",
@@ -418,6 +420,31 @@ window.STRINGS = {
     mapSource: "Boundaries: Natural Earth, public domain.",
     tacTexBorder: "a solid line, a state border",
     mapSmall: "{n} small states are not drawn at this size.",
+
+    /* geometry */
+    geoHeading: "Geometry",
+    geoKind: "Figure",
+    geoSize: "Side (cm)",
+    geoDegrees: "Angle (degrees)",
+    geoMake: "Make page",
+    geoReady: "Figure ready.",
+    geoScale: "1 cm = 1 cm",
+    geoNoEngine: "The figure builder did not load.",
+    geoTriangle: "Triangle",
+    geoRightTriangle: "Right triangle",
+    geoAngle: "Angle",
+    geoCircle: "Circle",
+    geoPythagoras: "Pythagoras",
+
+    /* table */
+    tableHeading: "Table",
+    tableAdd: "Add CSV",
+    tableMake: "Make table",
+    tableReady: "{rows} rows, {cols} columns.",
+    tableWide: "Too wide for one line.",
+    tableEmpty: "No rows in that file.",
+    tableNoEngine: "The table builder did not load.",
+    tableSaved: "Table saved.",
     tacTexOutline: "a solid line, the outline",
     tacTexGrid: "a broken line, the squares",
     tacTexRuler: "a solid line, the ruler",
@@ -894,6 +921,8 @@ window.STRINGS = {
     proofLatin: "हिंदी में {n} अंग्रेज़ी शब्द: {words}",
     proofLatinOne: "हिंदी में 1 अंग्रेज़ी शब्द: {words}",
     proofSplitWord: "पेज {n} पर एक शब्द दो लाइनों में टूटा है",
+    paperTime: "{cps} सेल प्रति सेकंड पर लगभग {n} मिनट।",
+    paperTimeOne: "{cps} सेल प्रति सेकंड पर एक मिनट से कम।",
 
     /* तैयार चित्र */
     picHeading: "चित्र",
@@ -917,6 +946,31 @@ window.STRINGS = {
     mapSource: "सीमाएँ: Natural Earth, सार्वजनिक।",
     tacTexBorder: "ठोस लाइन, राज्य की सीमा",
     mapSmall: "इस नाप पर {n} छोटे राज्य नहीं बने हैं।",
+
+    /* ज्यामिति */
+    geoHeading: "ज्यामिति",
+    geoKind: "चित्र",
+    geoSize: "भुजा (सेमी)",
+    geoDegrees: "कोण (डिग्री)",
+    geoMake: "पेज बनाइए",
+    geoReady: "चित्र तैयार है।",
+    geoScale: "1 सेमी = 1 सेमी",
+    geoNoEngine: "चित्र बनाने वाला हिस्सा नहीं खुला।",
+    geoTriangle: "त्रिभुज",
+    geoRightTriangle: "समकोण त्रिभुज",
+    geoAngle: "कोण",
+    geoCircle: "वृत्त",
+    geoPythagoras: "पाइथागोरस",
+
+    /* तालिका */
+    tableHeading: "तालिका",
+    tableAdd: "CSV जोड़िए",
+    tableMake: "तालिका बनाइए",
+    tableReady: "{rows} पंक्तियाँ, {cols} खाने।",
+    tableWide: "एक लाइन के लिए बहुत चौड़ी है।",
+    tableEmpty: "उस फ़ाइल में कोई पंक्ति नहीं है।",
+    tableNoEngine: "तालिका बनाने वाला हिस्सा नहीं खुला।",
+    tableSaved: "तालिका सेव हो गई।",
     tacTexOutline: "ठोस लाइन, चित्र का किनारा",
     tacTexGrid: "टूटी लाइन, खाने",
     tacTexRuler: "ठोस लाइन, पैमाना",
