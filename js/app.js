@@ -1787,7 +1787,7 @@
     probePrinter(address,
       function () { postViaFrame(address, moved); },
       function (elapsed) {
-        forgetAddress();
+        markNotAnswering(address);
         if (elapsed < QUICK_FAIL_MS) { status(S('addrNotReachable'), 'bad'); return; }
         status(S('printNoAnswerCheck', { addr: address }), 'bad');
         recoverPrint(address);
@@ -1796,12 +1796,27 @@
 
   /* An address that did not answer is not kept: the next visit must not try it again. The name
      the embosser reports is kept, so the scan can find it wherever it is now. */
-  function forgetAddress() {
-    setEmbosserAddress('');
-    if ($('embosser-addr')) $('embosser-addr').value = '';
-    if ($('printer-addr')) $('printer-addr').value = '';
-    applyRoute();
-    updatePrintRoute();
+  /* An address that did not answer stays where he can see it, marked as not answering: a box
+     that empties itself hides what changed. Only Remove address takes it away. */
+  var embosserDown = '';
+
+  function markNotAnswering(address) {
+    if (!address) return;
+    embosserDown = address;
+    if ($('embosser-addr')) $('embosser-addr').value = address;
+    if ($('printer-addr')) $('printer-addr').value = address;
+    refreshEmbosserLabels();
+  }
+
+  function refreshEmbosserLabels() {
+    var sel = $('embosser-select');
+    if (!sel) return;
+    for (var i = 0; i < sel.options.length; i++) {
+      var o = sel.options[i];
+      if (!o.getAttribute('data-label')) o.setAttribute('data-label', o.textContent);
+      var base = o.getAttribute('data-label');
+      o.textContent = (embosserDown && o.value === embosserDown) ? base + ' ' + S('notAnswering') : base;
+    }
   }
 
   /* Is anything at that address at all? A request that comes back at once with an error means
@@ -1845,7 +1860,7 @@
       if (guard) clearTimeout(guard);
       frame.removeEventListener('load', onLoad);
       if (!ok) {
-        forgetAddress();
+        markNotAnswering(address);
         status(S('printNoAnswerCheck', { addr: address }), 'bad');
         recoverPrint(address);
         return;
@@ -2722,6 +2737,7 @@
     if (!address) return;
     if (name) setEmbosserId(name);
     pickedThisTime = true;
+    if (embosserDown && embosserDown !== address) embosserDown = '';
     var a = setEmbosserAddress(address);
     if ($('printer-addr')) $('printer-addr').value = a;
     if ($('embosser-addr')) $('embosser-addr').value = a;
@@ -2789,6 +2805,7 @@
     manual.value = '__manual';
     manual.textContent = S('manualEntry');
     sel.appendChild(manual);
+    refreshEmbosserLabels();
   }
 
   function loadPrinters() {
@@ -3595,7 +3612,9 @@
     tacClear();
     if (!file) return;
     var name = String(file.name || '');
-    if (!/^image\//.test(file.type || '') && !/\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(name)) {
+    var ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+    var known = /^(png|jpe?g|gif|webp|bmp|avif|svg)$/.test(ext);
+    if (!known && !/^image\//.test(file.type || '')) {
       tacRefuse(S('tactileBadType'));
       return;
     }
@@ -3631,7 +3650,9 @@
     };
     img.onerror = function () {
       try { URL.revokeObjectURL(url); } catch (e) {}
-      tacRefuse(S('tactileNoRead'));
+      /* the type is named, so he knows which file failed rather than only that one did */
+      var label = ext ? ext.toUpperCase() : (file.type || '');
+      tacRefuse(label ? S('tactileTypeFail', { type: label }) : S('tactileNoRead'));
     };
     img.src = url;
   }

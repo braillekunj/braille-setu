@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@id":"https://accesstantra.com/#organization"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270101090124">
+<link rel="stylesheet" href="style.css?v=20270101090350">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -87,10 +87,6 @@
               
 
             </div>
-            <p class="setting">
-              <label for="embosser-name" data-t="nameLabel">Embosser name</label>
-              <input type="text" id="embosser-name" autocomplete="off" spellcheck="false">
-            </p>
             <div id="wifi-remove" hidden>
               <p class="setting">
                 <button type="button" class="btn" id="btn-remove-addr" data-t="removeAddrBtn">Remove address</button>
@@ -98,61 +94,17 @@
             </div>
           </div>
 
-          <h2 class="menu-head" id="setup-heading" data-t="setupHead">Embosser setup</h2>
-          <div class="menu-settings" role="group" aria-labelledby="setup-heading">
-            <p class="setting">
-              <label for="pagesize" data-t="pageSizeLabel">Page size</label>
-              <select id="pagesize"></select>
-            </p>
-            <div class="custom-size" id="custom-size" hidden>
-              <p class="setting">
-                <label for="cols" data-t="colsLabel">Cells per line</label>
-                <input type="number" id="cols" min="10" max="100" step="1" value="40" inputmode="numeric">
-              </p>
-              <p class="setting">
-                <label for="rows" data-t="rowsLabel">Lines per page</label>
-                <input type="number" id="rows" min="4" max="60" step="1" value="25" inputmode="numeric">
-              </p>
-            </div>
-            <p class="setting">
-              <label for="topmargin" data-t="topMarginLabel">Top margin (lines)</label>
-              <input type="number" id="topmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
-            </p>
-            <p class="setting">
-              <label for="leftmargin" data-t="leftMarginLabel">Left margin (cells)</label>
-              <input type="number" id="leftmargin" min="0" max="20" step="1" value="0" inputmode="numeric">
-            </p>
-            <p class="setting check">
-              <input type="checkbox" id="pagenums" checked>
-              <label for="pagenums" data-t="pageNumsLabel">Page numbers</label>
-            </p>
-            <p class="setting check">
-              <input type="checkbox" id="blankbetween">
-              <label for="blankbetween" data-t="blankBetweenLabel">Blank line between paragraphs</label>
-            </p>
-            <p class="setting">
-              <button type="button" class="btn" id="btn-setup-done" data-t="doneBtn">Done</button>
-            </p>
-          </div>
-
-          
-          <p class="menu-addr-line" id="addr-line">No embosser address yet.</p>
           
           <p class="menu-start" id="tool-start-row" hidden>
             <a class="btn" id="btn-start-tool" href="braillesetu:start" data-t="startToolBtn">Start tool</a>
-            <a class="btn" id="btn-get-tool" href="downloads/Braille-Setu-Emboss-Windows.zip" download data-t="getToolBtn" hidden>Download program</a>
+          </p>
+
+          <p class="setting">
+            <a class="btn" id="btn-about" href="about.html" data-t="aboutBtn">About</a>
           </p>
 
           
           
-          <div class="menu-tool" id="menu-tool">
-            
-            <div class="dl" data-dl data-file="downloads/Braille-Setu-Emboss-Windows.zip" data-name="Braille-Setu-Emboss-Windows.zip">
-              <button type="button" class="btn primary" id="btn-download-program" data-dl-start data-t="toolDownload">Download program</button>
-              <div class="dl-bar" data-t-aria="dlProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span class="dl-fill"></span></div>
-              <p class="dl-line" role="status" aria-live="polite"></p>
-            </div>
-          </div>
         </div>
       </div>
       </div>
@@ -297,7 +249,7 @@
 
     <div class="file-row">
       <label class="btn file" for="file-tactile"><span data-t="tactileUpload">Upload image</span></label>
-      <input type="file" id="file-tactile" accept="image/*,.png,.jpg,.jpeg,.gif,.webp,.bmp" class="visually-hidden">
+      <input type="file" id="file-tactile" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.bmp,.gif,.svg" class="visually-hidden">
       <p class="file-name" id="tactile-name"></p>
     </div>
 
@@ -369,21 +321,21 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270101090124"></script>
-<script src="js/min/config.js?v=20270101090124"></script>
-<script src="js/min/site.js?v=20270101090124"></script>
-<script src="js/min/strings.js?v=20270101090124"></script>
-<script src="js/min/hindi.js?v=20270101090124"></script>
-<script src="js/min/english.js?v=20270101090124"></script>
-<script src="js/min/english2.js?v=20270101090124"></script>
-<script src="js/min/mixed.js?v=20270101090124"></script>
-<script src="js/min/brf.js?v=20270101090124"></script>
-<script src="js/min/docx.js?v=20270101090124"></script>
-<script src="js/min/zip.js?v=20270101090124"></script>
-<script src="js/min/epub.js?v=20270101090124"></script>
-<script src="js/min/docxout.js?v=20270101090124"></script>
-<script src="js/min/brfread.js?v=20270101090124"></script>
-<script src="js/min/tactile.js?v=20270101090124"></script>
-<script src="js/min/app.js?v=20270101090124"></script>
+<script src="js/min/fresh.js?v=20270101090350"></script>
+<script src="js/min/config.js?v=20270101090350"></script>
+<script src="js/min/site.js?v=20270101090350"></script>
+<script src="js/min/strings.js?v=20270101090350"></script>
+<script src="js/min/hindi.js?v=20270101090350"></script>
+<script src="js/min/english.js?v=20270101090350"></script>
+<script src="js/min/english2.js?v=20270101090350"></script>
+<script src="js/min/mixed.js?v=20270101090350"></script>
+<script src="js/min/brf.js?v=20270101090350"></script>
+<script src="js/min/docx.js?v=20270101090350"></script>
+<script src="js/min/zip.js?v=20270101090350"></script>
+<script src="js/min/epub.js?v=20270101090350"></script>
+<script src="js/min/docxout.js?v=20270101090350"></script>
+<script src="js/min/brfread.js?v=20270101090350"></script>
+<script src="js/min/tactile.js?v=20270101090350"></script>
+<script src="js/min/app.js?v=20270101090350"></script>
 </body>
 </html>
