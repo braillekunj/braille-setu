@@ -132,6 +132,7 @@ window.STRINGS = {
     printNoAnswer: "No answer from {addr}.",
     printNoAnswerCheck: "No answer from {addr}. Check the embosser.",
     printSentCheck: "Could not confirm. Check the embosser.",
+    printWindowBlocked: "The browser blocked the printer window. The file was downloaded; print it from Files.",
     printSentWindow: "Sent. Check the embosser.",
     addrNotReachable: "The address is not reachable.",
     printLooking: "No answer. Looking for the embosser…",
@@ -809,6 +810,7 @@ window.STRINGS = {
     tactilePrintLine: "PDF डाउनलोड कीजिए। Files से छापिए।",
     printDialogClosed: "प्रिंट डायलॉग बंद हो गया।",
     printNoDialog: "प्रिंट डायलॉग नहीं खुला।",
-    pdfSaved: "{name} डाउनलोड हो गई।"
+    pdfSaved: "{name} डाउनलोड हो गई।",
+    printWindowBlocked: "ब्राउज़र ने प्रिंटर की विंडो रोक दी। फ़ाइल डाउनलोड हो गई; उसे Files से छापिए।"
   }
 };

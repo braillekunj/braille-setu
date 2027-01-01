@@ -1925,7 +1925,15 @@
       win = window.open('', 'brailleSetuReply');
       if (win && (win.closed || win.location.href !== 'about:blank')) win = null;
     } catch (e) { win = null; }
-    form.target = win ? 'brailleSetuReply' : '_blank';
+    /* A blocked window means the sheet has nowhere to go: a post into a tab the browser
+       refused is dropped without a word, so the page would say "sent" while nothing was sent.
+       The file is downloaded instead, and he is told what happened and what to do. */
+    if (!win) {
+      try { download(); } catch (e) {}
+      status(S('printWindowBlocked'), 'bad');
+      return;
+    }
+    form.target = 'brailleSetuReply';
     form.action = 'http://' + address + PRINT_ENDPOINT;
     var sent = 0;
     var posting = function () {
