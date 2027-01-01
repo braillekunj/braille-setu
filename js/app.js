@@ -3638,6 +3638,8 @@
     if (label) parts.push(S('tacLabelSaid', { text: label }));
     parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
     parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
+    var sizeWord = tacSizeWord();
+    if (sizeWord) parts.push(S('tacSizeWord', { size: sizeWord }));
     if (tacWasFitted(out)) parts.push(String(S('tacFit')).replace(/\.$/, ''));
     parts.push(tacRemovedText(out));
     return parts.join('. ') + '.';
@@ -3664,6 +3666,23 @@
      braille cell has: 2.5 mm between dots, 6 mm per cell, 10 mm per line. The drawing is laid
      out below it, so the two can never overlap. */
   var BRAILLE_CELL_MM = 6, BRAILLE_LINE_MM = 10, BRAILLE_DOT_MM = 2.5;
+
+  /* The size he chooses caps the longest side of the drawing, in millimetres. Full page is
+     the old behaviour: as large as the sheet allows. */
+  var TAC_SIZES = { small: 80, medium: 120, large: 160, full: 0 };
+
+  function tacSizeMm() {
+    var sel = $('tactile-size');
+    var key = sel ? String(sel.value || 'medium') : 'medium';
+    return TAC_SIZES[key] === undefined ? 120 : TAC_SIZES[key];
+  }
+
+  function tacSizeWord() {
+    var sel = $('tactile-size');
+    if (!sel) return '';
+    var opt = sel.options[sel.selectedIndex];
+    return opt ? String(opt.textContent || '').trim() : '';
+  }
 
   function tacLabelText() {
     var field = $('tactile-label');
@@ -3750,7 +3769,8 @@
       pitch: parseFloat((($('tactile-pitch') || {}).value) || '1.6'),
       detail: (($('tactile-detail') || {}).value) || 'medium',
       thickness: (($('tactile-thickness') || {}).value) || 'medium',
-      colour: TAC.colour
+      colour: TAC.colour,
+      maxMm: tacSizeMm()
     };
     var out;
     try {
@@ -3910,7 +3930,7 @@
       if (file) tacRead(file);
     });
     if ($('tactile-label')) $('tactile-label').addEventListener('change', function () { tacChanged('tactile-label'); });
-    ['tactile-thickness', 'tactile-detail', 'tactile-pitch'].forEach(function (id) {
+    ['tactile-thickness', 'tactile-detail', 'tactile-pitch', 'tactile-size'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('change', function () { tacChanged(id); });
     });

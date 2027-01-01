@@ -486,6 +486,14 @@
 
     var bw = box.x1 - box.x0 + 1, bh = box.y1 - box.y0 + 1;
     var scale = Math.min(sheetUsed.w / bw, sheetUsed.h / bh);
+    /* a chosen size caps the longest side, so a single object lands inside a hand's span
+       instead of filling the sheet */
+    var maxMm = opts.maxMm || 0;
+    if (maxMm > 0) {
+      var longPx = Math.max(bw, bh);
+      var cap = maxMm / longPx;
+      if (cap < scale) scale = cap;
+    }
     var grid = rasterise(ink, w, h, box, alive, src.lab, scale, sheetUsed);
 
     /* Two clean-up rules, in the order a finger meets them: a part too small to feel goes,
