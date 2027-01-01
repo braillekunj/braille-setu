@@ -104,6 +104,7 @@ window.STRINGS = {
     copiesLabel: "Copies",
     stepPrinterTitle: "Select embosser",
     printTitle: "Print",
+    printFileLabel: "The sheet sent to the embosser",
     nextBtn: "Next",
     backBtn: "Back",
     printersLooking: "Looking…",
@@ -362,6 +363,11 @@ window.STRINGS = {
     helpTactile: "Tactile: upload an image, choose Size, then Print or PDF.",
     helpMaths: "Maths: choose a template, type the numbers, press Make page.",
     helpMenu: "Menu holds the language and the embosser address.",
+    helpBook: "Book: add the chapters, make the book, then Emboss.",
+    helpPictures: "Pictures: choose a picture, make the page.",
+    helpMap: "Map: press India.",
+    helpGeometry: "Geometry: choose the figure and its size, make the page.",
+    helpTable: "Table: add a CSV file.",
     helpLink: "Help",
 
     /* book */
@@ -889,6 +895,11 @@ window.STRINGS = {
     helpTactile: "टैक्टाइल: इमेज अपलोड कीजिए, Size चुनिए, फिर Print या PDF।",
     helpMaths: "गणित: टेम्पलेट चुनिए, संख्याएँ लिखिए, पेज बनाओ दबाइए।",
     helpMenu: "Menu में भाषा और एम्बॉसर का पता है।",
+    helpBook: "किताब: अध्याय जोड़िए, किताब बनाइए, फिर Emboss।",
+    helpPictures: "चित्र: चित्र चुनिए, पेज बनाइए।",
+    helpMap: "नक्शा: भारत दबाइए।",
+    helpGeometry: "ज्यामिति: चित्र और नाप चुनिए, पेज बनाइए।",
+    helpTable: "तालिका: CSV जोड़िए।",
     helpLink: "मदद",
 
     /* किताब */
