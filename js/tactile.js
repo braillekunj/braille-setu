@@ -177,8 +177,8 @@
   }
 
   /* ---------- the sheet the dots go on ---------- */
-  function sheet(pitch) {
-    var usableW = A4W - EDGE * 2, usableH = A4H - EDGE * 2;
+  function sheet(pitch, topReserve) {
+    var usableW = A4W - EDGE * 2, usableH = A4H - EDGE * 2 - (topReserve || 0);
     return {
       pitch: pitch,
       cols: Math.max(1, Math.floor(usableW / pitch)),
@@ -417,7 +417,8 @@
     var pitch = opts.pitch === 0.5 ? 0.5 : DOT_MM;
     var detail = DETAIL[opts.detail] || DETAIL.medium;
     var thick = THICK[opts.thickness] || THICK.medium;
-    var sheetUsed = sheet(pitch);
+    var topReserve = Math.max(0, opts.topReserve || 0);
+    var sheetUsed = sheet(pitch, topReserve);
     var cols = sheetUsed.cols, rows = sheetUsed.rows;
 
     var look = analyse(gray, w, h, opts.colour);
@@ -528,7 +529,9 @@
         : Math.max(0, gmF.min * pitch - DOT_MM - t * pitch),
       lineMm: (1 + t) * pitch,
       dots: dots,
-      scale: scale
+      scale: scale,
+      topReserve: topReserve,
+      extra: opts.extra || []
     };
   }
 
@@ -547,9 +550,13 @@
       }
     }
     var out = [];
+    var reserve = pageOut.topReserve || 0;
+    var extra = pageOut.extra || [];
+    for (var e = 0; e < extra.length; e++) out.push(extra[e]);
     if (maxC < 0) return out;
     var usedW = (maxC - minC + 1) * pitch, usedH = (maxR - minR + 1) * pitch;
-    var left = (A4W - usedW) / 2, top = (A4H - usedH) / 2;
+    var availH = A4H - EDGE * 2 - reserve;
+    var left = (A4W - usedW) / 2, top = EDGE + reserve + Math.max(0, (availH - usedH) / 2);
     for (var y = minR; y <= maxR; y++) {
       for (var x = minC; x <= maxC; x++) {
         if (!pageOut.grid[y * cols + x]) continue;

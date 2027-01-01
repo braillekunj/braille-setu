@@ -3566,11 +3566,13 @@
   }
 
   function tacWords(out) {
-    return [
-      out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }),
-      S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }),
-      tacRemovedText(out)
-    ].join('. ') + '.';
+    var parts = [];
+    var label = tacLabelText();
+    if (label) parts.push(S('tacLabelSaid', { text: label }));
+    parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
+    parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
+    parts.push(tacRemovedText(out));
+    return parts.join('. ') + '.';
   }
 
   /* The same three lines the page shows, in the language on screen: a language switch
@@ -3585,6 +3587,51 @@
 
   /* the dot page, drawn at the sheet's own proportions: what the sighted reader sees is
      exactly the dots the PDF carries, from the same list of places */
+  /* The label goes on the sheet as real braille cells above the drawing, at the pitch a
+     braille cell has: 2.5 mm between dots, 6 mm per cell, 10 mm per line. The drawing is laid
+     out below it, so the two can never overlap. */
+  var BRAILLE_CELL_MM = 6, BRAILLE_LINE_MM = 10, BRAILLE_DOT_MM = 2.5;
+
+  function tacLabelText() {
+    var field = $('tactile-label');
+    return field ? String(field.value || '').trim() : '';
+  }
+
+  function tacLabelSpots() {
+    var text = tacLabelText();
+    if (!text || !window.MixedBraille || !TACTILE) return { spots: [], height: 0 };
+    var lines = [];
+    try {
+      var r = window.MixedBraille.translate(text, { grade: 'g1', lang: 'auto' });
+      lines = (r && r.lines) ? r.lines : [];
+    } catch (e) { lines = []; }
+    if (!lines.length) return { spots: [], height: 0 };
+    var mm = TACTILE.A4;
+    var perLine = Math.max(1, Math.floor((mm.w - mm.edge * 2) / BRAILLE_CELL_MM));
+    var spots = [];
+    var used = 0;
+    for (var i = 0; i < lines.length && i < 3; i++) {
+      var cells = String(lines[i] || '').slice(0, perLine);
+      for (var c = 0; c < cells.length; c++) {
+        var dots = cells[c];
+        if (!dots || dots === '0') continue;
+        var x0 = mm.edge + c * BRAILLE_CELL_MM;
+        var y0 = mm.edge + used;
+        for (var d = 0; d < dots.length; d++) {
+          var n = parseInt(dots[d], 10);
+          if (!n || n > 6) continue;
+          var col = (n - 1) % 2, row = Math.floor((n - 1) / 2);
+          spots.push({
+            x: x0 + col * BRAILLE_DOT_MM + BRAILLE_DOT_MM / 2,
+            y: mm.h - (y0 + row * BRAILLE_DOT_MM + BRAILLE_DOT_MM / 2)
+          });
+        }
+      }
+      used += BRAILLE_LINE_MM;
+    }
+    return { spots: spots, height: used ? used + 4 : 0 };
+  }
+
   function tacDraw() {
     var cv = $('tactile-canvas');
     if (!cv || !TAC.out || !window.TACTILE) return;
@@ -3634,6 +3681,9 @@
     };
     var out;
     try {
+      var lab = tacLabelSpots();
+      opts.topReserve = lab.height;
+      opts.extra = lab.spots;
       out = TACTILE.page(TAC.gray, TAC.w, TAC.h, opts);
     } catch (e) {
       out = null;
@@ -3786,6 +3836,7 @@
       var file = this.files && this.files[0];
       if (file) tacRead(file);
     });
+    if ($('tactile-label')) $('tactile-label').addEventListener('change', function () { tacChanged('tactile-label'); });
     ['tactile-thickness', 'tactile-detail', 'tactile-pitch'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('change', function () { tacChanged(id); });

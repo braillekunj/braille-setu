@@ -272,6 +272,8 @@ window.STRINGS = {
     /* tactile graphics */
     tactileHeading: "Tactile graphics",
     tactileUpload: "Upload image",
+    labelLabel: "Label",
+    tacLabelSaid: "Label {text}",
     tactileFileLine: "{name} — {w} × {h} pixels",
     thicknessLabel: "Line thickness",
     thicknessThin: "Thin",
@@ -568,6 +570,8 @@ window.STRINGS = {
     /* tactile graphics */
     tactileHeading: "टैक्टाइल ग्राफ़िक्स",
     tactileUpload: "इमेज अपलोड कीजिए",
+    labelLabel: "लेबल",
+    tacLabelSaid: "लेबल {text}",
     tactileFileLine: "{name} — {w} × {h} पिक्सेल",
     thicknessLabel: "लाइन की मोटाई",
     thicknessThin: "पतली",
