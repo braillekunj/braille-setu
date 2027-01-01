@@ -3565,12 +3565,17 @@
     return out.removed === 1 ? S('tacPartOne') : S('tacRemoved', { n: out.removed });
   }
 
+  function tacWasFitted(out) {
+    return !!(out && typeof out.scale === 'number' && out.scale < 0.999);
+  }
+
   function tacWords(out) {
     var parts = [];
     var label = tacLabelText();
     if (label) parts.push(S('tacLabelSaid', { text: label }));
     parts.push(out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes }));
     parts.push(S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) }));
+    if (tacWasFitted(out)) parts.push(S('tacFit'));
     parts.push(tacRemovedText(out));
     return parts.join('. ') + '.';
   }
@@ -3583,6 +3588,11 @@
     if ($('tactile-shapes')) $('tactile-shapes').textContent = out.shapes === 1 ? S('tacShapeOne') : S('tacShapes', { n: out.shapes });
     if ($('tactile-size')) $('tactile-size').textContent = S('tacSize', { w: Math.round(out.wmm), h: Math.round(out.hmm) });
     if ($('tactile-removed')) $('tactile-removed').textContent = tacRemovedText(out);
+    /* the line appears only when the picture really was too big for the sheet */
+    if ($('tactile-fit')) {
+      $('tactile-fit').hidden = !tacWasFitted(out);
+      $('tactile-fit').textContent = tacWasFitted(out) ? S('tacFit') : '';
+    }
   }
 
   /* the dot page, drawn at the sheet's own proportions: what the sighted reader sees is
