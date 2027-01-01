@@ -411,6 +411,162 @@
   }
 
   /* ---------- the whole job ---------- */
+  /* ---------- a photograph made readable by hand ---------- */
+  /* A photo is tones and grain, which no finger can follow. This turns one into lines:
+     the background at the edges goes, what is left is thinned to its outline, the outline is
+     made thick enough to feel, and specks too small to mean anything are dropped. */
+  function clean(gray, w, h, opts) {
+    opts = opts || {};
+    var level = opts.level === 'simple' ? 'simple' : opts.level === 'detailed' ? 'detailed' : 'medium';
+    var n = w * h, i, x, y;
+
+    /* the background is whatever tone the four edges agree on */
+    var hist = new Uint32Array(256);
+    for (x = 0; x < w; x++) { hist[gray[x]]++; hist[gray[(h - 1) * w + x]]++; }
+    for (y = 0; y < h; y++) { hist[gray[y * w]]++; hist[gray[y * w + w - 1]]++; }
+    var bg = 0, best = -1;
+    for (i = 0; i < 256; i++) if (hist[i] > best) { best = hist[i]; bg = i; }
+
+    var thr = level === 'simple' ? 36 : level === 'detailed' ? 22 : 28;
+    var mask = new Uint8Array(n);
+    for (i = 0; i < n; i++) mask[i] = Math.abs(gray[i] - bg) > thr ? 1 : 0;
+
+    /* specks: anything too small to be felt is dropped */
+    var minArea = Math.max(12, Math.round(n * (level === 'simple' ? 0.0018 : level === 'detailed' ? 0.0002 : 0.0006)));
+    dropSmall(mask, w, h, minArea);
+
+    /* a hole a finger cannot tell from a speck is not a hole */
+    var holes = new Uint8Array(n);
+    for (i = 0; i < n; i++) holes[i] = mask[i] ? 0 : 1;
+    dropSmall(holes, w, h, minArea * 2);
+
+    /* the outline: what is left after shaving the inside away */
+    var r = Math.max(1, Math.round(Math.min(w, h) * (level === 'simple' ? 0.006 : level === 'detailed' ? 0.0015 : 0.003)));
+    var inner = erode(mask, w, h, r);
+    var line = new Uint8Array(n);
+    for (i = 0; i < n; i++) line[i] = mask[i] && !inner[i] ? 1 : 0;
+
+    /* thick enough for a finger: the embosser needs about two millimetres of dots */
+    var fat = Math.max(1, Math.round(Math.min(w, h) * (level === 'simple' ? 0.012 : level === 'detailed' ? 0.004 : 0.007)));
+    line = dilate(line, w, h, fat);
+    line = smooth(line, w, h);
+
+    var out = new Uint8Array(n);
+    var shapes = countShapes(line, w, h);
+    for (i = 0; i < n; i++) out[i] = line[i] ? 0 : 255;
+    return { gray: out, w: w, h: h, shapes: shapes, background: bg };
+  }
+
+  function dropSmall(mask, w, h, minArea) {
+    var n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n), i;
+    for (i = 0; i < n; i++) {
+      if (!mask[i] || seen[i]) continue;
+      var top = 0, count = 0;
+      stack[top++] = i; seen[i] = 1;
+      var list = [];
+      while (top) {
+        var p = stack[--top];
+        list.push(p); count++;
+        var px = p % w, py = (p - px) / w;
+        if (px > 0 && mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[top++] = p - 1; }
+        if (px < w - 1 && mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[top++] = p + 1; }
+        if (py > 0 && mask[p - w] && !seen[p - w]) { seen[p - w] = 1; stack[top++] = p - w; }
+        if (py < h - 1 && mask[p + w] && !seen[p + w]) { seen[p + w] = 1; stack[top++] = p + w; }
+      }
+      if (count < minArea) for (var k = 0; k < list.length; k++) mask[list[k]] = 0;
+    }
+  }
+
+  function countShapes(mask, w, h) {
+    var n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n), i, shapes = 0;
+    for (i = 0; i < n; i++) {
+      if (!mask[i] || seen[i]) continue;
+      shapes++;
+      var top = 0;
+      stack[top++] = i; seen[i] = 1;
+      while (top) {
+        var p = stack[--top], px = p % w, py = (p - px) / w;
+        if (px > 0 && mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[top++] = p - 1; }
+        if (px < w - 1 && mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[top++] = p + 1; }
+        if (py > 0 && mask[p - w] && !seen[p - w]) { seen[p - w] = 1; stack[top++] = p - w; }
+        if (py < h - 1 && mask[p + w] && !seen[p + w]) { seen[p + w] = 1; stack[top++] = p + w; }
+      }
+    }
+    return shapes;
+  }
+
+  /* square-shaped erosion and dilation, done as two passes so a big radius stays quick */
+  function erode(mask, w, h, r) {
+    var tmp = new Uint8Array(w * h), out = new Uint8Array(w * h), x, y, k;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        var keep = 1;
+        for (k = -r; k <= r && keep; k++) {
+          var xx = x + k;
+          if (xx < 0 || xx >= w || !mask[y * w + xx]) keep = 0;
+        }
+        tmp[y * w + x] = keep;
+      }
+    }
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        var keep2 = 1;
+        for (k = -r; k <= r && keep2; k++) {
+          var yy = y + k;
+          if (yy < 0 || yy >= h || !tmp[yy * w + x]) keep2 = 0;
+        }
+        out[y * w + x] = keep2;
+      }
+    }
+    return out;
+  }
+
+  function dilate(mask, w, h, r) {
+    var tmp = new Uint8Array(w * h), out = new Uint8Array(w * h), x, y, k;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        var on = 0;
+        for (k = -r; k <= r && !on; k++) {
+          var xx = x + k;
+          if (xx >= 0 && xx < w && mask[y * w + xx]) on = 1;
+        }
+        tmp[y * w + x] = on;
+      }
+    }
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        var on2 = 0;
+        for (k = -r; k <= r && !on2; k++) {
+          var yy = y + k;
+          if (yy >= 0 && yy < h && tmp[yy * w + x]) on2 = 1;
+        }
+        out[y * w + x] = on2;
+      }
+    }
+    return out;
+  }
+
+  /* one majority vote over the 3 x 3 neighbourhood takes the jaggies off a thick line */
+  function smooth(mask, w, h) {
+    var out = new Uint8Array(w * h), x, y;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        var sum = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          var yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (var dx = -1; dx <= 1; dx++) {
+            var xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            sum += mask[yy * w + xx];
+          }
+        }
+        out[y * w + x] = sum >= 5 ? 1 : 0;
+      }
+    }
+    return out;
+  }
+
   /* opts: { pitch: 1.6|0.5, detail: low|medium|high, thickness: thin|medium|thick } */
   /* the smallest rectangle that holds every dark pixel: the picture, without the paper
      around it */
@@ -711,6 +867,7 @@
     sheet: sheet,
     places: places,
     block: block,
+    clean: clean,
     A4: { w: A4W, h: A4H, edge: EDGE, dot: DOT_MM }
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;

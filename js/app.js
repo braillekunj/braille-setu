@@ -4044,17 +4044,30 @@
     /* every picture is measured once, at the size he chose, before anything is placed */
     var blocks = [];
     var anyLabelCut = false;
+    var totalCleanShapes = 0, cleanedAny = false, cleanedEmpty = false;
     for (var b1 = 0; b1 < n; b1++) {
       var itB = TAC.items[b1];
       var picLab = tacPicLabelSpots(itB.label, area.w);
       if (picLab.cut) anyLabelCut = true;
       var capB = itB.cap ? itB.cap : (want || area.w);
+      /* a photograph is turned into lines before it is measured, at the level he chose */
+      var srcG = itB.gray, srcW = itB.w, srcH = itB.h;
+      var level = $('tactile-clean') ? String($('tactile-clean').value || 'off') : 'off';
+      if (itB.look && itB.look.photo && level !== 'off' && TACTILE.clean) {
+        var cleaned = TACTILE.clean(itB.gray, itB.w, itB.h, { level: level });
+        if (cleaned && cleaned.gray) {
+          srcG = cleaned.gray; srcW = cleaned.w; srcH = cleaned.h;
+          totalCleanShapes += cleaned.shapes;
+          cleanedAny = true;
+          if (!cleaned.shapes) cleanedEmpty = true;
+        }
+      }
       var optsB = {
         pitch: base.pitch, detail: base.detail, thickness: base.thickness,
         colour: itB.colour, maxMm: Math.min(capB, area.w)
       };
       var outB = null;
-      try { outB = TACTILE.page(itB.gray, itB.w, itB.h, optsB); } catch (e) { outB = null; }
+      try { outB = TACTILE.page(srcG, srcW, srcH, optsB); } catch (e) { outB = null; }
       if (!outB) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
       if (!outB.ok) {
         TAC.out = null; TAC.pages = []; TAC.bytes = null;
@@ -4252,6 +4265,15 @@
     var note = TAC.note || '';
     TAC.note = '';
     var capWords = tacCapacity();
+    if (cleanedAny && TAC.items.length && TAC.items[0].look && TAC.items[0].look.photo) {
+      note = (note ? note + ' ' : '') + S('cleanWasPhoto');
+    }
+    if (cleanedEmpty) note = (note ? note + ' ' : '') + S('cleanNothing');
+    else if (cleanedAny) {
+      note = (note ? note + ' ' : '') + (totalCleanShapes === 1
+        ? S('cleanShapesOne') : S('cleanShapes', { n: totalCleanShapes }));
+      if (totalCleanShapes > 8) note += ' ' + S('cleanHard');
+    }
     if ($('tactile-capacity')) {
       $('tactile-capacity').hidden = false;
       $('tactile-capacity').textContent = capWords;
@@ -4447,6 +4469,7 @@
     tacClear();
     var files = [];
     for (var i = 0; i < list.length; i++) files.push(list[i]);
+    if ($('tactile-clean-row')) $('tactile-clean-row').hidden = true;
     if (!files.length) return;
     TAC.items = [];
     tacStatus(S('tactileWorking'), 'good');
@@ -4497,7 +4520,17 @@
         mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
         if (mx > 0) sat += (mx - mn) / mx;
       }
-      TAC.items.push({ gray: gray, w: cw, h: ch, colour: sat / gray.length, name: name, label: '', cap: 0, dx: 0, dy: 0 });
+      var look = window.TACTILE ? TACTILE.analyse(gray, cw, ch, sat / gray.length) : { photo: false };
+      TAC.items.push({
+        gray: gray, w: cw, h: ch, colour: sat / gray.length, name: name, label: '',
+        cap: 0, dx: 0, dy: 0, look: look
+      });
+      if (look.photo && $('tactile-clean-row')) {
+        $('tactile-clean-row').hidden = false;
+        if ($('tactile-clean') && $('tactile-clean').value === 'off') {
+          tacStatus(S('cleanLooksPhoto'), 'good');
+        }
+      }
       if ($('tactile-name')) $('tactile-name').textContent = TAC.items.map(function (it) { return it.name; }).join(', ');
       done();
     };
@@ -4593,9 +4626,12 @@
       });
     }
     if ($('tactile-label')) $('tactile-label').addEventListener('change', function () { tacChanged('tactile-label'); });
-    ['tactile-thickness', 'tactile-detail', 'tactile-pitch', 'tactile-size'].forEach(function (id) {
+    ['tactile-thickness', 'tactile-detail', 'tactile-pitch', 'tactile-size', 'tactile-clean'].forEach(function (id) {
       var el = $(id);
-      if (el) el.addEventListener('change', function () { tacChanged(id); });
+      if (el) el.addEventListener('change', function () {
+        if (id === 'tactile-clean') { tacBuild(false); return; }
+        tacChanged(id);
+      });
     });
     if ($('btn-tactile-pdf')) $('btn-tactile-pdf').addEventListener('click', tacSavePdf);
     if ($('btn-tactile-print')) $('btn-tactile-print').addEventListener('click', tacPrint);
