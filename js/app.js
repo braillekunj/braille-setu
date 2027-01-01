@@ -1764,52 +1764,110 @@
      nothing installed. The .brf goes into the form's file field through DataTransfer; a browser
      that will not take a file that way is given the embosser's own page instead. */
   var REPLY_WAIT_MS = 8000;
+  var PRINT_WAIT_MS = 6000;
+  var QUICK_FAIL_MS = 1500;
+  var frameToken = 0;
   function canAttachSheet() {
     return typeof window.DataTransfer === 'function' && typeof window.File === 'function';
   }
 
+  /* The sheet goes into a frame the page keeps, so the page he is on never moves and he never
+     lands on a blank tab. Three outcomes are said in one line: it went through, the printer did
+     not answer, or the address is not reachable. The reachability check is skipped on an https
+     page, where the browser would block the check itself rather than the printer. */
   function sendDirectToPrinter(address, moved) {
     if (!last || !last.brf) { status(S('notSent'), 'bad'); return; }
     var form = $('print-form'), input = $('print-file');
-    if (!form || !input) { printWithPrinterPage(address); return; }
+    if (!form || !input) { printWithBrowser(); return; }
     var name = brfName(last.brf.cols, last.brf.rows);
     if (!canAttachSheet() || !attachSheet(input, selectedText(), name)) {
-      printWithPrinterPage(address);
+      /* a browser that cannot put the file into the form still prints, through its own dialog,
+         and the page stays where it is */
+      printWithBrowser();
       return;
     }
-    status(S('printing'), 'good');
     notePrint(address, 'unseen');
-    /* The reply opens in a window this page holds the handle to, opened inside the press
-       because a window opened later is refused. With no handle the reply opens as an ordinary
-       tab, and the page says only that the sheet left. */
-    var replyWin = null;
+    status(S('printing'), 'good');
+    if (location.protocol === 'https:') { postViaFrame(address, moved); return; }
+    probePrinter(address,
+      function () { postViaFrame(address, moved); },
+      function (elapsed) {
+        if (elapsed < QUICK_FAIL_MS) { status(S('addrNotReachable'), 'bad'); return; }
+        status(S('printNoAnswerCheck', { addr: address }), 'bad');
+        recoverPrint(address);
+      });
+  }
+
+  /* Is anything at that address at all? A request that comes back at once with an error means
+     nothing is there; one that hangs means something is there and is not answering. */
+  function probePrinter(address, onOk, onFail) {
+    var started = Date.now();
+    var settled = false;
+    var ctl = null, timer = null;
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (ok) onOk(); else onFail(Date.now() - started);
+    }
     try {
-      replyWin = window.open('', 'brailleSetuReply');
-      if (replyWin && (replyWin.closed || replyWin.location.href !== 'about:blank')) replyWin = null;
-    } catch (e) { replyWin = null; }
-    form.target = replyWin ? 'brailleSetuReply' : '_blank';
-    form.action = 'http://' + address + PRINT_ENDPOINT;
-    /* The embosser's own form is the only thing this page can post, and its copies field is not
-       something this page knows, so the sheet goes once per copy: each post finishes before the
-       next one starts. A number that never reached the printer would be a promise this page
-       cannot keep. */
+      if (typeof AbortController === 'function') {
+        ctl = new AbortController();
+        timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} finish(false); }, PRINT_WAIT_MS);
+      }
+      fetch('http://' + address + '/', { mode: 'no-cors', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function () { finish(true); })
+        .catch(function () { finish(false); });
+    } catch (e) { finish(false); }
+  }
+
+  /* The post itself, into the frame. A frame that stays on about:blank did not reach the
+     printer: the browser refused it, or nothing answered. A frame that moved is another
+     origin answering, and the page cannot read more than that, so it says the sheet was sent
+     and nothing else. */
+  function postViaFrame(address, moved) {
+    var form = $('print-form'), frame = $('print-frame');
+    if (!form || !frame) { status(S('notSent'), 'bad'); return; }
     var count = copiesValue();
     rememberCopies(count);
+    var token = ++frameToken;
+    var settled = false;
+    var guard = null;
+    function settle(ok) {
+      if (settled) return;
+      settled = true;
+      if (guard) clearTimeout(guard);
+      frame.removeEventListener('load', onLoad);
+      if (!ok) {
+        status(S('printNoAnswerCheck', { addr: address }), 'bad');
+        recoverPrint(address);
+        return;
+      }
+      var line = moved === 'found' ? S('printFoundSent', { addr: address })
+        : moved ? S('printMovedSent', { addr: address })
+        : (count > 1 ? S('printSentCopies', { copies: count, name: embosserLabel() })
+        : S('printSent', { name: embosserLabel() }));
+      status(line, 'good');
+    }
+    function onLoad() {
+      if (token !== frameToken) return;
+      var moved2 = false;
+      try { moved2 = !!(frame.contentWindow && frame.contentWindow.location.href !== 'about:blank'); } catch (e) { moved2 = true; }
+      settle(moved2);
+    }
+    frame.addEventListener('load', onLoad);
+    form.target = frame.getAttribute('name') || 'brailleSetuFrame';
+    form.action = 'http://' + address + PRINT_ENDPOINT;
+    /* the embosser's own form has no copies field this page can trust, so the sheet is sent
+       once per copy, each post finishing before the next starts */
     var sent = 0;
     var posting = function () {
       sent++;
-      try {
-        form.submit();
-      } catch (e) {
-        status(S('notSent'), 'bad');
-        return;
-      }
+      try { form.submit(); } catch (e) { status(S('notSent'), 'bad'); return; }
       if (sent < count) setTimeout(posting, COPY_GAP_MS);
     };
     posting();
-    if (replyWin) watchReply(replyWin, address, moved, count);
-    else status(count > 1 ? S('printSentCopies', { copies: count, name: embosserLabel() })
-      : S('printSent', { name: embosserLabel() }), 'good');
+    guard = setTimeout(function () { settle(false); }, PRINT_WAIT_MS);
   }
 
   /* The reply tab is the embosser's own answer, and it stays open so it can be read: the page
