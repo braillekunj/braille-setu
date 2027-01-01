@@ -129,6 +129,9 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 @media print{
   body > *{display:none !important}
   body > #print-sheet{display:block !important}
+  body.printing-tactile > #print-sheet{display:none !important}
+  body.printing-tactile > #print-tactile{display:block !important}
+  body.printing-tactile #print-tactile img{display:block; width:100%; height:auto}
   #print-sheet pre{font-family:"Courier New",Courier,monospace; font-size:10pt; line-height:1.15; margin:0; white-space:pre}
   @page{margin:0}
 }
@@ -471,3 +474,5 @@ h3{font-size:var(--step-2);}
 
 .tactile-page{margin:14px 0 0; max-width:34rem}
 .tactile-page canvas{display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line-strong); border-radius:6px}
+
+#print-tactile{display:none}

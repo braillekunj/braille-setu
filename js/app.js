@@ -3674,6 +3674,37 @@
     return base + '-tactile-' + String(pitch).replace('.', '-') + 'mm-' + stamp + '.pdf';
   }
 
+  /* Print opens the browser's own dialog with the tactile page ready: AirPrint on a phone, with
+     its paper and copies choices, and the system dialog on a computer. The page itself is what
+     is printed, so what he sees on screen is what leaves. */
+  function tacPrint() {
+    var cv = $('tactile-canvas'), img = $('print-tactile-img');
+    if (!cv || !img || !TAC.out) return;
+    try {
+      img.src = cv.toDataURL('image/png');
+    } catch (e) {
+      tacStatus(S('printNoDialog'), 'bad');
+      return;
+    }
+    document.body.classList.add('printing-tactile');
+    tacStatus(S('printDialogOpened'), 'good');
+    var closed = function () {
+      document.body.classList.remove('printing-tactile');
+      window.removeEventListener('afterprint', closed);
+      tacStatus(S('printDialogClosed'), 'good');
+    };
+    window.addEventListener('afterprint', closed);
+    try {
+      window.print();
+    } catch (e) {
+      document.body.classList.remove('printing-tactile');
+      tacStatus(S('printNoDialog'), 'bad');
+      return;
+    }
+    /* a browser that never sends afterprint still must not leave the page in print mode */
+    setTimeout(function () { if (document.body.classList.contains('printing-tactile')) closed(); }, 1500);
+  }
+
   function tacSavePdf() {
     if (!TAC.bytes) return;
     var name = tacPdfName();
@@ -3703,6 +3734,7 @@
       if (el) el.addEventListener('change', function () { tacChanged(id); });
     });
     if ($('btn-tactile-pdf')) $('btn-tactile-pdf').addEventListener('click', tacSavePdf);
+    if ($('btn-tactile-print')) $('btn-tactile-print').addEventListener('click', tacPrint);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTactile);
