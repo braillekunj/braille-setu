@@ -3688,6 +3688,13 @@
     if (!TAC.out) return;
     var out = TAC.out;
     var count = TAC.pages ? TAC.pages.length : 1;
+    if (TAC.book) {
+      if ($('tactile-shapes')) $('tactile-shapes').textContent = '';
+      if ($('tactile-size-line')) $('tactile-size-line').textContent = '';
+      if ($('tactile-removed')) $('tactile-removed').textContent = '';
+      if ($('tactile-fit')) { $('tactile-fit').hidden = true; $('tactile-fit').textContent = ''; }
+      if ($('tactile-label-cut')) { $('tactile-label-cut').hidden = true; $('tactile-label-cut').textContent = ''; }
+    }
     if ($('tactile-pages-line')) {
       $('tactile-pages-line').hidden = count < 2;
       $('tactile-pages-line').textContent = count < 2 ? ''
@@ -4256,6 +4263,185 @@
     }
   }
 
+  /* A book from a Word file: its text and its pictures in the order they come, on pages that
+     hold whole pictures, never one cut in two, and text above and below each picture. */
+  var BOOK_LINE_MM = 10, BOOK_GAP_MM = 6;
+
+  function tacBookLines(text, perLine) {
+    var out = [];
+    if (!window.MixedBraille) return out;
+    var lines = [];
+    try {
+      var r = window.MixedBraille.translate(text, { grade: 'g1', lang: 'auto' });
+      lines = (r && r.lines) ? r.lines : [];
+    } catch (e) { lines = []; }
+    for (var i = 0; i < lines.length; i++) {
+      var cells = (lines[i] || []).slice();
+      while (cells.length > perLine) { out.push(cells.slice(0, perLine)); cells = cells.slice(perLine); }
+      out.push(cells);
+    }
+    return out;
+  }
+
+  function tacLineDots(cells, leftX, topY) {
+    var spots = [];
+    for (var c = 0; c < cells.length; c++) {
+      var dots = cells[c];
+      if (!dots || dots === '0') continue;
+      for (var d = 0; d < dots.length; d++) {
+        var n = parseInt(dots[d], 10);
+        if (!n || n > 6) continue;
+        var col = (n - 1) % 2, row = Math.floor((n - 1) / 2);
+        spots.push({
+          x: leftX + c * BRAILLE_CELL_MM + col * BRAILLE_DOT_MM + BRAILLE_DOT_MM / 2,
+          y: topY - (row * BRAILLE_DOT_MM + BRAILLE_DOT_MM / 2)
+        });
+      }
+    }
+    return spots;
+  }
+
+  async function tacBuildBook(blocks) {
+    if (!window.TACTILE) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    var mm = TACTILE.A4;
+    var base = {
+      pitch: parseFloat((($('tactile-pitch') || {}).value) || '1.6'),
+      detail: (($('tactile-detail') || {}).value) || 'medium',
+      thickness: (($('tactile-thickness') || {}).value) || 'medium'
+    };
+    var want = tacSizeMm() || 150;
+    var area = { x: mm.edge, y: mm.edge, w: mm.w - mm.edge * 2, h: mm.h - mm.edge * 2 };
+    var topY = area.y + area.h;
+    var perLine = Math.max(1, Math.floor(area.w / BRAILLE_CELL_MM));
+
+    var pages = [];
+    function newPage() {
+      pages.push({ spots: [], used: 0, lines: 0, pictures: 0, placed: [] });
+    }
+    newPage();
+    var cur = function () { return pages[pages.length - 1]; };
+
+    for (var b = 0; b < blocks.length; b++) {
+      var blk = blocks[b];
+      if (blk.type === 'text') {
+        var lines = tacBookLines(blk.text, perLine);
+        for (var L = 0; L < lines.length; L++) {
+          if (cur().used + BOOK_LINE_MM > area.h) newPage();
+          var page = cur();
+          var dots = tacLineDots(lines[L], area.x, topY - page.used - BOOK_LINE_MM + BOOK_LINE_MM);
+          for (var d = 0; d < dots.length; d++) page.spots.push(dots[d]);
+          page.used += BOOK_LINE_MM;
+          page.lines++;
+        }
+        continue;
+      }
+      if (blk.type === 'image') {
+        var url = URL.createObjectURL(new Blob([blk.bytes], { type: blk.mime || 'image/png' }));
+        var img = new Image();
+        var okImg = await new Promise(function (res) {
+          img.onload = function () { res(true); };
+          img.onerror = function () { res(false); };
+          img.src = url;
+        });
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        if (!okImg) continue;
+        var ow = img.naturalWidth || img.width, oh = img.naturalHeight || img.height;
+        var k = Math.min(1, 1200 / Math.max(ow, oh));
+        var cw = Math.max(1, Math.round(ow * k)), ch = Math.max(1, Math.round(oh * k));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var cx = cv.getContext('2d');
+        cx.fillStyle = '#fff';
+        cx.fillRect(0, 0, cw, ch);
+        cx.drawImage(img, 0, 0, cw, ch);
+        var data;
+        try { data = cx.getImageData(0, 0, cw, ch).data; } catch (e) { continue; }
+        var gray = new Uint8Array(cw * ch), sat = 0;
+        for (var i = 0, p = 0; i < gray.length; i++, p += 4) {
+          gray[i] = (data[p] * 299 + data[p + 1] * 587 + data[p + 2] * 114) / 1000 | 0;
+        }
+        var opts = { pitch: base.pitch, detail: base.detail, thickness: base.thickness, maxMm: Math.min(want, area.w) };
+        var out = null;
+        try { out = TACTILE.page(gray, cw, ch, opts); } catch (e) { out = null; }
+        if (!out || !out.ok) continue;
+        var pb = TACTILE.block(out);
+        var labSpots = tacPicLabelSpots(blk.label || '', area.w);
+        var need = pb.h + BOOK_GAP_MM + (labSpots.height || 0);
+        if (cur().used + need > area.h && cur().used > 0) newPage();
+        var pg = cur();
+        var left = area.x + (area.w - pb.w) / 2;
+        var bottom = topY - pg.used - need + labSpots.height;
+        if (labSpots.height) {
+          var labX2 = left + (pb.w - (labSpots.width || 0)) / 2;
+          for (var s3 = 0; s3 < labSpots.spots.length; s3++) {
+            pg.spots.push({ x: labSpots.spots[s3].x + labX2, y: bottom + pb.h + 3 - labSpots.spots[s3].y });
+          }
+        }
+        for (var s2 = 0; s2 < pb.spots.length; s2++) {
+          pg.spots.push({ x: pb.spots[s2].x + left, y: pb.spots[s2].y + bottom });
+        }
+        pg.used += need;
+        pg.pictures++;
+        pg.placed.push({ w: pb.w, h: pb.h, pos: '', label: String(blk.label || ''), cut: !!labSpots.cut });
+      }
+    }
+
+    var pageOuts = [];
+    for (var q = 0; q < pages.length; q++) {
+      pageOuts.push({
+        ok: true, pitch: base.pitch, cols: 0, rows: 0, grid: new Uint8Array(0),
+        extra: pages[q].spots, shapes: 0, removed: 0,
+        wmm: 0, hmm: 0, scale: 1, placed: pages[q].placed,
+        labelsCut: false, topReserve: 0,
+        bookLines: pages[q].lines, bookPictures: pages[q].pictures
+      });
+    }
+    TAC.pages = pageOuts;
+    TAC.out = pageOuts[0];
+    TAC.items = [];
+    TAC.book = true;
+    TAC.pageCount = pageOuts.length;
+    var last = pages[pages.length - 1];
+    TAC.more = Math.max(0, Math.floor((area.h - last.used) / BOOK_LINE_MM));
+    TAC.bytes = TACTILE.pdf(pageOuts, 'Braille Setu book');
+    if (!TAC.bytes) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
+    if ($('tactile-result')) $('tactile-result').hidden = false;
+    tacRender();
+    tacDraw();
+    var words = tacBookWords(pageOuts);
+    var cap = tacBookRoom();
+    if ($('tactile-capacity')) {
+      $('tactile-capacity').hidden = false;
+      $('tactile-capacity').textContent = cap;
+    }
+    tacStatus(S('tactileReady') + ' ' + words + ' ' + cap, 'good');
+    applyPrintAvailability();
+  }
+
+  function tacBookWords(pagesIn) {
+    var list = pagesIn || [];
+    var parts = [];
+    parts.push(list.length === 1 ? S('tacPagesOne') : S('tacPages', { n: list.length }));
+    for (var p = 0; p < list.length; p++) {
+      var o = list[p];
+      var linesWord = (o.bookLines === 1) ? S('tacLinesOne') : S('tacLines', { n: o.bookLines || 0 });
+      var picsWord = (o.bookPictures === 1) ? S('tacPicsOne') : S('tacPics', { n: o.bookPictures || 0 });
+      var what = linesWord + ', ' + picsWord;
+      var labs = [];
+      for (var k = 0; k < (o.placed || []).length; k++) {
+        if (o.placed[k].label) labs.push(o.placed[k].label);
+      }
+      if (labs.length) what += ', ' + S('tacLabelled', { label: labs.join(', ') });
+      parts.push(S('tacBookPage', { n: p + 1, what: what }));
+    }
+    return parts.join('. ') + '.';
+  }
+
+  function tacBookRoom() {
+    var pages = TAC.pageCount || 1;
+    return TAC.more === 1 ? S('tacRoomLinesOne', { page: pages }) : S('tacRoomLines', { n: TAC.more, page: pages });
+  }
+
   /* Every picture he hands over, read one after another so a big one does not freeze the page. */
   function tacReadFiles(list) {
     tacClear();
@@ -4391,6 +4577,21 @@
       var files = this.files;
       if (files && files.length) tacReadFiles(files);
     });
+    if ($('file-book')) {
+      $('file-book').addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        if ($('book-name')) $('book-name').textContent = f.name || '';
+        tacStatus(S('docxOpening', { name: f.name || '' }), 'good');
+        if (!window.Docx || !window.Docx.blocks) { tacStatus(S('docxBad'), 'bad'); return; }
+        window.Docx.blocks(f).then(function (blocks) {
+          if (!blocks || !blocks.length) { tacStatus(S('docxEmpty'), 'bad'); return; }
+          return tacBuildBook(blocks);
+        }).catch(function (e) {
+          tacStatus((e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'), 'bad');
+        });
+      });
+    }
     if ($('tactile-label')) $('tactile-label').addEventListener('change', function () { tacChanged('tactile-label'); });
     ['tactile-thickness', 'tactile-detail', 'tactile-pitch', 'tactile-size'].forEach(function (id) {
       var el = $(id);
