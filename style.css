@@ -153,6 +153,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .result-actions .btn{width:auto}
 
 .print-info{margin:0; font-weight:700}
+.print-addr{margin:0; color:var(--ink-soft)}
 
 .print-info:focus, .print-info:focus-visible{outline:none; box-shadow:inset 3px 0 0 var(--accent); padding-left:8px; border-radius:2px}
 .print-note{margin-top:6px; padding-left:8px; border-left:3px solid var(--line); }

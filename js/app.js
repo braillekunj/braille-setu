@@ -1663,7 +1663,7 @@
       status(S('notSent'), 'bad');
       return;
     }
-    if (replyWin) watchReply(replyWin);
+    if (replyWin) watchReply(replyWin, address);
     else status(S('printSent', { name: embosserLabel() }), 'good');
   }
 
@@ -1672,7 +1672,7 @@
      page can see is whether the tab ever left the blank page it was opened on. A tab that stays
      blank means no answer came: the browser refused the post, or the embosser is not there.
      That is said plainly, and nothing else is claimed. */
-  function watchReply(win) {
+  function watchReply(win, address) {
     var started = Date.now();
     var tick = setInterval(function () {
       var left = false;
@@ -1685,7 +1685,9 @@
       if (left) { clearInterval(tick); status(S('printSent', { name: embosserLabel() }), 'good'); return; }
       if (Date.now() - started > REPLY_WAIT_MS) {
         clearInterval(tick);
-        status(S('printNoAnswer', { name: embosserLabel() }), 'bad');
+        /* the address, not the name: an address that does not answer is what he has to
+           correct, and the step shows the same one */
+        status(S('printNoAnswer', { addr: address }), 'bad');
       }
     }, 300);
   }
@@ -2463,7 +2465,18 @@
     return out.join('\f');
   }
 
+  /* The address the sheet will go to, on the step itself: a stale address is then visible
+     without opening the Menu, which is where it is corrected. */
+  function updatePrintAddr() {
+    var line = $('print-addr');
+    if (!line) return;
+    var addr = embosserAddress();
+    line.textContent = addr ? S('printAddrLine', { addr: addr }) : '';
+    line.hidden = !addr;
+  }
+
   function updatePrintInfo() {
+    updatePrintAddr();
     if (!last || !$('print-info')) return;
     var pages = selectedPages().length;
     var copies = copiesValue();
