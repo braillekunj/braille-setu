@@ -3613,7 +3613,7 @@
     if (!file) return;
     var name = String(file.name || '');
     var ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
-    var known = /^(png|jpe?g|gif|webp|bmp|avif|svg)$/.test(ext);
+    var known = /^(png|jpe?g|gif|webp|bmp|avif|svg|heic|heif)$/.test(ext);
     if (!known && !/^image\//.test(file.type || '')) {
       tacRefuse(S('tactileBadType'));
       return;
