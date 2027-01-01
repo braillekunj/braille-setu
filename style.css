@@ -21,7 +21,7 @@ body{
 main{max-width:64rem; margin:0 auto; padding:8px 16px 32px}
 main:focus{outline:none}
 .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:24px; margin:16px 0}
-/* one rhythm inside a card: every row is the same distance from the one above it */
+
 .card > * + *{margin-top:14px}
 .card > .file-heading:not(:first-child){margin-top:30px}
 @media (max-width:600px){ .card{padding:16px} }
@@ -42,7 +42,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .help.inline{margin:6px 0 0}
 .files{margin-top:18px}
 .file-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
-/* the chosen file's name: ordinary text beside the button, never part of the button's name */
+
 .file-name{margin:0; color:var(--ink-soft); font-size:.98rem; word-break:break-word}
 .btn{
   display:inline-flex; align-items:center; justify-content:center; gap:8px;
@@ -55,12 +55,10 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .btn.primary:hover{background:var(--accent-strong)}
 .btn.file{cursor:pointer}
 .btn[disabled]{opacity:.55; cursor:not-allowed}
-/* The visible button is a <label>; the focusable element is the 1px file input after it, so
-   without this the file choosers are the only controls with no focus ring on screen. */
+
 .file-row .btn.file:has(+ input:focus){outline:3px solid var(--accent); outline-offset:2px}
 .btn.file.bad{outline:3px solid var(--bad); outline-offset:2px}
-/* The error ring wins over the focus ring: when the app moves focus to the failed control the
-   label must still read as an error. Focus is shown as a thicker red halo instead. */
+
 .btn.file.bad, .btn.file.bad:has(+ input:focus), .file-row .btn.file.bad:has(+ input:focus){
   outline:3px solid var(--bad); outline-offset:2px;
 }
@@ -113,8 +111,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   box-shadow:0 12px 28px rgba(0,0,0,.16);
 }
 .more-menu[hidden]{display:none}
-/* On a phone the menu is anchored to the screen, not to the button's box: the actions row is
-   only as wide as its buttons there, so right:0 would push the panel off the left edge. */
+
 @media (max-width:600px){
   .more-menu{position:fixed; top:auto; left:12px; right:12px; width:auto; min-width:0;
     max-width:calc(100vw - 24px); max-height:calc(100vh - 96px)}
@@ -123,8 +120,7 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   .setup-panel .setting,.setup-panel .setting:has(select){min-width:0}
 }
 .more-menu .btn{width:100%; text-align:center}
-/* A panel takes the menu's place, so it is drawn as the menu is drawn: a card under the Menu
-   button, not a strip in the page flow. */
+
 .setup-panel{
   position:absolute; right:0; top:calc(100% + 8px); z-index:30;
   display:flex; flex-direction:column; gap:10px; padding:12px;
@@ -136,48 +132,34 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .setup-panel[hidden]{display:none}
 .setup-panel .setting{min-width:0}
 .setup-panel .setting select,.setup-panel .setting input[type="text"]{max-width:100%}
-/* The route labels are full sentences about devices: the panel is allowed to be wide enough
-   to keep each of them on one line. */
+
 .setup-panel .setting:has(input[type="text"]){min-width:min(100%,24rem)}
-/* The embosser address is its own item in the menu, below the setup panel. */
-/* The menu carries one short line about the embosser, never the address itself: the address
-   and the name are settings, and they live in Embosser setup with the rest. */
-/* The menu is one list: a heading over the settings, then the embosser line, then the
-   actions. Nothing inside it opens anything else. */
+
 .menu-head{margin:10px 2px 6px; font-size:.95rem; font-weight:700; color:var(--ink-soft)}
 .menu-settings{padding:0 2px 10px; border-bottom:1px solid var(--line)}
 .menu-addr-line{margin:0; padding:10px 2px; border-bottom:1px solid var(--line); font-weight:700}
 .print-step{display:flex; flex-direction:column; gap:8px; padding:10px 2px; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
 .print-step[hidden]{display:none}
-/* the step's own buttons are the width of their words on a wide screen, and the full width of
-   a phone, so the card never looks like a stack of bars */
+
 .print-step .btn{width:auto; align-self:flex-start; min-width:14rem}
 @media (max-width:600px){ .print-step .btn{width:100%; align-self:stretch} }
 
-/* The three things a result is for, beside the result itself, in the order they are read:
-   Print, download the .brf, share the .brf. Not on the page at all before there is a result. */
 .result-actions{display:flex; flex-wrap:wrap; gap:10px; margin:4px 0 14px}
 .result-actions[hidden]{display:none}
 .result-actions .btn{width:auto}
 
-/* The route choice: a fieldset, so the question and the group are announced before the two
-   answers, and the arrow keys move between them. */
 .print-info{margin:0; font-weight:700}
-/* The page count line is where focus goes when the copies field is not shown (an embosser
-   address is saved), so it needs a ring that says "you are here" — the same ring the other
-   controls use, not the browser's thin text-field box. */
-/* the page count is text that takes focus so it is announced; it is not a field, so it gets no
-   field-like ring. A soft marker says where focus is without looking typable. */
+
 .print-info:focus, .print-info:focus-visible{outline:none; box-shadow:inset 3px 0 0 var(--accent); padding-left:8px; border-radius:2px}
 .print-note{margin-top:6px; padding-left:8px; border-left:3px solid var(--line); }
 .print-last{margin-top:10px; padding-left:8px; border-left:3px solid var(--line); }
 .cellgrid{
   overflow-x:auto; overflow-y:hidden; max-width:100%; padding:10px; background:var(--surface-2);
   border-radius:12px; border:1px solid var(--line);
-  /* "Fit a line on screen" rewrites these on the grid itself; the defaults are the full size */
+  
   --cell-w:40px; --dots-w:16px; --dots-h:24px; --dot:7px; --num-size:.72rem;
 }
-/* the line fits but the dot numbers would be too small to read, so they are left out */
+
 .cellgrid:focus{outline:3px solid var(--accent); outline-offset:2px}
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0}
@@ -213,7 +195,6 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   .btn{transition:background .15s ease}
 }
 
-/* header row and the output language switch */
 .top-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
 .langs{display:flex; gap:6px; background:var(--surface-2); padding:4px; border-radius:999px}
 .chip{font:inherit; font-weight:700; border:2px solid transparent; background:transparent; color:var(--ink);
@@ -221,10 +202,6 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
 .chip[aria-pressed="true"]{background:var(--surface); border-color:var(--line-strong)}
 .chip:focus{outline:3px solid var(--accent); outline-offset:2px}
 
-/* the cell grid: one focusable element per cell */
-/* A long document puts thousands of cells in the grid. A page that is scrolled out of view
-   is not laid out, so opening a five-page result costs one page of work, not five, and the
-   cells stay in the accessibility tree. */
 .cellpage{margin-bottom:14px; content-visibility:auto; contain-intrinsic-size:auto 620px}
 .cellpage-title{margin:0 0 6px; font-weight:700; font-size:.92rem; color:var(--ink-soft)}
 .cellrow{display:flex; gap:2px; margin-bottom:4px; flex-wrap:nowrap}
@@ -239,7 +216,6 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   .cellrow{gap:1px}
 }
 
-/* ---------- the front of the page ---------- */
 .hero{
   background:linear-gradient(180deg,var(--accent-soft) 0%,var(--surface) 78%);
   border:1px solid var(--line); border-radius:var(--radius);
@@ -256,49 +232,35 @@ textarea:focus,input:focus,button:focus,pre:focus,label:focus{
   .btn.big{width:100%}
 }
 
-/* the way back to the box, for a phone */
 .backlink{margin:20px 0 4px; font-size:1rem}
 .backlink a{color:var(--accent); font-weight:700; text-decoration:underline; text-underline-offset:3px;
   display:inline-block; padding:6px 2px}
 .backlink a:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}
 
-/* the Unicode braille block is opt-in: one <pre> holding a whole file is a wall in the
-   reading order, so it stays collapsed until someone asks for it */
 .outtext-box{margin:18px 0 0; border-top:1px solid var(--line); padding-top:12px}
 .outtext-box summary{cursor:pointer; font-weight:700; font-size:1rem; padding:6px 0; list-style-position:outside}
 .outtext-box summary:focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:6px}
 
-/* A 40-cell line is wider than any phone. It scrolls inside its own box; the page itself
-   never scrolls sideways at any width down to 320px. */
 html, body{max-width:100%}
 
-/* The paper line: the first thing a reader hears about a result. */
 .paper-line{margin:0; font-size:1.12rem; font-weight:800; color:var(--ink)}
 
-/* The footer: last in reading order, one row of real links, never in the way of the work. */
 .foot-links{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px 18px}
 .foot-links a{color:var(--accent); text-underline-offset:3px}
 .foot-links a:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:4px}
 @media (max-width:600px){ .foot-links{gap:6px 14px} }
-/* A plain page: one card of prose, the same type and colour as the app. */
+
 .page{max-width:44rem; margin:0 auto; padding:8px 16px 32px}
 .page h1{font-size:1.5rem; margin:0 0 12px}
 .page p{margin:0 0 14px; max-width:38rem}
 .page .back{margin:20px 0 0}
 
-/* The two plain pages line up with the app: the same wordmark, and the header, the card and the
-   footer all on the same column. */
 .top.narrow,.foot.narrow{max-width:44rem}
 .page.card{margin-top:16px}
 .brand-link{display:inline-flex; align-items:center; gap:8px; color:var(--ink); text-decoration:none}
 .brand-link:hover .wordmark-text{text-decoration:underline; text-underline-offset:3px}
 .brand-link:focus-visible{outline:3px solid var(--accent); outline-offset:4px; border-radius:8px}
 
-/* =========================================================================
-   Design pass. One type scale, one palette, one accent with one job (things
-   you can act on: links, the primary button, focus, the current page), one
-   measure. Appended last so it settles every page in one place.
-   ========================================================================= */
 :root{
   --paper:#fbf8f1; --surface:#ffffff; --surface-2:#f4efe4;
   --ink:#191821; --ink-soft:#4b4757; --line:#e4ddcd; --line-strong:#cdc3b0;
@@ -309,7 +271,6 @@ html, body{max-width:100%}
 }
 body{background:var(--paper); color:var(--ink); font-size:1.0625rem; line-height:1.65}
 
-/* --- type scale --- */
 h1,h2,h3{line-height:1.22; letter-spacing:-.02em; margin:0 0 .5em}
 h1{font-size:clamp(1.6rem,1.3rem + 1.1vw,2.15rem); font-weight:800}
 h2{font-size:clamp(1.12rem,1.02rem + .4vw,1.3rem); font-weight:700; letter-spacing:-.012em; margin:1.6em 0 .5em}
@@ -317,7 +278,6 @@ h3{font-size:1.05rem; font-weight:700; margin:1.4em 0 .4em}
 p{margin:0 0 .9em}
 .small,small{font-size:.88rem}
 
-/* --- the navigation strip: same shape on every page, first in the reading order --- */
 .site-nav{max-width:none; margin:0; padding:0; background:var(--surface-2); border-bottom:1px solid var(--line)}
 .site-nav ul{max-width:var(--shell); margin:0 auto; padding:0 16px; list-style:none; display:flex; flex-wrap:wrap; gap:0 4px}
 .site-nav a{display:inline-block; padding:12px 10px; min-height:24px; font-size:.95rem; font-weight:600;
@@ -326,7 +286,6 @@ p{margin:0 0 .9em}
 .site-nav a[aria-current="page"]{color:var(--ink); font-weight:700; border-bottom-color:var(--accent)}
 .site-nav a:focus-visible{outline:3px solid var(--accent); outline-offset:-2px; border-radius:6px}
 
-/* --- the header: brand, one line of what it does, the language --- */
 .top{max-width:none; margin:0; padding:0; background:var(--surface); border-bottom:1px solid var(--line)}
 .top-row{max-width:var(--shell); margin:0 auto; padding:18px 16px 16px; display:flex; align-items:center;
   justify-content:space-between; gap:14px; flex-wrap:wrap}
@@ -346,7 +305,6 @@ p{margin:0 0 .9em}
 .chip[aria-pressed="true"]{background:var(--surface); border-color:var(--line-strong); color:var(--ink)}
 .chip:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
 
-/* --- the page column --- */
 main{max-width:var(--shell); margin:0 auto; padding:22px 16px 40px}
 .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:26px;
   box-shadow:var(--shadow); margin:0 0 20px}
@@ -361,9 +319,6 @@ textarea{min-height:12rem; border-radius:var(--radius-sm); font-size:1rem}
 .btn.primary:hover{background:var(--accent-strong); border-color:var(--accent-strong)}
 a{color:var(--accent)}
 
-/* --- the prose pages: About, Privacy, Terms --- */
-/* The same column, the same card and the same type as the tool, so a page is the same site.
-   The lines stay at a reading measure inside the card. */
 .page{max-width:var(--shell); margin:0 auto; padding:22px 16px 40px}
 .page.card{padding:26px; margin:22px auto 20px}
 .page h1{font-size:clamp(1.35rem,1.2rem + .6vw,1.6rem); margin-top:0}
@@ -375,14 +330,12 @@ a{color:var(--accent)}
 .page a.btn{color:#fff}
 @media (max-width:600px){ .page.card{padding:20px; margin-top:14px} }
 
-/* --- the footer --- */
 .foot{max-width:var(--shell); margin:0 auto; padding:22px 16px 48px; border-top:1px solid var(--line);
   color:var(--ink-soft); font-size:.92rem}
 .foot p{margin:0 0 6px}
 .foot-links{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px}
 .foot-links a{color:var(--accent); text-underline-offset:3px}
 
-/* --- the tool: one item in the menu, one line in the print step when it is missing --- */
 .menu-tool{display:flex; flex-direction:column; gap:6px; padding-top:10px; border-top:1px solid var(--line)}
 .menu-tool-what{margin:0; font-size:.9rem; color:var(--ink-soft)}
 .print-tool{margin:8px 0 0; padding-top:10px; border-top:1px dashed var(--line); font-size:.95rem; color:var(--ink-soft)}
@@ -391,22 +344,14 @@ a{color:var(--accent)}
 .print-tool-what{display:block; margin-top:2px; font-size:.92rem}
 .file-note{margin-top:6px; font-size:.9rem}
 
-/* The last two focus rings that were still the browser's thin default: a link inside the prose
-   pages, the skip link, and the credit line. Everything a keyboard reaches now shows the same
-   3px accent ring. */
 .page a:focus-visible, .foot a:focus-visible, .skip:focus-visible{
   outline:3px solid var(--accent); outline-offset:3px; border-radius:4px;
 }
 
-/* The language group is a list now, so it is announced as a list and a reader moving by line
-   lands on one language at a time; the styling follows the new shape. */
 .langs ul{list-style:none; margin:0; padding:0; display:flex; gap:4px}
 .langs li{display:flex}
 .foot-nav{margin:0}
 
-/* The top strip: Home and the language, and nothing else. It is the band the reader meets
-   first, so it stays a list inside a named navigation; the rest of the routes are in the
-   footer on every page. */
 .topbar{
   display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
   background:var(--surface-2); border-bottom:1px solid var(--line);
@@ -420,9 +365,6 @@ a{color:var(--accent)}
   .topbar .langs{margin:6px 0}
 }
 
-/* ---------------------------------------------------------------- layout, one scale
-   One type scale, one spacing scale, one accent. The page is a banner, a short sidebar and the
-   work; under 900px the sidebar folds above the work and nothing else moves. */
 :root{
   --step--1:.875rem; --step-0:1rem; --step-1:1.125rem; --step-2:1.375rem;
   --step-3:clamp(1.5rem,1.2rem + 1.2vw,1.9rem); --step-4:clamp(1.8rem,1.4rem + 1.8vw,2.4rem);
@@ -433,7 +375,6 @@ h1,h2,h3{line-height:1.2; letter-spacing:-.01em;}
 h2{font-size:var(--step-3); margin:var(--space-4) 0 var(--space-2);}
 h3{font-size:var(--step-2);}
 
-/* the banner: name as h1, then one sentence, then the actions */
 .top .brand{font-size:var(--step-4); margin:0; font-weight:700;}
 .top .what{margin:var(--space-1) 0 0; font-size:var(--step-1); color:var(--ink-soft); max-width:32ch;}
 
@@ -455,9 +396,6 @@ h3{font-size:var(--step-2);}
   .top .brand{font-size:var(--step-3);}
 }
 
-/* ---------------------------------------------------------------- breathing room
-   From the sites that do this well: one column of work with real space around it, one accent,
-   and nothing competing with the input. */
 .card{padding:var(--space-4); border-radius:var(--radius); background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow);}
 .layout{gap:var(--space-5); padding-top:var(--space-5);}
 .layout > main{display:grid; gap:var(--space-4);}
@@ -469,14 +407,11 @@ h3{font-size:var(--step-2);}
 .top-row{max-width:var(--shell); margin:0 auto; display:flex; align-items:center; gap:var(--space-4); flex-wrap:wrap;}
 .top-actions{margin-left:auto;}
 @media (max-width:480px){ .card{padding:var(--space-3);} .top-row{gap:var(--space-2);} }
-/* the work fills its column: no narrow island on a wide screen */
+
 .layout > main{width:100%; max-width:none; margin:0; padding:0;}
 .layout > main > .card{width:100%; max-width:none; margin:0;}
 .layout > main > .result{width:100%; max-width:none;}
 
-/* ---------------------------------------------------------------- what the KIBO site does well
-   One quiet strip of chrome, a big calm line of type, one filled button, and the work framed
-   with room around it. Nothing competes; the page reads in a straight line. */
 .top{padding:var(--space-4) var(--space-4);}
 .top .brand{font-size:clamp(1.35rem,1.1rem + .8vw,1.6rem);}
 .top .what{font-size:var(--step-2); line-height:1.35; max-width:34ch; color:var(--ink); margin-top:var(--space-2);}
@@ -493,13 +428,12 @@ h3{font-size:var(--step-2);}
   .card{padding:var(--space-4); border-radius:18px;}
   .layout{padding:var(--space-4) var(--space-3);}
 }
-/* one straight line: no sidebar, and the two other jobs sit below the flow */
+
 .layout{display:block; max-width:52rem;}
 .layout > main{display:grid; gap:var(--space-4);}
 .card.more{margin-top:var(--space-4);}
 .card.more h2{margin-top:0;}
 
-/* --- the Windows tool: one line, a panel, a button, and a bar that shows the bytes arriving --- */
 .dl{margin:0}
 .dl-panel{margin-top:10px; display:flex; flex-direction:column; align-items:flex-start; gap:10px}
 .dl-bar{width:100%; max-width:22rem; height:14px; border-radius:999px; background:var(--surface-2);

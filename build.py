@@ -243,9 +243,12 @@ def replace_between(text, start, end, new, path):
 
 
 def stamp_assets(text):
-    """Put the build's version on every js and css URL, in the head block and in the body."""
+    """Put the build's version on every js and css URL, and point the scripts at js/min/, the
+    minified copies minify.py writes. The readable source in js/ is not what a visitor gets."""
     def one(m):
         attr, path = m.group(1), m.group(2)
+        if path.startswith("js/") and path.endswith(".js"):
+            path = "js/min/" + path.split("/")[-1]
         return '%s="%s?v=%s"' % (attr, path, STAMP)
     return re.sub(r'(src|href)="((?:js/[A-Za-z0-9_.-]+\.js)|style\.css)(?:\?v=[^"]*)?"', one, text)
 
@@ -261,6 +264,27 @@ def fill_static(text, name_en, tagline_en):
     return text
 
 
+KEEP_COMMENTS = ("build:head", "/build:head", "build:body", "/build:body")
+
+
+def strip_comments(text):
+    """Nothing in the shipped page explains how the page works: every HTML comment goes except
+    the four build markers, which are how build.py finds the blocks it writes."""
+    def keep(m):
+        body = m.group(0)
+        return body if any(k in body for k in KEEP_COMMENTS) else ""
+    text = re.sub(r"<!--.*?-->", keep, text, flags=re.S)
+    return re.sub(r"\n{3,}", "\n\n", text)
+
+
+def strip_css_comments():
+    path = ROOT / "style.css"
+    css = path.read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"\n{3,}", "\n\n", css)
+    path.write_text(css, encoding="utf-8")
+
+
 def write_pages(name_en, name_hi, base, tagline_en):
     written = []
     for page in PAGES:
@@ -270,6 +294,7 @@ def write_pages(name_en, name_hi, base, tagline_en):
         text = replace_between(text, BODY_START, BODY_END, body_for(page), path)
         text = fill_static(text, name_en, tagline_en)
         text = stamp_assets(text)
+        text = strip_comments(text)
         path.write_text(text, encoding="utf-8")
         written.append(page["file"])
     return written
@@ -344,6 +369,8 @@ def main():
     name_en, name_hi, base, tagline_en, tagline_hi = read_portal()
     written = write_pages(name_en, name_hi, base, tagline_en)
     written.append(write_manifest(name_en))
+    strip_css_comments()
+    written.append("style.css")
     written += write_robots_and_sitemap(base)
     print("name: %s / %s" % (name_en, name_hi))
     print("base: %s" % base)

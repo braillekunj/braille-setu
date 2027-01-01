@@ -1,0 +1,1 @@
+!function(){if("serviceWorker"in navigator){try{navigator.serviceWorker.getRegistrations().then(function(c){for(var e=0;e<c.length;e++)c[e].unregister()}).catch(function(){})}catch(c){}try{window.caches&&caches.keys&&caches.keys().then(function(c){for(var e=0;e<c.length;e++)caches.delete(c[e])}).catch(function(){})}catch(c){}}}();

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- build:head -->
-<!-- Written by build.py from js/config.js. Do not edit this block by hand. -->
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Braille Setu — Hindi and English text to braille, with a .brf for your embosser</title>
@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@id":"https://accesstantra.com/#organization"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270101041905">
+<link rel="stylesheet" href="style.css?v=20270101042011">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -42,14 +42,9 @@
 <!-- /build:body -->
 <a class="skip" href="#main" id="skip" data-t="skip">Skip to main content</a>
 
-<!-- The site navigation: the same items on every page, first in the reading order. -->
-<!-- No navigation strip on this page: a link to the page you are on is noise, and it would be
-     the first thing a screen reader met. The language and Settings sit beside the brand. -->
-
 <header class="top">
   <div class="top-row">
-    <!-- PRODUCT NAME: the wordmark is the only place the name appears on this page, and it is
-         written by js/app.js from js/config.js (PORTAL.name), both languages there. -->
+    
     <div class="brand-block">
       <h1 class="brand" id="brand">
         <svg class="mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">
@@ -67,13 +62,10 @@
     <div class="top-actions">
       <div class="more-wrap" id="more-wrap">
         <button type="button" class="btn" id="btn-more" aria-expanded="false" aria-controls="more-menu" data-t="menuBtn" data-t-aria="menuBtn">Menu</button>
-        <!-- Settings is one panel. The address, the name and the page it prints on are all
-             here, visible the moment it opens: nothing is one click deeper. Back or Escape
-             returns to the page, and nothing in here opens anything else. -->
+        
         <div class="more-menu" id="more-menu" hidden>
 
-          <!-- The page speaks one language at a time, and the choice lives here: picked once,
-               it holds for the whole page and for every page after it. -->
+          
       <nav class="langs" aria-label="Language" id="lang-nav" data-t-aria="navLabel">
         <ul role="list">
           <li><button type="button" id="lang-en" class="chip" aria-pressed="true" lang="en">English</button></li>
@@ -82,16 +74,13 @@
       </nav>
 
           <div class="menu-settings">
-            <!-- The address field is always here, empty until there is one: a reader with no
-                 address saved is exactly the reader who needs to type one. -->
+            
             <div id="wifi-fields">
               <p class="setting">
                 <label for="embosser-addr" data-t="addrLabel">Embosser address (IP)</label>
                 <input type="text" id="embosser-addr" inputmode="url" autocomplete="off" spellcheck="false">
               </p>
-              <!-- Beside the address: one press asks the address itself whether it is there at
-                   all, and the answer appears in the line under it. Nothing opens, nothing
-                   else moves: a machine that cannot see the embosser is told so here. -->
+              
               <p class="setting">
                 <button type="button" class="btn" id="btn-check-addr" data-t="checkAddrBtn">Check the embosser</button>
                 <span class="help" id="check-addr-line" role="status" aria-live="polite" hidden></span>
@@ -142,13 +131,11 @@
             </p>
           </div>
 
-          <!-- One line, and never the address itself: how the sheet gets to the embosser. -->
+          
           <p class="menu-addr-line" id="addr-line">No embosser address yet.</p>
 
-          <!-- The Windows tool, in one place. One line says what it is. -->
-          <!-- The one file lives here. Pressing the line does not start a download: it opens
-               a panel with its own Download button, and that button shows a real progress bar
-               while the bytes come in. -->
+          
+          
           <div class="menu-tool" id="menu-tool">
             <div class="dl" data-dl data-file="downloads/Braille-Setu-Emboss-Windows.zip" data-name="Braille-Setu-Emboss-Windows.zip">
               <button type="button" class="btn" id="tool-download-menu" data-dl-open aria-expanded="false" aria-controls="dl-panel-menu" data-t="toolDownload">Download the braille printer program</button>
@@ -166,17 +153,13 @@
       </div>
     </div>
 
-  <!-- The direct route. A page on https may not fetch or frame a plain-http address, but a
-       real form submission is a navigation, not a subresource: no mixed-content rule stops
-       it, and the printer needs no CORS. The .brf goes into the file field from script; the
-       action is written from the saved address at the moment of the press. -->
+  
   <form id="print-form" method="post" enctype="multipart/form-data" target="_blank" action="" hidden>
     <input type="file" id="print-file" name="file0" tabindex="-1" aria-hidden="true">
-    <!-- An empty string means the printer's own settings, one copy. -->
+    
     <input type="hidden" name="additionalParameters0" value="">
   </form>
 </header>
-
 
 <main id="main" tabindex="-1">
 
@@ -210,7 +193,6 @@
       <button type="button" class="btn" id="btn-clear" data-t="btnClear">Clear</button>
     </div>
 
-
     <p class="status big sr-only" id="status" role="status" aria-live="polite"></p>
     <p class="result-warn" id="text-warn" role="status" hidden></p>
     <p class="sr-only" id="key-status" aria-live="polite" aria-atomic="true"></p>
@@ -218,29 +200,25 @@
 
   <section class="card result" id="result" hidden aria-labelledby="result-title">
     <h2 id="result-title" data-t="resultTitle" tabindex="-1">Result</h2>
-    <!-- The paper comes first: how much braille and how many sheets, in its own short line,
-         above the other facts, and again at the top of the print step. -->
+    
     <p class="paper-line" id="paper-line"></p>
     <p class="summary" id="summary"></p>
     <p class="build-note" id="build-note" hidden></p>
     <p class="result-warn" id="result-warn" role="status" hidden></p>
 
-    <!-- The three things a result is for, beside the result itself so he never opens the menu
-         to act on one. Not on the page at all until there is a result: no dead buttons. -->
+    
     <div class="result-actions" id="result-actions" hidden>
       <button type="button" class="btn primary" id="btn-print" data-t="printBtn" data-t-aria="printBtnAria">Print</button>
       <button type="button" class="btn" id="btn-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download the .brf file</button>
       <button type="button" class="btn" id="btn-share" data-t="shareBtn" data-t-aria="shareBtnAria" hidden>Share the .brf file</button>
     </div>
             <div class="print-step" id="print-step" hidden>
-              <!-- Said before the press, not after: what the button is about to do, and the one
-                   question Safari may ask on the way. -->
+              
               <p class="setting copies-row" id="copies-row">
                 <label for="copies" data-t="copiesLabel">Copies</label>
                 <input type="number" id="copies" min="1" max="50" step="1" value="1" inputmode="numeric">
               </p>
-              <!-- Which pages, asked only when there is more than one: all of them, or a range
-                   he types. The count under it changes as either answer changes. -->
+              
               <p class="setting pages-row" id="pages-row" hidden>
                 <label for="pages-choice" data-t="pagesLabel">Pages</label>
                 <select id="pages-choice">
@@ -249,31 +227,20 @@
                 </select>
                 <input type="text" id="page-range" inputmode="numeric" autocomplete="off" spellcheck="false" hidden aria-label="Page range, like 1-3">
               </p>
-              <!-- Focusable only by script: when the copies field is not shown the step puts
-                   focus here, so the page count is read out and Escape has somewhere inside
-                   the step to stand. It is not in the Tab order. -->
+              
               <p class="print-info" id="print-info" tabindex="-1"></p>
-              <!-- The button that works here, named so it is known before it is pressed:
-                   over Wi-Fi when an address is saved, through the tool when it answers. -->
+              
               <button type="button" class="btn primary" id="btn-send" data-t="printBtn" data-t-aria="printBtn" disabled>Print</button>
-            <!-- The other way, shown only when it works on this device too: a way that works
-                 is never hidden, and one that cannot work never appears. -->
+            
             <button type="button" class="btn" id="btn-send-alt" hidden disabled>Print</button>
-              <!-- The Wi-Fi route's fallback: the printer's own page prints the same sheet when
-                   the direct send does nothing on this firmware. Shown only on that route, and
-                   only when an address is saved, because that page is the address. -->
-              <!-- With no address saved and no tool answering, the step says what is missing and
-                 offers the way to the panel that fixes it, instead of a button that would
-                 fail. -->
+              
+              
             <button type="button" class="btn" id="btn-to-settings" data-t="wifiBtn" hidden>Wi-Fi printing</button>
             <button type="button" class="btn" id="btn-open-page" data-t="openPageBtn" hidden disabled>Open the embosser's page</button>
-              <!-- What happened last time, kept until the next print: for a reader who is not
-                   in the room with the embosser. Sent is only sent; replied only when a reply
-                   actually came back. -->
+              
               <p class="print-last" id="print-last" hidden></p>
               <button type="button" class="btn" id="btn-print-back" data-t="backBtn">Back</button>
-              <!-- The answer to the problem in front of him: with no tool answering on this
-                   computer, the way to get it. Hidden the moment the tool is there. -->
+              
             </div>
 
     <div class="find-row">
@@ -302,7 +269,6 @@
   </section>
 
   <p class="backlink" id="backlink" hidden><a href="#text" id="btn-back-text" data-t="backToText">Back to the text</a></p>
-
 
   <section class="card more" aria-labelledby="file-heading">
     <h2 id="file-heading" data-t="fileHeading">File</h2>
@@ -340,20 +306,20 @@
   </nav>
 </footer>
 
-<script src="js/fresh.js?v=20270101041905"></script>
-<script src="js/config.js?v=20270101041905"></script>
-<script src="js/site.js?v=20270101041905"></script>
-<script src="js/strings.js?v=20270101041905"></script>
-<script src="js/hindi.js?v=20270101041905"></script>
-<script src="js/english.js?v=20270101041905"></script>
-<script src="js/english2.js?v=20270101041905"></script>
-<script src="js/mixed.js?v=20270101041905"></script>
-<script src="js/brf.js?v=20270101041905"></script>
-<script src="js/docx.js?v=20270101041905"></script>
-<script src="js/zip.js?v=20270101041905"></script>
-<script src="js/epub.js?v=20270101041905"></script>
-<script src="js/docxout.js?v=20270101041905"></script>
-<script src="js/brfread.js?v=20270101041905"></script>
-<script src="js/app.js?v=20270101041905"></script>
+<script src="js/min/fresh.js?v=20270101042011"></script>
+<script src="js/min/config.js?v=20270101042011"></script>
+<script src="js/min/site.js?v=20270101042011"></script>
+<script src="js/min/strings.js?v=20270101042011"></script>
+<script src="js/min/hindi.js?v=20270101042011"></script>
+<script src="js/min/english.js?v=20270101042011"></script>
+<script src="js/min/english2.js?v=20270101042011"></script>
+<script src="js/min/mixed.js?v=20270101042011"></script>
+<script src="js/min/brf.js?v=20270101042011"></script>
+<script src="js/min/docx.js?v=20270101042011"></script>
+<script src="js/min/zip.js?v=20270101042011"></script>
+<script src="js/min/epub.js?v=20270101042011"></script>
+<script src="js/min/docxout.js?v=20270101042011"></script>
+<script src="js/min/brfread.js?v=20270101042011"></script>
+<script src="js/min/app.js?v=20270101042011"></script>
 </body>
 </html>
