@@ -2873,14 +2873,34 @@
     updatePrintInfo();
     step.hidden = false;
     if ($('btn-print')) $('btn-print').hidden = true;
+    hideForFlow();
     var saved = embosserAddress();
     if ($('printer-addr') && saved) $('printer-addr').value = saved;
     showPrintStep(0);
     updatePrintRoute();
   }
+  /* While a step is open nothing else on the page shows: the step, its field and its own
+     buttons are the whole page until the flow closes, and then the page comes back as it was. */
+  var flowHidden = [];
+  function hideForFlow() {
+    var node = $('print-step');
+    while (node && node !== document.body) {
+      var walk = node.parentNode ? node.parentNode.firstElementChild : null;
+      while (walk) {
+        if (walk !== node && !walk.hidden) { walk.hidden = true; flowHidden.push(walk); }
+        walk = walk.nextElementSibling;
+      }
+      node = node.parentNode;
+    }
+  }
+  function showAfterFlow() {
+    for (var i = flowHidden.length - 1; i >= 0; i--) flowHidden[i].hidden = false;
+    flowHidden = [];
+  }
   function closePrintStep() {
     var step = $('print-step');
     if (step) step.hidden = true;
+    showAfterFlow();
     if ($('btn-print') && last) $('btn-print').hidden = false;
   }
   function printStepOpen() {

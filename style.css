@@ -463,3 +463,8 @@ h3{font-size:var(--step-2);}
 .dl-line{margin:0; color:var(--ink-soft); font-size:.95rem}
 .btn[aria-disabled="true"]{opacity:.55; cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){ .dl-fill{transition:none} }
+
+.pstep-head{font-size:1.05rem; margin:.2rem 0 .6rem}
+.printer-list{list-style:none; padding:0; margin:0 0 .6rem}
+.printer-list li{margin:.25rem 0}
+.printer-one.is-chosen{font-weight:700}
