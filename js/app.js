@@ -1297,6 +1297,7 @@
      answers only this site's origin, and the browser asks once, the first time, whether the
      page may reach the local network. */
   var ADDRESS_KEY = 'bp.embosser';
+  var ID_KEY = 'bp.embosserId';
   var COPY_GAP_MS = 1500;
   var PRINT_ENDPOINT = '/cgi-bin/print/idb';
 
@@ -1402,6 +1403,17 @@
     }
   }
 
+  /* The printer is remembered by the name it reports about itself, because the address is
+     whatever the router handed out this week. The address is only the fast first try. */
+  function embosserId() {
+    try { return localStorage.getItem(ID_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setEmbosserId(name) {
+    try {
+      if (name) localStorage.setItem(ID_KEY, String(name));
+      else localStorage.removeItem(ID_KEY);
+    } catch (e) {}
+  }
   function setEmbosserAddress(value) {
     var a = String(value || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim();
     try {
@@ -1633,8 +1645,8 @@
         b.className = 'btn printer-one';
         b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
         b.addEventListener('click', function () {
-          if (onPick) { onPick(d.address); return; }
-          pickPrinter(d.address);
+          if (onPick) { onPick(d.address, d.title || ''); return; }
+          pickPrinter(d.address, d.title || '');
         });
         li.appendChild(b);
         ul.appendChild(li);
@@ -1911,12 +1923,39 @@
     if (!tool.url || typeof fetch !== 'function') { status(S('printNoAnswer', { addr: oldAddr }), 'bad'); return; }
     var url = String(tool.url).replace(/\/emboss$/, '/find');
     status(S('printLooking'), 'good');
+    var want = embosserId();
     fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         var list = (j && j.found) ? j.found : [];
+        /* the printer he chose is looked for by name, not by address: the address it answers
+           on now is whatever the router gave it, and that is written down only after it has
+           answered on it */
+        if (want) {
+          var hit = null;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].title === want) { hit = list[i]; break; }
+          }
+          if (hit) {
+            var a2 = setEmbosserAddress(hit.address);
+            if ($('embosser-addr')) $('embosser-addr').value = a2;
+            applyRoute();
+            updatePrintRoute();
+            sendDirectToPrinter(a2, 'moved');
+            return;
+          }
+          /* the named printer is gone. Another one is never printed to without saying so. */
+          if (list.length) {
+            showFound(list, function (address, name) { pickPrinter(address, name); sendDirectToPrinter(address, true); });
+            status(S('printerGone', { name: want }), 'bad');
+            return;
+          }
+          status(S('printNoAnswerCheck', { addr: oldAddr }), 'bad');
+          return;
+        }
         if (list.length === 1 && list[0].address) {
           var a = setEmbosserAddress(list[0].address);
+          if (list[0].title) setEmbosserId(list[0].title);
           if ($('embosser-addr')) $('embosser-addr').value = a;
           applyRoute();
           updatePrintRoute();
@@ -1924,9 +1963,7 @@
           return;
         }
         if (list.length > 1) {
-          showFound(list, function (address) {
-            sendDirectToPrinter(address, true);
-          });
+          showFound(list, function (address, name) { pickPrinter(address, name); sendDirectToPrinter(address, true); });
           status(S('printChoose'), 'bad');
           return;
         }
@@ -1934,6 +1971,7 @@
       })
       .catch(function () { printWithBrowser(); });
   }
+
 
   /* The file cannot be put into the form here, so the embosser's own page is the route: it is a
      plain navigation, and the file is chosen on that page. */
@@ -2683,8 +2721,9 @@
 
   /* A printer he picks, or an address he types, is the printer from here on: it is saved the
      same way the Menu saves it, so the step and the Menu never disagree. */
-  function pickPrinter(address) {
+  function pickPrinter(address, name) {
     if (!address) return;
+    if (name) setEmbosserId(name);
     var a = setEmbosserAddress(address);
     if ($('printer-addr')) $('printer-addr').value = a;
     if ($('embosser-addr')) $('embosser-addr').value = a;
@@ -2717,7 +2756,7 @@
             b.className = 'btn printer-one';
             b.setAttribute('data-addr', d.address);
             b.textContent = (d.title && d.title !== d.address ? d.title + ' — ' : '') + d.address;
-            b.addEventListener('click', function () { pickPrinter(d.address); });
+            b.addEventListener('click', function () { pickPrinter(d.address, d.title || ''); });
             li.appendChild(b);
             ul.appendChild(li);
           })(list[i]);
@@ -2752,7 +2791,7 @@
       b.className = 'btn printer-one';
       b.setAttribute('data-addr', saved);
       b.textContent = saved;
-      b.addEventListener('click', function () { pickPrinter(saved); });
+      b.addEventListener('click', function () { pickPrinter(saved, chosen ? chosen.textContent : ''); });
       li.appendChild(b);
       ul.insertBefore(li, ul.firstChild);
       chosen = b;
