@@ -491,7 +491,8 @@
     var maxMm = opts.maxMm || 0;
     if (maxMm > 0) {
       var longPx = Math.max(bw, bh);
-      var cap = maxMm / longPx;
+      /* one dot of slack, so the finished drawing really is inside the chosen size */
+      var cap = Math.max(0, maxMm - pitch) / longPx;
       if (cap < scale) scale = cap;
     }
     var grid = rasterise(ink, w, h, box, alive, src.lab, scale, sheetUsed);

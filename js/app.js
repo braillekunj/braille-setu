@@ -3894,7 +3894,7 @@
           w: mm.w - mm.edge * 2,
           h: regionH
         });
-        posWords.push('');
+        posWords.push(r2 === 0 ? S('posTop') : (r2 === 1 && n === 2 ? S('posBottom') : (r2 === 1 ? S('posCentre') : S('posBottom'))));
       }
     }
     var spots = lab.spots.slice();
