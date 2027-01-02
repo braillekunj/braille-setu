@@ -2324,6 +2324,28 @@
     }
   }
 
+  /* A PDF is read for its text. A scan has none, and that is said plainly: nothing is made
+     from a page that is only a picture. */
+  async function loadPdf(file) {
+    clearRecovered();
+    fileStatus(S('pdfOpening', { name: file.name }));
+    try {
+      if (!window.Pdf) { fileFail('file-one', S('pdfBad')); return; }
+      var text = await window.Pdf.extract(file);
+      if (!String(text || '').trim()) { fileFail('file-one', S('pdfNoText')); return; }
+      $('text').value = text;
+      lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
+      settleLanguage(text);
+      translate();
+      var stats = window.Pdf.lastStats ? window.Pdf.lastStats() : null;
+      if (stats && stats.read + stats.unread > 40 && stats.unread / (stats.read + stats.unread) > 0.12) {
+        fileStatus(S('pdfPartial'));
+      }
+    } catch (e) {
+      fileFail('file-one', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('pdfBad'));
+    }
+  }
+
   async function loadEpub(file) {
     clearRecovered();
     fileStatus(S('epubOpening', { name: file.name }));
@@ -3633,6 +3655,7 @@
       setFileName(file.name);
       var name = String(file.name || '');
       if (/\.docx$/i.test(name)) loadDocx(file);
+      else if (/\.pdf$/i.test(name)) loadPdf(file);
       else if (/\.epub$/i.test(name)) loadEpub(file);
       else if (/\.txt$/i.test(name)) loadTxt(file);
       else {
@@ -5476,6 +5499,13 @@
         tableMake();
         done();
       }).catch(function () { bookStatus(S('tactileBadType'), 'bad'); done(); });
+      return;
+    }
+    if (ext === 'pdf' && window.Pdf) {
+      window.Pdf.extract(file).then(function (text) {
+        if (!String(text || '').trim()) { bookStatus(S('pdfNoText'), 'bad'); done(); return; }
+        take(text);
+      }).catch(function () { failed('PDF'); });
       return;
     }
     if (ext === 'docx' && window.Docx && window.Docx.extract) {
