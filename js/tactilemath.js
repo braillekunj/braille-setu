@@ -69,6 +69,18 @@
     else if (kind === 'pie') pie();
     else if (kind === 'histogram') histogram();
     else numberLine();
+    /* the title, and the numbers the chart was made from, written in braille on the page
+       itself: a chart a teacher can read by touch should also say what it adds up to */
+    if (opts.title) {
+      var tw = text(opts.title, area.x + area.w / 2, area.y + 14);
+      if (tw) el('label', area.x + area.w / 2 - tw / 2, area.y + 14 - 3 * DOT, tw, 3 * DOT, { text: opts.title, title: true });
+    }
+    var said = opts.summary || [];
+    for (var si = 0; si < said.length; si++) {
+      var sy = area.y + area.h - 8 - (said.length - 1 - si) * 10;
+      var sw = text(said[si], area.x + area.w / 2, sy);
+      if (sw) el('label', area.x + area.w / 2 - sw / 2, sy - 3 * DOT, sw, 3 * DOT, { text: said[si], summary: true });
+    }
     return { spots: spots, els: els, area: area };
 
     function numberLine() {
@@ -208,6 +220,7 @@
       }
       line(area.x + 6, baseY, x + 2, baseY, 1);
     }
+
   }
 
   return { build: build, pitch: PITCH, cell: CELL, dot: DOT };

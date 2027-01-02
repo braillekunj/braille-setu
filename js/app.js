@@ -5018,22 +5018,205 @@
   /* ---------- maths templates ---------- */
   /* The builder itself lives in js/tactilemath.js, a module with no page in it, so the app can
      load the very same file. Here it is only wired to the page. */
+  /* A chart made from a sheet: the file is read here, a column is picked, and the numbers,
+     the names, the title and the summary all come from it. Nothing is typed by hand.
+     A sheet that already holds a chart is read from the chart itself: its type, its title, its
+     categories and its numbers, so the chart the sighted reader sees is the chart drawn here. */
+  var MATH = { rows: [], headers: [], col: -1, labelCol: -1, values: [], labels: [],
+               summary: [], title: '', charts: [], chart: -1 };
+
+  function mathRound(n) { return Math.round(n * 100) / 100; }
+
+  function mathSummary(kind) {
+    var values = MATH.values, names = MATH.labels;
+    if (!values.length) return [];
+    var total = 0, max = values[0], min = values[0], maxAt = 0, minAt = 0;
+    for (var k = 0; k < values.length; k++) {
+      total += values[k];
+      if (values[k] > max) { max = values[k]; maxAt = k; }
+      if (values[k] < min) { min = values[k]; minAt = k; }
+    }
+    var lines = [];
+    lines.push(S('mathSum', { total: mathRound(total) }));
+    lines.push(S('mathMax', { value: mathRound(max), name: names[maxAt] || mathRound(max) }));
+    lines.push(S('mathMin', { value: mathRound(min), name: names[minAt] || mathRound(min) }));
+    lines.push(S('mathRows', { n: values.length }));
+    if (kind === 'pie' || kind === 'doughnut') {
+      var shares = [];
+      for (var j = 0; j < values.length; j++) {
+        var pct = total ? Math.round(values[j] / total * 1000) / 10 : 0;
+        shares.push((names[j] || mathRound(values[j])) + ' ' + pct + '%');
+      }
+      lines.push(S('mathShare', { list: shares.join(', ') }));
+    }
+    return lines;
+  }
+
+  function mathShowSummary(kind) {
+    MATH.summary = mathSummary(kind);
+    var line = $('math-summary');
+    if (line) {
+      line.hidden = !MATH.summary.length;
+      line.textContent = MATH.summary.join(' · ');
+    }
+  }
+
+  /* the column a chart is most likely to be made of: the first one with numbers in it */
+  function mathNumericColumn() {
+    for (var c = 0; c < MATH.headers.length; c++) {
+      var n = 0;
+      for (var r = 0; r < MATH.rows.length; r++) if (!isNaN(parseFloat(MATH.rows[r][c]))) n++;
+      if (n >= 2) return c;
+    }
+    return -1;
+  }
+
+  function mathFillColumns() {
+    var col = $('math-col'), lab = $('math-labelcol');
+    if (!col) return;
+    col.innerHTML = '';
+    if (lab) lab.innerHTML = '';
+    var none = document.createElement('option');
+    none.value = '-1';
+    none.textContent = S('mathNoLabelColumn');
+    if (lab) lab.appendChild(none);
+    for (var i = 0; i < MATH.headers.length; i++) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = MATH.headers[i] || ('#' + (i + 1));
+      col.appendChild(o);
+      if (lab) lab.appendChild(o.cloneNode(true));
+    }
+    if ($('math-col-row')) $('math-col-row').hidden = !MATH.headers.length;
+    if ($('math-label-row')) $('math-label-row').hidden = !MATH.headers.length;
+  }
+
+  function mathUseSheet() {
+    var col = $('math-col') ? parseInt($('math-col').value, 10) : -1;
+    var lab = $('math-labelcol') ? parseInt($('math-labelcol').value, 10) : -1;
+    MATH.col = isFinite(col) ? col : -1;
+    MATH.labelCol = isFinite(lab) ? lab : -1;
+    MATH.chart = -1;
+    if (MATH.col < 0) return;
+    var values = [], names = [];
+    for (var i = 0; i < MATH.rows.length; i++) {
+      var v = parseFloat(MATH.rows[i][MATH.col]);
+      if (isNaN(v)) continue;
+      values.push(v);
+      if (MATH.labelCol >= 0) names.push(String(MATH.rows[i][MATH.labelCol] || ''));
+    }
+    MATH.values = values;
+    MATH.labels = names;
+    MATH.title = MATH.headers[MATH.col] || '';
+    if ($('math-values')) $('math-values').value = values.join(', ');
+    if ($('math-labels')) $('math-labels').value = names.join(', ');
+    mathShowSummary($('math-kind') ? $('math-kind').value : 'bars');
+  }
+
+  var MATH_KIND = { barChart: 'bars', pieChart: 'pie', doughnutChart: 'pie',
+                    lineChart: 'axes', areaChart: 'bars', scatterChart: 'axes' };
+
+  function mathUseChart(index) {
+    var c = MATH.charts[index];
+    if (!c) return;
+    MATH.chart = index;
+    MATH.values = c.values.slice();
+    MATH.labels = (c.categories || []).slice();
+    MATH.title = c.title || '';
+    if ($('math-kind') && MATH_KIND[c.kind]) $('math-kind').value = MATH_KIND[c.kind];
+    if ($('math-values')) $('math-values').value = MATH.values.join(', ');
+    if ($('math-labels')) $('math-labels').value = MATH.labels.join(', ');
+    mathShowSummary($('math-kind') ? $('math-kind').value : 'bars');
+  }
+
+  function mathFillCharts() {
+    var sel = $('math-chart');
+    if (!sel) return;
+    sel.innerHTML = '';
+    for (var i = 0; i < MATH.charts.length; i++) {
+      var c = MATH.charts[i];
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = c.title + (c.ok ? '' : ' (' + S('mathChartUnreadable') + ')');
+      sel.appendChild(o);
+    }
+    if ($('math-chart-row')) $('math-chart-row').hidden = !MATH.charts.length;
+  }
+
+  function mathReadSheet(file) {
+    if (!file) return;
+    var name = String(file.name || '');
+    var ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+    mathStatus(S('tactileWorking'), 'good');
+    MATH.charts = [];
+    MATH.chart = -1;
+    MATH.values = [];
+    MATH.labels = [];
+    function take(rows) {
+      rows = (rows || []).filter(function (r) { return r && r.length && r.join('').trim(); });
+      if (!rows.length) { mathStatus(S('tableEmpty'), 'bad'); return; }
+      MATH.rows = rows.slice(1);
+      MATH.headers = rows[0].map(function (h) { return String(h || '').trim(); });
+      mathFillColumns();
+      var auto = mathNumericColumn();
+      if ($('math-col') && auto >= 0) $('math-col').value = String(auto);
+      if ($('math-labelcol') && MATH.headers.length > 1) {
+        for (var c = 0; c < MATH.headers.length; c++) {
+          if (c === auto) continue;
+          var text = 0;
+          for (var r = 0; r < MATH.rows.length; r++) if (String(MATH.rows[r][c] || '').trim() && isNaN(parseFloat(MATH.rows[r][c]))) text++;
+          if (text >= 2) { $('math-labelcol').value = String(c); break; }
+        }
+      }
+      mathUseSheet();
+      mathFillCharts();
+      if (MATH.charts.length && MATH.charts[0].ok) mathUseChart(0);
+      mathStatus(S('mathSheet', { name: name, n: MATH.rows.length,
+        col: MATH.chart >= 0 ? MATH.charts[MATH.chart].title : MATH.title }), 'good');
+    }
+    function withCharts(rows) {
+      if (!((ext === 'xlsx' || ext === 'xlsm') && window.Xlsx && window.Xlsx.charts)) { take(rows); return; }
+      window.Xlsx.charts(file).then(function (list) {
+        MATH.charts = list || [];
+        take(rows);
+      }).catch(function () { MATH.charts = []; take(rows); });
+    }
+    if ((ext === 'xlsx' || ext === 'xlsm') && window.Xlsx) {
+      window.Xlsx.extract(file).then(withCharts).catch(function () { mathStatus(S('tactileBadType'), 'bad'); });
+      return;
+    }
+    if (ext === 'csv' || /^text\//.test(file.type || '')) {
+      file.text().then(function (text) {
+        var rows = String(text || '').split(/\r?\n/).filter(function (l) { return l.trim(); })
+          .map(function (l) { return l.split(/[,\t]/); });
+        withCharts(rows);
+      }).catch(function () { mathStatus(S('tactileBadType'), 'bad'); });
+      return;
+    }
+    mathStatus(S('tactileBadType'), 'bad');
+  }
+
   function mathMake() {
     if (!window.TACTILE) { tacStatus(S('tactileNoEngine'), 'bad'); return; }
     if (!window.TactileMath) { tacStatus(S('mathNoEngine'), 'bad'); return; }
     var kind = $('math-kind') ? $('math-kind').value : 'numberline';
     var raw = $('math-values') ? String($('math-values').value || '') : '';
     var names = $('math-labels') ? String($('math-labels').value || '').split(',') : [];
-    var values = [];
-    var parts = raw.split(/[,;\s]+/);
-    for (var i = 0; i < parts.length; i++) {
-      var v = parseFloat(parts[i]);
-      if (!isNaN(v)) values.push(v);
+    var values = MATH.values.slice();
+    if (!values.length) {
+      var parts = raw.split(/[,;\s]+/);
+      for (var i = 0; i < parts.length; i++) {
+        var v = parseFloat(parts[i]);
+        if (!isNaN(v)) values.push(v);
+      }
     }
     for (var nm = 0; nm < names.length; nm++) names[nm] = String(names[nm] || '').trim();
     if (!values.length) { mathStatus(S('mathNoNumbers'), 'bad'); return; }
+    if (MATH.values.length) mathShowSummary(kind);
     var built = TactileMath.build(kind, values, names, {
       a4: TACTILE.A4,
+      title: MATH.values.length ? MATH.title : '',
+      summary: MATH.summary,
       translate: function (text) { return tacBookLines(text, 40)[0] || []; }
     });
     showModelPage(built, function (check) {
@@ -5206,6 +5389,21 @@
       tableRead(file, function () {});
     });
     on('geo-make', 'click', geoMake);
+    if ($('math-file')) on('math-file', 'change', function () {
+      var f = this.files && this.files[0];
+      this.value = '';
+      mathReadSheet(f);
+    });
+    if ($('math-col')) on('math-col', 'change', mathUseSheet);
+    if ($('math-labelcol')) on('math-labelcol', 'change', mathUseSheet);
+    if ($('math-kind')) on('math-kind', 'change', function () {
+      if (MATH.chart >= 0) mathShowSummary(this.value); else mathUseSheet();
+    });
+    if ($('math-chart')) on('math-chart', 'change', function () {
+      var i = parseInt(this.value, 10);
+      if (isFinite(i) && MATH.charts[i] && MATH.charts[i].ok) mathUseChart(i);
+      else mathStatus(S('mathChartUnreadable'), 'bad');
+    });
     on('table-make', 'click', tableFromBox);
     on('btn-table-emboss', 'click', sheetEmboss);
     on('btn-table-brf', 'click', sheetDownload);
@@ -5705,6 +5903,7 @@
     lines.push(S('tacDescPages', { n: pages }));
     var label = tacLabelText();
     if (label) lines.push(S('tacLabelSaid', { text: label }));
+    if (MATH.summary && MATH.summary.length) for (var mi = 0; mi < MATH.summary.length; mi++) lines.push(MATH.summary[mi]);
     var outs = (TAC && TAC.pageOuts) ? TAC.pageOuts : [];
     if (outs.length) {
       try {

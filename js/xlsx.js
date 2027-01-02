@@ -99,5 +99,70 @@
     return rows.filter(function (r) { return r.some(function (c) { return String(c).trim(); }); });
   }
 
-  return { extract: extract, sharedStrings: sharedStrings, sheetRows: sheetRows, columnOf: columnOf };
+
+  /* A sheet can carry charts of its own. The chart is not a picture to be traced: its type, its
+     title, its categories and its numbers are all written in the file, and they are read here so
+     the same chart can be drawn for the fingers from the numbers that made it. */
+  function rangeOf(ref) {
+    var m = String(ref || '').match(/(?:\[[^\]]*\])?[^!]*!?\$?([A-Z]+)\$?(\d+)?(?::\$?([A-Z]+)\$?(\d+))?/i);
+    if (!m) return null;
+    var c1 = columnOf(m[1]);
+    var c2 = m[3] ? columnOf(m[3]) : c1;
+    var r1 = m[2] ? parseInt(m[2], 10) - 1 : 0;
+    var r2 = m[4] ? parseInt(m[4], 10) - 1 : r1;
+    if (c1 < 0 || c2 < 0) return null;
+    return { c1: c1, c2: c2, r1: r1, r2: r2 };
+  }
+
+  function pick(xml, tag) {
+    var m = String(xml || '').match(new RegExp('<' + tag + '\\b[\\s\\S]*?</' + tag + '>', 'i'));
+    return m ? m[0] : '';
+  }
+
+  async function charts(file) {
+    var lib = dep('Zip');
+    if (!lib) throw new Error('no zip reader');
+    var buf = await file.arrayBuffer();
+    var z = lib.open(buf);
+    var names = z.names();
+    var chartNames = names.filter(function (n) { return /(^|\/)charts\/[^\/]+\.xml$/i.test(n); }).sort();
+    if (!chartNames.length) return [];
+    var sheetName = names.filter(function (n) { return /worksheets\/sheet1\.xml$/i.test(n); })[0]
+      || names.filter(function (n) { return /worksheets\/.*\.xml$/i.test(n); }).sort()[0];
+    if (!sheetName) return [];
+    var sharedName = names.filter(function (n) { return /sharedStrings\.xml$/i.test(n); })[0];
+    var shared = sharedName ? sharedStrings(await z.text(sharedName)) : [];
+    var rows = sheetRows(await z.text(sheetName), shared);
+    var out = [];
+    for (var i = 0; i < chartNames.length; i++) {
+      var xml = await z.text(chartNames[i]);
+      if (!xml) continue;
+      var kind = '';
+      var kinds = ['barChart', 'pieChart', 'doughnutChart', 'lineChart', 'areaChart', 'scatterChart'];
+      for (var k = 0; k < kinds.length; k++) {
+        /* the chart part may write its elements with the c: prefix or without it */
+        if (xml.indexOf('<' + kinds[k]) >= 0 || xml.indexOf('<c:' + kinds[k]) >= 0) { kind = kinds[k]; break; }
+      }
+      if (!kind) continue;
+      var titleTag = pick(xml, 'c:title') || pick(xml, 'title');
+      var title = (titleTag.match(/<a:t>([\s\S]*?)<\/a:t>/i) || [])[1] || '';
+      var ser = pick(xml, 'c:ser') || pick(xml, 'ser');
+      var catRef = (pick(ser, 'c:cat').match(/<c:f>([\s\S]*?)<\/c:f>/i) || [])[1] || '';
+      var valRef = (pick(ser, 'c:val').match(/<c:f>([\s\S]*?)<\/c:f>/i) || [])[1] || '';
+      var catR = rangeOf(catRef), valR = rangeOf(valRef);
+      if (!valR) { out.push({ title: title || ('Chart ' + (i + 1)), kind: kind, ok: false }); continue; }
+      var cats = [], vals = [];
+      for (var r = valR.r1; r <= valR.r2; r++) {
+        var row = rows[r] || [];
+        var v = parseFloat(row[valR.c1]);
+        if (isNaN(v)) continue;
+        vals.push(v);
+        cats.push(catR ? String((rows[r] || [])[catR.c1] || '') : String(v));
+      }
+      out.push({ title: title || ('Chart ' + (i + 1)), kind: kind, ok: vals.length > 0, categories: cats, values: vals });
+    }
+    return out;
+  }
+
+  return { extract: extract, charts: charts, sharedStrings: sharedStrings, sheetRows: sheetRows, columnOf: columnOf };
 }));
