@@ -60,6 +60,31 @@ PAGES = [
                   "free braille tool, ब्रेल सेतु परिचय, ब्रेल टूल"),
     ),
     dict(
+        file="guide.html", page="guide", shell=True, schema="page",
+        title_en="{site} — User guide: every part, step by step",
+        title_hi="{site} — यूज़र गाइड: हर हिस्सा, कदम-दर-कदम",
+        desc_en=("How to use every part of {site}: text to braille, Word, Excel, EPUB and PDF "
+                 "files, tactile pages, BRF back to text, tables, maps, pictures, maths, geometry, "
+                 "books and the app."),
+        desc_hi=("{site} का हर हिस्सा कैसे चलाएँ: टेक्स्ट से ब्रेल, Word, Excel, EPUB और PDF "
+                 "फ़ाइलें, टैक्टाइल पेज, BRF से टेक्स्ट, तालिका, नक़्शा, चित्र, गणित, ज्यामिति, "
+                 "किताब और ऐप।"),
+        og_alt="{site}: the user guide",
+        keywords=("Braille Setu guide, how to make braille, braille from Word, braille from PDF, "
+                  "tactile graphics guide, ब्रेल सेतु गाइड, ब्रेल कैसे बनाएँ"),
+    ),
+    dict(
+        file="shortcuts.html", page="shortcuts", shell=True, schema="page",
+        title_en="{site} — Shortcuts: every key in one place",
+        title_hi="{site} — शॉर्टकट: हर कुंजी एक जगह",
+        desc_en=("Every keyboard shortcut in {site} and in the Windows app, in one place, readable "
+                 "from the keyboard."),
+        desc_hi=("{site} और Windows ऐप के सारे कीबोर्ड शॉर्टकट एक जगह, कीबोर्ड से पढ़ने लायक।"),
+        og_alt="{site}: keyboard shortcuts",
+        keywords=("Braille Setu shortcuts, keyboard shortcuts braille, Alt T translate, "
+                  "ब्रेल सेतु शॉर्टकट, कीबोर्ड शॉर्टकट"),
+    ),
+    dict(
         file="privacy.html", page="privacy", shell=True, schema="page",
         title_en="{site} — Privacy",
         title_hi="{site} — प्राइवेसी",

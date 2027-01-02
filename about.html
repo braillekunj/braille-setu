@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: about the braille tool and who makes it">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"AboutPage","@id":"https://braillekunj.github.io/braille-setu/about.html#page","url":"https://braillekunj.github.io/braille-setu/about.html","name":"Braille Setu — About: what it is, who it is for, and who makes it","description":"What Braille Setu is, what it does and does not do, who it is for, and who makes it. Hindi to Bharati Braille 2.1 and English to UEB, in the browser.","inLanguage":["en","hi"],"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"},"about":{"@id":"https://braillekunj.github.io/braille-setu/#app"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270102014906">
+<link rel="stylesheet" href="style.css?v=20270102015119">
 <!-- /build:head -->
 <!-- build:body -->
 <body data-shell="1" data-page="about" data-title-en="{site} — About: what it is, who it is for, and who makes it" data-title-hi="{site} — परिचय: यह क्या है, किसके लिए है, और इसे कौन बनाता है" data-desc-en="What {site} is, what it does and does not do, who it is for, and who makes it. Hindi to Bharati Braille 2.1 and English to UEB, in the browser." data-desc-hi="{site} क्या है, क्या करता है और क्या नहीं, किसके लिए है, और इसे कौन बनाता है। हिंदी से भारती ब्रेल 2.1 और अंग्रेज़ी से UEB, ब्राउज़र में।">
@@ -42,70 +42,104 @@
 
 <header class="top" id="site-header"></header>
 
-  <main id="main" class="page card" tabindex="-1">
+<main id="main" class="page card" tabindex="-1">
   <div id="page-en">
     <h1>About</h1>
-    <p class="lede"><span data-site-name>Braille Setu</span> turns text into braille you can print, and turns braille files back into text.</p>
+    <p class="lede"><span data-site-name>Braille Setu</span> turns text into braille you can print, and turns braille files back into text. It runs in the browser, on a phone or a computer, and it works with no internet.</p>
 
-    <h2 id="a-text">Text to braille</h2>
-    <p>Paste or type text and press Translate. The language and the grade appear under the box once there is text to translate. Hindi goes into Bharati Braille 2.1; English goes into UEB Grade 1 or Grade 2.</p>
-    <p>Before you print, the page tells you how much paper the sheet needs: how many pages and how many sheets.</p>
+    <h2 id="a-for">Who it is for</h2>
+    <p>Teachers who make braille for their students. Parents who braille a chapter the night before. Students who need one page, now, and have no braille software on the machine in front of them.</p>
+    <p>It is made to be used without sight: every control has a name, every control is reachable from the keyboard, and every result is spoken.</p>
 
-    <h2 id="a-file">The .brf file</h2>
-    <p>The result saves as a .brf file. That is the file an embosser prints and a braille display opens, and it works with any braille program.</p>
-    <p>You choose the paper, the margins, page numbers and the blank line between paragraphs, so the braille fits the paper you have.</p>
+    <h2 id="a-does">What it does</h2>
+    <ul>
+      <li>Hindi into Bharati Braille 2.1, and English into UEB Grade 1 or Grade 2.</li>
+      <li>A <code>.brf</code> file for any embosser, with the paper, margins and page numbers you choose.</li>
+      <li>Word, Excel, EPUB and PDF files read straight into braille. A table inside a Word file becomes a braille table where it stands, and a heading stays a heading.</li>
+      <li>Books: several chapters in one file, with a contents page and page numbers that can follow the print book's pages.</li>
+      <li>Tactile pages from a picture: the page is redrawn for the fingers, and it says in words what it holds.</li>
+      <li>Ready pages for maths, geometry, a table, the map of India and a shelf of pictures.</li>
+      <li>A <code>.brf</code> file read back as text, so a file someone sends you can be read without braille software.</li>
+    </ul>
 
-    <h2 id="a-back">BRF to text</h2>
-    <p>A .brf file reads back as text, on a phone or on a computer, so a file someone sends you can be read without braille software.</p>
-
-    <h2 id="a-tactile">Tactile graphics</h2>
-    <p>An image can be turned into a page that is felt rather than read. Upload a line drawing, a map outline, a chart or a diagram, and the page redraws it for the fingers: lines a dot wide, separate parts at least 3 mm apart, and nothing smaller than a finger can find.</p>
-    <p>It is redrawn at the size of the sheet, not shrunk onto it. A picture with more detail than one page can hold loses its smallest parts, and the page says how many were taken out.</p>
-    <p>A photograph is refused: a face or a street has no lines to feel, and a page of noise is worse than no page. The preview says in words what the page holds, because the page itself is for fingers.</p>
-    <p>The result is a PDF on A4. Print it at 100% through the Index driver with graphics on, and the dots are embossed where they are drawn.</p>
-
-    <h2 id="a-print">Printing</h2>
-    <p>Press Print and the sheet goes to your embosser: over Wi-Fi at the address you saved, or through the embosser installed on a Windows computer.</p>
+    <h2 id="a-not">What it does not do</h2>
+    <ul>
+      <li>It does not read a scanned page: a PDF that is only a picture has no text in it, and the page says so instead of guessing.</li>
+      <li>It does not set maths in Nemeth or music in braille music code.</li>
+      <li>It translates Hindi and English only.</li>
+      <li>It does not check your braille for you. Read it, or have it read, before you print.</li>
+    </ul>
 
     <h2 id="a-who">Who makes it</h2>
-    <p>Accessible Tantra. The site and the Windows tool are made by Sumit Mahto.</p>
-    <p>Write to <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a>.</p>
+    <p><span data-site-name>Braille Setu</span> is made by <strong>Sumit Mahto</strong>, a computer trainer at The Blind Relief Association, Delhi, and the founder of Accessible Tantra. He is visually impaired himself and works with a screen reader and the keyboard, which is why this site is built the way it is: nothing on it needs a mouse, and nothing on it needs to be seen.</p>
+
+    <h2 id="a-bra">The Blind Relief Association, Delhi</h2>
+    <p>The Blind Relief Association, on Lodhi Road in Delhi, is a school and training centre for blind people. Sumit teaches in its IT department, which runs computer courses recognised by the Sector Skill Council for Persons with Disability (SCPwD). The students he teaches are the reason this tool exists: the braille they read has to be made somewhere.</p>
+
+    <h2 id="a-at">Accessible Tantra</h2>
+    <p>Accessible Tantra is Sumit's own accessibility initiative, started in June 2018 as Android Mobile Café. It is not a registered NGO and takes no CSR funds: it runs on what individuals put in. It trains visually impaired learners in computers and digital skills, and the students who are ready are kept on as trainers.</p>
+    <p>Its idea, in his words: not a separate world for disabled people, but making what already exists accessible. This tool follows that idea. Braille software that a teacher cannot afford, or cannot install, leaves the chapter unread. A page that opens in a browser, on the phone already in the hand, does not.</p>
+
+    <h2 id="a-free">Free, and private</h2>
+    <p>It is free, with no account. Your text is translated in your own browser and is not sent anywhere. The only thing it needs is a browser.</p>
+    <p>The whole site also works offline: save the page once and it opens again with no signal.</p>
+
+    <h2 id="a-contact">Write</h2>
+    <p>Questions, a bug, a language you need: <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a>.</p>
+    <p class="more-link"><a href="guide.html">The full guide</a> · <a href="shortcuts.html">Shortcuts</a></p>
   </div>
 
   <div id="page-hi" lang="hi" hidden>
     <h1>परिचय</h1>
-    <p class="lede"><span data-site-name>Braille Setu</span> टेक्स्ट को ब्रेल में बदलता है जिसे आप छाप सकें, और ब्रेल फ़ाइल को वापस टेक्स्ट में।</p>
+    <p class="lede"><span data-site-name>Braille Setu</span> टेक्स्ट को ब्रेल में बदलता है जिसे आप छाप सकें, और ब्रेल फ़ाइल को वापस टेक्स्ट में। यह ब्राउज़र में चलता है, फ़ोन या कंप्यूटर पर, और बिना इंटरनेट भी काम करता है।</p>
 
-    <h2 id="h-text">टेक्स्ट से ब्रेल</h2>
-    <p>टेक्स्ट पेस्ट या टाइप कीजिए और Translate दबाइए। भाषा और ग्रेड बॉक्स के नीचे तभी दिखते हैं जब टेक्स्ट हो। हिंदी भारती ब्रेल 2.1 में जाती है; अंग्रेज़ी UEB ग्रेड 1 या ग्रेड 2 में।</p>
-    <p>छापने से पहले पेज बताता है कि कितना कागज़ लगेगा: कितने पेज और कितनी शीट।</p>
+    <h2 id="h-a-for">किसके लिए है</h2>
+    <p>उन शिक्षकों के लिए जो अपने छात्रों के लिए ब्रेल बनाते हैं। उन माता-पिता के लिए जो रात में एक अध्याय ब्रेल करते हैं। उन छात्रों के लिए जिन्हें अभी एक पेज चाहिए और सामने वाले कंप्यूटर पर कोई ब्रेल सॉफ़्टवेयर नहीं है।</p>
+    <p>यह बिना देखे इस्तेमाल के लिए बना है: हर कंट्रोल का नाम है, हर कंट्रोल कीबोर्ड से पहुँच में है, और हर नतीजा बोला जाता है।</p>
 
-    <h2 id="h-file">.brf फ़ाइल</h2>
-    <p>नतीजा .brf फ़ाइल के रूप में सेव होता है। यही फ़ाइल एम्बॉसर छापता है और ब्रेल डिस्प्ले खोलता है, और यह किसी भी ब्रेल प्रोग्राम में चलती है।</p>
-    <p>कागज़, मार्जिन, पेज नंबर और पैराग्राफ़ के बीच खाली लाइन आप चुनते हैं, ताकि ब्रेल आपके कागज़ पर फ़िट हो।</p>
+    <h2 id="h-a-does">यह क्या करता है</h2>
+    <ul>
+      <li>हिंदी को भारती ब्रेल 2.1 में, और अंग्रेज़ी को UEB ग्रेड 1 या ग्रेड 2 में।</li>
+      <li>किसी भी एम्बॉसर के लिए <code>.brf</code> फ़ाइल, आपके चुने कागज़, मार्जिन और पेज नंबर के साथ।</li>
+      <li>Word, Excel, EPUB और PDF फ़ाइलें सीधे ब्रेल में। Word के अंदर की तालिका अपनी जगह ब्रेल तालिका बनती है, और हेडिंग हेडिंग ही रहती है।</li>
+      <li>किताब: कई अध्याय एक फ़ाइल में, विषय-सूची के साथ, और पेज नंबर छपाई की किताब के पेजों से मिलते हुए।</li>
+      <li>चित्र से टैक्टाइल पेज: पेज उँगलियों के लिए फिर से बनता है, और शब्दों में बताता है कि उसमें क्या है।</li>
+      <li>गणित, ज्यामिति, तालिका, भारत का नक़्शा और तैयार चित्रों की सूची।</li>
+      <li><code>.brf</code> फ़ाइल वापस टेक्स्ट में, ताकि किसी की भेजी फ़ाइल बिना ब्रेल सॉफ़्टवेयर के पढ़ी जा सके।</li>
+    </ul>
 
-    <h2 id="h-back">BRF टू टेक्स्ट</h2>
-    <p>.brf फ़ाइल वापस टेक्स्ट में पढ़ी जा सकती है, फ़ोन या कंप्यूटर पर, ताकि किसी की भेजी फ़ाइल बिना ब्रेल सॉफ़्टवेयर के पढ़ी जा सके।</p>
+    <h2 id="h-a-not">यह क्या नहीं करता</h2>
+    <ul>
+      <li>स्कैन किया हुआ पेज नहीं पढ़ता: जिस PDF में सिर्फ़ तस्वीर है, उसमें टेक्स्ट ही नहीं होता, और पेज अंदाज़ा लगाने के बजाय साफ़ बता देता है।</li>
+      <li>गणित को नेमेथ में और संगीत को ब्रेल संगीत कोड में नहीं लिखता।</li>
+      <li>सिर्फ़ हिंदी और अंग्रेज़ी का अनुवाद करता है।</li>
+      <li>आपका ब्रेल आपके लिए जाँचता नहीं। छापने से पहले उसे पढ़ लीजिए, या किसी से पढ़वा लीजिए।</li>
+    </ul>
 
-    <h2 id="h-tactile">टैक्टाइल ग्राफ़िक्स</h2>
-    <p>किसी इमेज को ऐसे पेज में बदला जा सकता है जिसे पढ़ा नहीं, छूकर समझा जाता है। लाइन ड्रॉइंग, नक़्शे की आउटलाइन, चार्ट या डायग्राम अपलोड कीजिए, और पेज उसे उँगलियों के लिए फिर से बनाता है: लाइन एक डॉट चौड़ी, अलग हिस्सों के बीच कम से कम 3 mm, और कुछ भी इतना छोटा नहीं जो उँगली को न मिले।</p>
-    <p>यह शीट के नाप पर फिर से बनता है, शीट पर सिकोड़ा नहीं जाता। एक पेज से ज़्यादा डिटेल वाली इमेज के सबसे छोटे हिस्से हट जाते हैं, और पेज बताता है कि कितने हटे।</p>
-    <p>फ़ोटो नहीं बनती: चेहरे या सड़क में छूने लायक लाइनें नहीं होतीं, और शोर भरा पेज ख़ाली पेज से बुरा है। प्रीव्यू शब्दों में बताता है कि पेज में क्या है, क्योंकि पेज ख़ुद उँगलियों के लिए है।</p>
-    <p>नतीजा A4 पर एक PDF है। उसे Index ड्राइवर से 100% पर, graphics चालू रखकर छापिए, और डॉट वहीं उभरते हैं जहाँ वे बने हैं।</p>
+    <h2 id="h-a-who">इसे कौन बनाता है</h2>
+    <p><span data-site-name>Braille Setu</span> <strong>सुमित महतो</strong> बनाते हैं, जो दिल्ली के ब्लाइंड रिलीफ़ एसोसिएशन में कंप्यूटर प्रशिक्षक हैं और Accessible Tantra के संस्थापक हैं। वे ख़ुद दृष्टिबाधित हैं और स्क्रीन रीडर तथा कीबोर्ड से काम करते हैं, इसलिए यह साइट ऐसी बनी है: यहाँ किसी चीज़ के लिए माउस नहीं चाहिए, और किसी चीज़ को देखना नहीं पड़ता।</p>
 
-    <h2 id="h-print">Print</h2>
-    <p>Print दबाइए और शीट आपके एम्बॉसर पर जाती है: वाई-फ़ाई से उस पते पर जो आपने सेव किया, या Windows कंप्यूटर पर लगे एम्बॉसर से।</p>
+    <h2 id="h-a-bra">ब्लाइंड रिलीफ़ एसोसिएशन, दिल्ली</h2>
+    <p>दिल्ली के लोधी रोड पर ब्लाइंड रिलीफ़ एसोसिएशन दृष्टिबाधित लोगों का स्कूल और प्रशिक्षण केंद्र है। सुमित वहाँ के IT विभाग में पढ़ाते हैं, जहाँ SCPwD (Sector Skill Council for Persons with Disability) से मान्यता प्राप्त कंप्यूटर कोर्स चलते हैं। वही छात्र इस टूल की वजह हैं: जो ब्रेल वे पढ़ते हैं, वह कहीं बनना तो पड़ता है।</p>
 
-    <h2 id="h-who">इसे कौन बनाता है</h2>
-    <p>Accessible Tantra। साइट और Windows टूल सुमित मेहतो बनाते हैं।</p>
-    <p>लिखिए <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a> पर।</p>
+    <h2 id="h-a-at">Accessible Tantra</h2>
+    <p>Accessible Tantra सुमित की अपनी पहल है, जो जून 2018 में "Android Mobile Café" के नाम से शुरू हुई। यह पंजीकृत NGO नहीं है और CSR फ़ंड नहीं लेती: यह उसी से चलती है जो लोग अपनी तरफ़ से डालते हैं। यह दृष्टिबाधित लोगों को कंप्यूटर और डिजिटल कौशल सिखाती है, और जो छात्र तैयार हो जाते हैं उन्हें प्रशिक्षक बनाकर रखती है।</p>
+    <p>इसका विचार उनके शब्दों में: दिव्यांग लोगों के लिए अलग दुनिया नहीं, बल्कि जो पहले से है उसे सबके लिए उपलब्ध बनाना। यह टूल उसी विचार पर चलता है। जो ब्रेल सॉफ़्टवेयर कोई शिक्षक ख़रीद नहीं सकता, या जमा नहीं कर सकता, उसके पास अध्याय पढ़ा नहीं जाता। जो पेज ब्राउज़र में खुल जाए, उसी फ़ोन पर, वह पढ़ा जाता है।</p>
+
+    <h2 id="h-a-free">मुफ़्त, और निजी</h2>
+    <p>यह मुफ़्त है, कोई खाता नहीं। आपका टेक्स्ट आपके ही ब्राउज़र में ब्रेल बनता है और कहीं नहीं भेजा जाता। बस एक ब्राउज़र चाहिए।</p>
+    <p>पूरी साइट बिना इंटरनेट भी चलती है: पेज एक बार सेव कीजिए, फिर बिना सिग्नल के भी खुलेगा।</p>
+
+    <h2 id="h-a-contact">लिखिए</h2>
+    <p>सवाल, कोई गड़बड़, या कोई भाषा चाहिए: <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a>।</p>
+    <p class="more-link"><a href="guide.html">पूरी गाइड</a> · <a href="shortcuts.html">शॉर्टकट</a></p>
   </div>
 </main>
 
 <footer class="foot" id="site-footer"></footer>
 
-<script src="js/min/fresh.js?v=20270102014906"></script>
-<script src="js/min/config.js?v=20270102014906"></script>
-<script src="js/min/site.js?v=20270102014906"></script>
+<script src="js/min/fresh.js?v=20270102015119"></script>
+<script src="js/min/config.js?v=20270102015119"></script>
+<script src="js/min/site.js?v=20270102015119"></script>
 </body>
 </html>

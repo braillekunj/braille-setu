@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: your text stays in your browser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebPage","@id":"https://braillekunj.github.io/braille-setu/privacy.html#page","url":"https://braillekunj.github.io/braille-setu/privacy.html","name":"Braille Setu — Privacy","description":"How Braille Setu handles your text: it stays in your browser, with no account, no cookies and no tracking.","inLanguage":["en","hi"],"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270102014906">
+<link rel="stylesheet" href="style.css?v=20270102015119">
 <!-- /build:head -->
 <!-- build:body -->
 <body data-shell="1" data-page="privacy" data-title-en="{site} — Privacy" data-title-hi="{site} — प्राइवेसी" data-desc-en="How {site} handles your text: it stays in your browser, with no account, no cookies and no tracking." data-desc-hi="आपका टेक्स्ट {site} पर कैसे रहता है: ब्राउज़र में ही, बिना अकाउंट, बिना कुकी, बिना tracking।">
@@ -45,29 +45,69 @@
 <main id="main" class="page card" tabindex="-1">
   <div id="page-en">
     <h1>Privacy</h1>
-    <p class="lede">Nothing you type or choose leaves your device.</p>
-    <p>The text and the files stay in your browser. Nothing is uploaded to a server.</p>
-    <p>There is no account, no cookie, no analytics and no tracking.</p>
-    <p>The only thing this site keeps is the embosser's address and name, stored on this device.</p>
-    <p>Printing sends the file only to the embosser on your own network, or to the tool on the computer you are using.</p>
-    <p>Write to <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a> with any question about this.</p>
-  </div>
-  <div id="page-hi" lang="hi" hidden>
-    <h1>प्राइवेसी</h1>
-    <p class="lede">आप जो भी लिखते या चुनते हैं, वह आपके डिवाइस से बाहर नहीं जाता।</p>
-    <p>टेक्स्ट और फ़ाइलें आपके ब्राउज़र में ही रहती हैं। किसी सर्वर पर कुछ नहीं जाता।</p>
-    <p>कोई अकाउंट नहीं, कोई कुकी नहीं, कोई analytics नहीं, कोई tracking नहीं।</p>
-    <p>यह साइट सिर्फ़ एम्बॉसर का पता और नाम इस डिवाइस पर सहेजती है।</p>
-    <p>छपाई पर फ़ाइल सिर्फ़ आपके अपने नेटवर्क के एम्बॉसर तक, या उसी कंप्यूटर पर चल रहे टूल तक जाती है।</p>
-    <p>इस बारे में कोई भी सवाल हो तो लिखिए: <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a>।</p>
+    <p class="lede">Your text, your files and your pictures are read in your own browser. They are not sent to us, and there is no account to send them with.</p>
+
+    <h2 id="p-taken">What is collected</h2>
+    <p>Nothing. There is no account, no sign-up, no cookie for tracking, no analytics, no advertising, and no third-party script on the page.</p>
+    <p>What you type, the files you open and the pictures you upload stay in the browser's memory on your device. When you close the page, they are gone.</p>
+
+    <h2 id="p-kept">What stays on your device</h2>
+    <p>Your settings are remembered in the browser's own storage, so you do not set them again every time: the paper size, the margins, the language, the English grade, whether pages carry a number, and the embosser's address if you saved one.</p>
+    <p>That is all that is stored. It stays on your device, and clearing the site's data in your browser deletes it.</p>
+
+    <h2 id="p-embosser">When you print</h2>
+    <p>Pressing <strong>Emboss</strong> sends the braille file to the address you saved, on your own network, or to the <span data-site-name>Braille Setu</span> tool running on your own computer at <code>127.0.0.1:8741</code>. That is the only time anything leaves the browser, and it goes to your embosser, not to us.</p>
+    <p>Pressing <strong>Print</strong> opens the browser's own print dialog, and the sheet goes to whatever printer you choose there.</p>
+
+    <h2 id="p-host">The web server</h2>
+    <p>The pages themselves come from GitHub Pages. Like any web server, it sees the request for a page: the address asked for, the time, and the usual technical details such as your browser and your network address. Your text is not part of that request, because your text never leaves your browser.</p>
+
+    <h2 id="p-account">The account, when it opens</h2>
+    <p>The account page exists and is closed. Nothing on the site links to it, and nothing needs it. It is not open today, so nothing is stored about you today.</p>
+    <p>When it opens, an account will need an email address and a password, and it will keep what you ask it to keep, such as your settings and your saved books, on a server. This page will say exactly what is stored, where, and how to delete it, before the account opens. Until then this page describes the site as it is: no account, and nothing collected.</p>
+
+    <h2 id="p-children">Children</h2>
+    <p>The tool is used by teachers and by students of any age. Since nothing is collected, nothing is collected about a child either.</p>
+
+    <h2 id="p-contact">Questions</h2>
+    <p>Write to <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a>.</p>
   </div>
 
+  <div id="page-hi" lang="hi" hidden>
+    <h1>प्राइवेसी</h1>
+    <p class="lede">आपका टेक्स्ट, आपकी फ़ाइलें और आपकी तस्वीरें आपके ही ब्राउज़र में पढ़ी जाती हैं। वे हमें नहीं भेजी जातीं, और भेजने के लिए कोई खाता भी नहीं है।</p>
+
+    <h2 id="h-p-taken">क्या लिया जाता है</h2>
+    <p>कुछ नहीं। कोई खाता नहीं, कोई साइन-अप नहीं, tracking के लिए कोई कुकी नहीं, कोई analytics नहीं, कोई विज्ञापन नहीं, और पेज पर किसी तीसरे पक्ष की स्क्रिप्ट नहीं।</p>
+    <p>आप जो टाइप करते हैं, जो फ़ाइलें खोलते हैं और जो तस्वीरें डालते हैं, वे आपके ही डिवाइस पर ब्राउज़र की मेमोरी में रहते हैं। पेज बंद करते ही वे चले जाते हैं।</p>
+
+    <h2 id="h-p-kept">आपके डिवाइस पर क्या रहता है</h2>
+    <p>आपकी सेटिंग्स ब्राउज़र के अपने स्टोरेज में याद रहती हैं, ताकि हर बार फिर से न बिठानी पड़ें: कागज़ का नाप, मार्जिन, भाषा, अंग्रेज़ी का ग्रेड, पेज नंबर हों या नहीं, और एम्बॉसर का पता अगर आपने सेव किया है।</p>
+    <p>बस इतना ही रखा जाता है। वह आपके डिवाइस पर ही रहता है, और ब्राउज़र में साइट का डेटा साफ़ करने पर मिट जाता है।</p>
+
+    <h2 id="h-p-embosser">छपाई के वक़्त</h2>
+    <p><strong>Emboss</strong> दबाने पर ब्रेल फ़ाइल उस पते पर जाती है जो आपने सेव किया है, आपके ही नेटवर्क में, या आपके ही कंप्यूटर पर चल रहे <span data-site-name>Braille Setu</span> टूल पर <code>127.0.0.1:8741</code>। ब्राउज़र से कुछ बाहर जाता है तो सिर्फ़ इसी वक़्त, और वह आपके एम्बॉसर तक जाता है, हम तक नहीं।</p>
+    <p><strong>Print</strong> दबाने पर ब्राउज़र का अपना प्रिंट डायलॉग खुलता है, और शीट वहाँ चुने गए प्रिंटर पर जाती है।</p>
+
+    <h2 id="h-p-host">वेब सर्वर</h2>
+    <p>पेज ख़ुद GitHub Pages से आते हैं। किसी भी वेब सर्वर की तरह उसे पेज की request दिखती है: कौन-सा पता माँगा गया, कब, और ब्राउज़र तथा नेटवर्क पता जैसी सामान्य तकनीकी बातें। आपका टेक्स्ट उस request में नहीं होता, क्योंकि आपका टेक्स्ट आपके ब्राउज़र से बाहर ही नहीं जाता।</p>
+
+    <h2 id="h-p-account">खाता, जब वह चालू होगा</h2>
+    <p>खाता वाला पेज मौजूद है और बंद है। साइट पर कोई उससे जुड़ा लिंक नहीं, और किसी काम के लिए वह चाहिए भी नहीं। आज वह चालू नहीं है, इसलिए आज आपके बारे में कुछ भी सेव नहीं होता।</p>
+    <p>जब वह चालू होगा, तब खाते के लिए ईमेल और पासवर्ड चाहिए होगा, और जो आप रखना चाहेंगे, जैसे आपकी सेटिंग्स और सेव की हुई किताबें, सर्वर पर रखी जाएँगी। खाता चालू होने से पहले यह पेज ठीक-ठीक बताएगा कि क्या सेव होगा, कहाँ होगा, और उसे कैसे मिटाया जाएगा। तब तक यह पेज साइट को वैसा ही बताता है जैसी वह है: कोई खाता नहीं, कुछ भी नहीं लिया जाता।</p>
+
+    <h2 id="h-p-children">बच्चे</h2>
+    <p>यह टूल शिक्षक भी इस्तेमाल करते हैं और किसी भी उम्र के छात्र भी। चूँकि कुछ भी नहीं लिया जाता, बच्चे के बारे में भी कुछ नहीं लिया जाता।</p>
+
+    <h2 id="h-p-contact">सवाल</h2>
+    <p>लिखिए <a href="mailto:accesstantra@gmail.com">accesstantra@gmail.com</a> पर।</p>
+  </div>
 </main>
 
 <footer class="foot" id="site-footer"></footer>
 
-<script src="js/min/fresh.js?v=20270102014906"></script>
-<script src="js/min/config.js?v=20270102014906"></script>
-<script src="js/min/site.js?v=20270102014906"></script>
+<script src="js/min/fresh.js?v=20270102015119"></script>
+<script src="js/min/config.js?v=20270102015119"></script>
+<script src="js/min/site.js?v=20270102015119"></script>
 </body>
 </html>

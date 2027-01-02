@@ -501,3 +501,9 @@ h3{font-size:var(--step-2);}
 .jump ul { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin: 0; padding: 0; }
 .jump a { font-size: .92rem; }
 @media print { .jump { display: none; } }
+
+.keys { border-collapse: collapse; margin: 0 0 1.2rem; width: 100%; }
+.keys th, .keys td { text-align: left; padding: .35rem .7rem .35rem 0; border-bottom: 1px solid rgba(0,0,0,.12); vertical-align: top; }
+.keys th { white-space: nowrap; font-weight: 600; }
+kbd { font: inherit; border: 1px solid currentColor; border-radius: .25rem; padding: 0 .3rem; }
+.more-link { margin-top: 1.4rem; }
