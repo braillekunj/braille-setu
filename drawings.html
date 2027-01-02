@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: drawings">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebPage","@id":"https://braillekunj.github.io/braille-setu/drawings.html#page","url":"https://braillekunj.github.io/braille-setu/drawings.html","name":"Braille Setu — drawings for the fingers: maths, geometry and the map","description":"A number line, a bar chart, axes, a pie chart, a histogram, a triangle, an angle, a circle, Pythagoras, and the map of India, drawn to size.","inLanguage":["en","hi"],"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270102034404">
+<link rel="stylesheet" href="style.css?v=20270102034748">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -191,6 +191,36 @@
     <p class="help" data-t="mapSource">Boundaries: Natural Earth, public domain.</p>
   </section>
 
+<section class="card" id="builder" aria-labelledby="build-heading" hidden>
+    <h2 id="build-heading" tabindex="-1" data-t="buildHeading">Build a page</h2>
+    <p class="lede" data-t="buildLede">Add one shape at a time: its size, where it sits, how far it is turned, and the label that goes beside it.</p>
+    <p class="setting">
+      <label for="build-kind" data-t="buildKind">Shape</label>
+      <select id="build-kind">
+        <option value="point" data-t="buildPoint">Point</option>
+        <option value="line" data-t="buildLine">Line</option>
+        <option value="triangle" data-t="buildTriangle">Triangle</option>
+        <option value="square" data-t="buildSquare">Square</option>
+        <option value="circle" data-t="buildCircle">Circle</option>
+        <option value="arc" data-t="buildArc">Arc</option>
+        <option value="polygon" data-t="buildPolygon">Polygon</option>
+        <option value="angle" data-t="buildAngle">Angle</option>
+      </select>
+    </p>
+    <p class="setting"><label for="build-size" data-t="buildSize">Size (mm)</label><input type="number" id="build-size" min="2" max="200" step="1" value="40" inputmode="numeric"></p>
+    <p class="setting" id="build-sides-row" hidden><label for="build-sides" data-t="buildSides">Sides</label><input type="number" id="build-sides" min="3" max="12" step="1" value="5" inputmode="numeric"></p>
+    <p class="setting" id="build-deg-row" hidden><label for="build-deg" data-t="buildDeg">Degrees</label><input type="number" id="build-deg" min="5" max="360" step="1" value="90" inputmode="numeric"></p>
+    <p class="setting"><label for="build-top" data-t="buildTop">From the top (mm)</label><input type="number" id="build-top" min="0" max="270" step="1" value="20" inputmode="numeric"></p>
+    <p class="setting"><label for="build-left" data-t="buildLeft">From the left (mm)</label><input type="number" id="build-left" min="0" max="190" step="1" value="20" inputmode="numeric"></p>
+    <p class="setting"><label for="build-rot" data-t="buildRot">Turned (degrees)</label><input type="number" id="build-rot" min="-180" max="180" step="1" value="0" inputmode="numeric"></p>
+    <p class="setting"><label for="build-label" data-t="buildLabel">Label</label><input type="text" id="build-label" autocomplete="off" spellcheck="false" value=""></p>
+    <p><button type="button" class="btn primary" id="build-add" data-t="buildAdd">Add it</button></p>
+    <ol class="book-list" id="build-list" role="list"></ol>
+    <p class="status" id="build-status" role="status" aria-live="polite"></p>
+    <p class="setting"><label for="build-scale" data-t="buildScale">1 cm on paper = how many mm</label><input type="number" id="build-scale" min="1" max="50" step="1" value="10" inputmode="numeric"></p>
+    <p><button type="button" class="btn primary" id="build-page" data-t="buildPage">Make page</button></p>
+  </section>
+
 <section class="card" id="draw-result" aria-labelledby="draw-result-heading">
     <h2 id="draw-result-heading" class="visually-hidden" data-t="resultHeading">Result</h2>
     <div id="tactile-result" hidden>
@@ -235,33 +265,35 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270102034404"></script>
-<script src="js/min/config.js?v=20270102034404"></script>
-<script src="js/min/site.js?v=20270102034404"></script>
-<script src="js/min/strings.js?v=20270102034404"></script>
-<script src="js/min/hindi.js?v=20270102034404"></script>
-<script src="js/min/english.js?v=20270102034404"></script>
-<script src="js/min/english2.js?v=20270102034404"></script>
-<script src="js/min/mixed.js?v=20270102034404"></script>
-<script src="js/min/brf.js?v=20270102034404"></script>
-<script src="js/min/pdf.js?v=20270102034404"></script>
-<script src="js/min/docx.js?v=20270102034404"></script>
-<script src="js/min/zip.js?v=20270102034404"></script>
-<script src="js/min/epub.js?v=20270102034404"></script>
-<script src="js/min/docxout.js?v=20270102034404"></script>
-<script src="js/min/brfread.js?v=20270102034404"></script>
-<script src="js/min/tactile.js?v=20270102034404"></script>
-<script src="js/min/tactilemath.js?v=20270102034404"></script>
-<script src="js/min/library.js?v=20270102034404"></script>
-<script src="js/min/map.js?v=20270102034404"></script>
-<script src="js/min/table.js?v=20270102034404"></script>
-<script src="js/min/rules.js?v=20270102034404"></script>
-<script src="js/min/xlsx.js?v=20270102034404"></script>
-<script src="js/min/geometry.js?v=20270102034404"></script>
-<script src="js/min/india.js?v=20270102034404"></script>
-<script src="js/min/book.js?v=20270102034404"></script>
-<script src="js/min/proof.js?v=20270102034404"></script>
-<script src="js/min/app.js?v=20270102034404"></script>
+<script src="js/min/fresh.js?v=20270102034748"></script>
+<script src="js/min/config.js?v=20270102034748"></script>
+<script src="js/min/site.js?v=20270102034748"></script>
+<script src="js/min/strings.js?v=20270102034748"></script>
+<script src="js/min/hindi.js?v=20270102034748"></script>
+<script src="js/min/english.js?v=20270102034748"></script>
+<script src="js/min/english2.js?v=20270102034748"></script>
+<script src="js/min/mixed.js?v=20270102034748"></script>
+<script src="js/min/brf.js?v=20270102034748"></script>
+<script src="js/min/pdf.js?v=20270102034748"></script>
+<script src="js/min/docx.js?v=20270102034748"></script>
+<script src="js/min/zip.js?v=20270102034748"></script>
+<script src="js/min/epub.js?v=20270102034748"></script>
+<script src="js/min/docxout.js?v=20270102034748"></script>
+<script src="js/min/brfread.js?v=20270102034748"></script>
+<script src="js/min/tactile.js?v=20270102034748"></script>
+<script src="js/min/tactilemath.js?v=20270102034748"></script>
+<script src="js/min/library.js?v=20270102034748"></script>
+<script src="js/min/map.js?v=20270102034748"></script>
+<script src="js/min/table.js?v=20270102034748"></script>
+<script src="js/min/rules.js?v=20270102034748"></script>
+<script src="js/min/xlsx.js?v=20270102034748"></script>
+<script src="js/min/builder.js?v=20270102034748"></script>
+<script src="js/min/builderui.js?v=20270102034748"></script>
+<script src="js/min/geometry.js?v=20270102034748"></script>
+<script src="js/min/india.js?v=20270102034748"></script>
+<script src="js/min/book.js?v=20270102034748"></script>
+<script src="js/min/proof.js?v=20270102034748"></script>
+<script src="js/min/app.js?v=20270102034748"></script>
 <script>(function(){function f(){var h=document.querySelector("main h1");if(h&&h.focus){try{h.focus();}catch(e){}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f();})();</script>
 </body>
 </html>

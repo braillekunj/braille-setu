@@ -30,6 +30,10 @@ window.PORTAL = {
      The day it is trusted, this one line says true and the file picker and the book's chapters
      take a .pdf again. */
   pdf: false,
+
+  /* The page builder on the drawings page: shapes added one at a time, read back in full,
+     and made into one page. It is on now that the whole flow works. */
+  builder: true,
   creditUrl: "https://accesstantra.com",
   filePrefix: "braille-setu",
   defaults: { cols: 40, rows: 25, pageNumbers: true },

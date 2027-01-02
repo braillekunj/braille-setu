@@ -4980,6 +4980,11 @@
 
   /* One page of a model - a maths template or a picture from the shelf - drawn, checked and
      put on screen the same way, so the two cannot drift apart. */
+  /* The builder on the drawings page makes the same kind of page as the presets, so it hands
+     its result to the same preview, checks and actions. Nothing else is shared. */
+  window.BuiltPage = function (built, done) { showModelPage(built, done); };
+  window.BuildTranslate = function (text) { return tacBookLines(String(text || ''), 40)[0] || []; };
+
   function showModelPage(built, announce) {
     var page = {
       ok: true, pitch: 1.6, cols: 0, rows: 0, grid: new Uint8Array(0),
