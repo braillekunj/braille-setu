@@ -2338,6 +2338,7 @@
       }
       DOC_TABLES = tables;
       DOC_HEADINGS = headings;
+      fileChapters(text, headings);
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
       settleLanguage(text);
@@ -2351,6 +2352,37 @@
     } catch (e) {
       fileFail('file-one', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'));
     }
+  }
+
+
+  /* A Word file that carries headings is a book already: a level-1 heading starts a chapter,
+     and the text under it belongs to that chapter. The chapters are filled in here, on the file
+     page, so nothing is added by hand and no second page is needed for it. A file without
+     headings stays one continuous document and this card never appears. */
+  function fileChapters(text, headings) {
+    var card = $('book');
+    if (!card) return;
+    BOOK.parts = [];
+    var lines = String(text || '').split('\n');
+    var starts = [], i;
+    if (headings && headings.length) {
+      for (i = 0; i < headings.length; i++) {
+        if (headings[i].level === 1 || !starts.length) starts.push(headings[i].line);
+      }
+    }
+    if (starts.length > 1) {
+      for (i = 0; i < starts.length; i++) {
+        var from = starts[i], to = (i + 1 < starts.length) ? starts[i + 1] : lines.length;
+        var title = String(lines[from] || '').trim() || (S('bookChapter') + ' ' + (i + 1));
+        var body = lines.slice(from + 1, to).join('\n').replace(/^\s+|\s+$/g, '');
+        if (!body) continue;
+        BOOK.parts.push({ name: title, text: body });
+      }
+    }
+    card.hidden = !BOOK.parts.length;
+    renderBookList();
+    if (BOOK.parts.length) bookStatus(S('bookFound', { n: BOOK.parts.length }), 'good');
+    else { bookStatus('', 'good'); if ($('book-result')) $('book-result').hidden = true; }
   }
 
   /* A PDF is read for its text. A scan has none, and that is said plainly: nothing is made

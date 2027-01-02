@@ -34,7 +34,7 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: a file into braille">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebPage","@id":"https://braillekunj.github.io/braille-setu/file.html#page","url":"https://braillekunj.github.io/braille-setu/file.html","name":"Braille Setu — a Word, Excel, CSV, EPUB or text file into braille","description":"Open a Word, Excel, CSV, EPUB or text file and read it as braille, with a table inside a document set as a braille table where it stands.","inLanguage":["en","hi"],"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270102025447">
+<link rel="stylesheet" href="style.css?v=20270102025726">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -125,7 +125,6 @@
     <li><a href="brf.html" data-t="sideBrf">BRF to text</a></li>
     <li><a href="tactile.html" data-t="sidePics">Picture to tactile</a></li>
     <li><a href="drawings.html" data-t="sideDrawings">Drawings (maths, geometry, map)</a></li>
-    <li><a href="book.html" data-t="sideBook">Book</a></li>
     <li><a href="print.html" data-t="sidePrint">Printing and embosser</a></li>
   </ul>
 </nav>
@@ -175,6 +174,24 @@
     <p class="status big sr-only" id="status" role="status" aria-live="polite"></p>
     <p class="result-warn" id="text-warn" role="status" hidden></p>
     <p class="sr-only" id="key-status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+
+<section class="card" id="book" aria-labelledby="book-heading" hidden>
+    <h2 id="book-heading" tabindex="-1" data-t="bookHeading">Chapters</h2>
+    <p class="lede" data-t="bookAuto">This file has headings, so each one became a chapter. Make the book to add a contents page and the print book's page numbers.</p>
+    <ol class="book-list" id="book-list" role="list"></ol>
+    <p class="status" id="book-status" role="status" aria-live="polite"></p>
+    <p><button type="button" class="btn primary" id="book-make" data-t="bookMake" hidden>Make book</button></p>
+    <div id="book-result" hidden>
+      <p class="paper-line" id="book-line" tabindex="-1"></p>
+      <p class="paper-line" id="book-toc-line"></p>
+      <p class="paper-line" id="book-duplex" data-t="duplexNote">Print one side only.</p>
+      <div class="result-actions">
+        <button type="button" class="btn primary" id="btn-book-emboss" data-t="embossBtn" data-t-aria="embossBtnAria">Emboss</button>
+        <button type="button" class="btn" id="btn-book-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download BRF</button>
+        <button type="button" class="btn" id="btn-book-share" data-t="shareBtn" data-t-aria="shareBtnAria" hidden>Share BRF</button>
+      </div>
+    </div>
   </section>
 
 <section class="card result" id="result" hidden aria-labelledby="result-title">
@@ -274,33 +291,33 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270102025447"></script>
-<script src="js/min/config.js?v=20270102025447"></script>
-<script src="js/min/site.js?v=20270102025447"></script>
-<script src="js/min/strings.js?v=20270102025447"></script>
-<script src="js/min/hindi.js?v=20270102025447"></script>
-<script src="js/min/english.js?v=20270102025447"></script>
-<script src="js/min/english2.js?v=20270102025447"></script>
-<script src="js/min/mixed.js?v=20270102025447"></script>
-<script src="js/min/brf.js?v=20270102025447"></script>
-<script src="js/min/pdf.js?v=20270102025447"></script>
-<script src="js/min/docx.js?v=20270102025447"></script>
-<script src="js/min/zip.js?v=20270102025447"></script>
-<script src="js/min/epub.js?v=20270102025447"></script>
-<script src="js/min/docxout.js?v=20270102025447"></script>
-<script src="js/min/brfread.js?v=20270102025447"></script>
-<script src="js/min/tactile.js?v=20270102025447"></script>
-<script src="js/min/tactilemath.js?v=20270102025447"></script>
-<script src="js/min/library.js?v=20270102025447"></script>
-<script src="js/min/map.js?v=20270102025447"></script>
-<script src="js/min/table.js?v=20270102025447"></script>
-<script src="js/min/rules.js?v=20270102025447"></script>
-<script src="js/min/xlsx.js?v=20270102025447"></script>
-<script src="js/min/geometry.js?v=20270102025447"></script>
-<script src="js/min/india.js?v=20270102025447"></script>
-<script src="js/min/book.js?v=20270102025447"></script>
-<script src="js/min/proof.js?v=20270102025447"></script>
-<script src="js/min/app.js?v=20270102025447"></script>
+<script src="js/min/fresh.js?v=20270102025726"></script>
+<script src="js/min/config.js?v=20270102025726"></script>
+<script src="js/min/site.js?v=20270102025726"></script>
+<script src="js/min/strings.js?v=20270102025726"></script>
+<script src="js/min/hindi.js?v=20270102025726"></script>
+<script src="js/min/english.js?v=20270102025726"></script>
+<script src="js/min/english2.js?v=20270102025726"></script>
+<script src="js/min/mixed.js?v=20270102025726"></script>
+<script src="js/min/brf.js?v=20270102025726"></script>
+<script src="js/min/pdf.js?v=20270102025726"></script>
+<script src="js/min/docx.js?v=20270102025726"></script>
+<script src="js/min/zip.js?v=20270102025726"></script>
+<script src="js/min/epub.js?v=20270102025726"></script>
+<script src="js/min/docxout.js?v=20270102025726"></script>
+<script src="js/min/brfread.js?v=20270102025726"></script>
+<script src="js/min/tactile.js?v=20270102025726"></script>
+<script src="js/min/tactilemath.js?v=20270102025726"></script>
+<script src="js/min/library.js?v=20270102025726"></script>
+<script src="js/min/map.js?v=20270102025726"></script>
+<script src="js/min/table.js?v=20270102025726"></script>
+<script src="js/min/rules.js?v=20270102025726"></script>
+<script src="js/min/xlsx.js?v=20270102025726"></script>
+<script src="js/min/geometry.js?v=20270102025726"></script>
+<script src="js/min/india.js?v=20270102025726"></script>
+<script src="js/min/book.js?v=20270102025726"></script>
+<script src="js/min/proof.js?v=20270102025726"></script>
+<script src="js/min/app.js?v=20270102025726"></script>
 <script>(function(){function f(){var h=document.querySelector("main h1");if(h&&h.focus){try{h.focus();}catch(e){}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f();})();</script>
 </body>
 </html>

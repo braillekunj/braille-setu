@@ -440,8 +440,11 @@ window.STRINGS = {
     helpLink: "Help",
 
     /* book */
-    bookHeading: "Book",
+    bookHeading: "Chapters",
     bookAdd: "Add chapters",
+    bookAuto: "This file has headings, so each one became a chapter. Make the book to add a contents page and the print book's page numbers.",
+    bookFound: "Chapters found: {n}.",
+    bookChapter: "Chapter",
     bookMake: "Make book",
     bookEmpty: "Add a chapter first.",
     bookReading: "Reading {name}…",
@@ -1047,8 +1050,11 @@ window.STRINGS = {
     helpLink: "मदद",
 
     /* किताब */
-    bookHeading: "किताब",
+    bookHeading: "अध्याय",
     bookAdd: "अध्याय जोड़िए",
+    bookAuto: "इस फ़ाइल में हेडिंग हैं, इसलिए हर हेडिंग एक अध्याय बन गई। किताब बनाइए तो विषय-सूची और छपाई के पेज नंबर जुड़ जाएँगे।",
+    bookFound: "अध्याय मिले: {n}।",
+    bookChapter: "अध्याय",
     bookMake: "किताब बनाइए",
     bookEmpty: "पहले एक अध्याय जोड़िए।",
     bookReading: "{name} पढ़ी जा रही है…",

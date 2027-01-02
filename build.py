@@ -102,16 +102,6 @@ PAGES = [
         keywords=("tactile maths, tactile geometry, tactile map India, गणित ब्रेल, ज्यामिति, नक़्शा"),
     ),
     dict(
-        file="book.html", page="book", shell=False, schema="page",
-        title_en="{site} — a book: chapters, contents and page numbers",
-        title_hi="{site} — किताब: अध्याय, विषय-सूची और पेज नंबर",
-        desc_en=("Several chapters into one braille file, with a contents page and page numbers that can "
-                 "follow the print book's pages."),
-        desc_hi=("कई अध्याय एक ब्रेल फ़ाइल में, विषय-सूची के साथ, और पेज नंबर छपाई की किताब के पेजों से मिलते हुए।"),
-        og_alt="{site}: a book in braille",
-        keywords=("braille book, braille contents page, print page numbers braille, ब्रेल किताब"),
-    ),
-    dict(
         file="print.html", page="print", shell=False, schema="page",
         title_en="{site} — printing to an embosser",
         title_hi="{site} — एम्बॉसर पर छपाई",
