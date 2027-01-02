@@ -2650,6 +2650,10 @@
     }
     var aria = document.querySelectorAll('[data-t-aria]');
     for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
+    /* a chart's summary is written in the language on show, not in the one it was read in */
+    if (MATH && MATH.values && MATH.values.length && typeof mathShowSummary === 'function') {
+      mathShowSummary($('math-kind') ? $('math-kind').value : 'bars');
+    }
     /* the Print button's name depends on which route it takes, not only on the language */
     applyPrintLabels();
     updateAddrLine();
