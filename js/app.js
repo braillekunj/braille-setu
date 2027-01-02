@@ -4760,6 +4760,24 @@
       built.tooWide ? 'bad' : 'good');
   }
 
+  /* The App card's way into the account page appears only when the account is open: one line
+     in js/config.js is the whole switch. */
+  function applyAccountSwitch() {
+    if (!CFG || CFG.accounts !== true) return;
+    if ($('app-account')) return;
+    var note = document.getElementById('app-note') || null;
+    var p = document.createElement('p');
+    var a = document.createElement('a');
+    a.className = 'btn';
+    a.id = 'app-account';
+    a.href = 'account.html';
+    a.textContent = S('appAccount') || 'Account';
+    p.appendChild(a);
+    var card = document.getElementById('app');
+    if (card && note && note.parentNode === card) card.insertBefore(p, note);
+    else if (card) card.appendChild(p);
+  }
+
   function wireTable() {
     on('file-table', 'change', function () {
       var file = this.files && this.files[0];
@@ -5510,6 +5528,7 @@
     on('pic-make', 'click', picMake);
     on('map-make', 'click', mapMake);
     wireTable();
+    applyAccountSwitch();
     if ($('btn-tactile-pdf')) on('btn-tactile-pdf', 'click', tacSavePdf);
     if ($('btn-tactile-print')) on('btn-tactile-print', 'click', tacPrint);
   }

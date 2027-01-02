@@ -23,6 +23,11 @@
     { key: 'youtube', en: 'YouTube', hi: 'YouTube', href: 'https://www.youtube.com/@accessibletantra' },
     { key: 'instagram', en: 'Instagram', hi: 'Instagram', href: 'https://www.instagram.com/accessibletantra/' }
   ];
+  /* The account page is closed until js/config.js says accounts: true. While it is closed no
+     page links to it, and the day it opens this one line puts the link in every footer. */
+  if (P.accounts === true) {
+    FOOT.splice(1, 0, { key: 'account', en: 'Account', hi: 'खाता', href: 'account.html' });
+  }
   var NAV = TOP.concat(FOOT);
 
   /* The mark: one braille cell, six dots, the same shape as the favicon and the app icons. */
@@ -104,6 +109,16 @@
     if (head) head.innerHTML = headerHTML();
     var langs = document.getElementById('lang-nav');
     if (langs && !langs.querySelector('button')) langs.innerHTML = chipsHTML();
+    var staticFoot = document.getElementById('foot-links');
+    if (staticFoot && P.accounts === true && !staticFoot.querySelector('[data-nav="account"]')) {
+      var li = document.createElement('li');
+      var a2 = document.createElement('a');
+      a2.href = 'account.html';
+      a2.setAttribute('data-nav', 'account');
+      a2.textContent = 'Account';
+      li.appendChild(a2);
+      staticFoot.insertBefore(li, staticFoot.children[1] || null);
+    }
     var foot = document.getElementById('site-footer');
     if (foot) {
       foot.innerHTML =
