@@ -165,13 +165,28 @@
     setLang(isHi ? 'hi' : 'en');
   }
 
+  /* A page opens with its heading spoken: focus lands on the h1 of the language on show, so a
+     screen reader says what page this is before anything else. Nothing is moved if the page has
+     already put focus somewhere on its own. */
+  function focusHeading() {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    var h = document.querySelector('#page-hi:not([hidden]) h1') ||
+            document.querySelector('#page-en:not([hidden]) h1') ||
+            document.querySelector('main h1') || document.querySelector('h1');
+    if (!h) return;
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); }
+  }
+
   function wire() {
     build();
+    focusHeading();
     if (!document.body.hasAttribute('data-shell')) return;
     var ben = document.getElementById('lang-en'), bhi = document.getElementById('lang-hi');
     if (ben) ben.addEventListener('click', function () { apply('en'); });
     if (bhi) bhi.addEventListener('click', function () { apply('hi'); });
     apply(lang());
+    focusHeading();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);

@@ -51,9 +51,9 @@ PAGES = [
         file="about.html", page="about", shell=True, schema="about",
         title_en="{site} — About: what it is, who it is for, and who makes it",
         title_hi="{site} — परिचय: यह क्या है, किसके लिए है, और इसे कौन बनाता है",
-        desc_en=("What {site} is, what it does and does not do, who it is for, and who makes it. "
+        desc_en=("What {site} is, who it is for, why it was made, what it can do, and who makes it. "
                  "Hindi to Bharati Braille 2.1 and English to UEB, in the browser."),
-        desc_hi=("{site} क्या है, क्या करता है और क्या नहीं, किसके लिए है, और इसे कौन बनाता है। "
+        desc_hi=("{site} क्या है, किसके लिए है, क्यों बना, क्या कर सकता है, और इसे कौन बनाता है। "
                  "हिंदी से भारती ब्रेल 2.1 और अंग्रेज़ी से UEB, ब्राउज़र में।"),
         og_alt="{site}: about the braille tool and who makes it",
         keywords=("Braille Setu about, who makes Braille Setu, Accessible Tantra, Sumit Mahto, "
