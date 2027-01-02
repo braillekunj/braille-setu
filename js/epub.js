@@ -107,6 +107,54 @@
     return parts.join("\n\n");
   }
 
+
+  /* The book's own table of contents, so an .epub keeps its chapters instead of arriving as
+     one long document. EPUB 3 keeps it in a nav document, EPUB 2 in an .ncx file; both name a
+     file and a title, and the spine decides the order. */
+  async function tocTitles(z, opf, dir, manifest, spineToc) {
+    var map = {}, i, m;
+    function put(href, title) {
+      var path = resolve(dir, String(href || "").split("#")[0]);
+      title = String(title || "").replace(/\s+/g, " ").trim();
+      if (path && title && !map[path]) map[path] = title;
+    }
+    var navHref = "";
+    for (var id in manifest) {
+      if (/\bnav\b/.test(manifest[id].properties || "")) navHref = manifest[id].href;
+    }
+    var navPath = navHref ? resolve(dir, navHref) : "";
+    if (navPath) {
+      var nav = await awaitText(z, navPath);
+      if (nav) {
+        var anchors = nav.match(/<a\b[^>]*>[\s\S]*?<\/a\s*>/gi) || [];
+        for (i = 0; i < anchors.length; i++) {
+          var href = attr(anchors[i], "href");
+          var label = htmlToText(anchors[i]);
+          if (href) put(href, label);
+        }
+      }
+    }
+    if (!Object.keys(map).length && spineToc && manifest[spineToc]) {
+      var ncxPath = resolve(dir, manifest[spineToc].href);
+      var ncx = await awaitText(z, ncxPath);
+      if (ncx) {
+        var points = ncx.match(/<navPoint\b[\s\S]*?<\/navPoint\s*>/gi) || [];
+        for (i = 0; i < points.length; i++) {
+          var src = points[i].match(/<content\b[^>]*>/i);
+          var txt = points[i].match(/<text\b[^>]*>([\s\S]*?)<\/text\s*>/i);
+          if (src) put(attr(src[0], "src"), txt ? htmlToText(txt[1]) : "");
+        }
+      }
+    }
+    return map;
+  }
+
+  /* z.text is asynchronous; this keeps the loop above readable */
+  async function awaitText(z, path) {
+    if (!z.has(path)) return "";
+    try { return await z.text(path); } catch (e) { return ""; }
+  }
+
   async function extract(file) {
     var lib = zipLib();
     if (!lib) throw new Error("no zip reader");
@@ -147,5 +195,45 @@
     return parts.join("\n\n");
   }
 
-  return { extract: extract, htmlToText: htmlToText, resolve: resolve, attr: attr };
+
+  async function chapters(file) {
+    var lib = zipLib();
+    if (!lib) throw new Error("no zip reader");
+    var buf = await file.arrayBuffer();
+    var z = lib.open(buf);
+    var opfPath = await findOpf(z);
+    if (!opfPath) return [];
+    var opf = await z.text(opfPath);
+    if (!opf) return [];
+    var dir = opfPath.replace(/[^\/]*$/, "");
+    var manifest = {}, order = [], i;
+    var items = opf.match(/<item\b[^>]*>/gi) || [];
+    for (i = 0; i < items.length; i++) {
+      var id = attr(items[i], "id"), href = attr(items[i], "href");
+      if (id && href) manifest[id] = { href: href, type: attr(items[i], "media-type"), properties: attr(items[i], "properties") };
+    }
+    var refs = opf.match(/<itemref\b[^>]*>/gi) || [];
+    for (i = 0; i < refs.length; i++) {
+      var idref = attr(refs[i], "idref");
+      if (idref && manifest[idref]) order.push(resolve(dir, manifest[idref].href));
+    }
+    if (!order.length) return [];
+    var spineTag = (opf.match(/<spine\b[^>]*>/i) || [""])[0];
+    var titles = await tocTitles(z, opf, dir, manifest, attr(spineTag, "toc"));
+    var out = [];
+    for (i = 0; i < order.length; i++) {
+      if (!z.has(order[i])) continue;
+      var text = htmlToText(await z.text(order[i]));
+      if (!text.trim()) continue;
+      var title = titles[order[i]] || "";
+      if (!title) {
+        var h = text.match(/^(.{1,80})$/m);
+        title = h ? h[1].trim() : "";
+      }
+      out.push({ title: title, text: text });
+    }
+    return out;
+  }
+
+  return { extract: extract, chapters: chapters, htmlToText: htmlToText, resolve: resolve, attr: attr };
 }));

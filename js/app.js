@@ -1361,6 +1361,16 @@
     brfSource = null;
     recovered = '';
     updateTextActions();
+    /* a new file is a new book: the chapters of the file before it must not stay behind */
+    bookReset();
+  }
+
+  function bookReset() {
+    BOOK.parts = [];
+    BOOK.added = 0;
+    BOOK.epubToc = false;
+    if ($('book-list')) $('book-list').innerHTML = '';
+    bookShow();
   }
 
   function updateTextActions() {
@@ -2299,6 +2309,7 @@
   }
 
   function loadTxt(file) {
+    bookReset();
     clearRecovered();
     var reader = new FileReader();
     reader.onload = function () {
@@ -2379,15 +2390,48 @@
         BOOK.parts.push({ name: title, text: body });
       }
     }
-    card.hidden = !BOOK.parts.length;
+    BOOK.added = 0;
+    BOOK.epubToc = false;
+    bookShow();
+  }
+
+  /* The card is for a book, not for one document: it comes when there is more than one
+     chapter, when an .epub brought its own table of contents, or when a second file was
+     added by hand. */
+  function bookShow() {
+    var card = $('book');
+    if (!card) return;
     renderBookList();
-    if (BOOK.parts.length) bookStatus(S('bookFound', { n: BOOK.parts.length }), 'good');
-    else { bookStatus('', 'good'); if ($('book-result')) $('book-result').hidden = true; }
+    var many = BOOK.parts.length > 1 || BOOK.added > 0 || BOOK.epubToc;
+    card.hidden = !many;
+    if (!many) {
+      bookStatus('', 'good');
+      if ($('book-result')) $('book-result').hidden = true;
+      return;
+    }
+    bookStatus(S('bookFound', { n: BOOK.parts.length }), 'good');
+  }
+
+  /* An .epub says which documents are chapters and what they are called. Its own table of
+     contents is read for the names, so a book arrives as a book. */
+  function epubChapters(chapters) {
+    BOOK.parts = [];
+    BOOK.added = 0;
+    BOOK.epubToc = false;
+    var i;
+    for (i = 0; chapters && i < chapters.length; i++) {
+      var c = chapters[i];
+      if (!c || !String(c.text || '').trim()) continue;
+      BOOK.parts.push({ name: String(c.title || '').trim() || (S('bookChapter') + ' ' + (BOOK.parts.length + 1)), text: String(c.text) });
+    }
+    BOOK.epubToc = BOOK.parts.length > 1;
+    bookShow();
   }
 
   /* A PDF is read for its text. A scan has none, and that is said plainly: nothing is made
      from a page that is only a picture. */
   async function loadPdf(file) {
+    bookReset();
     clearRecovered();
     fileStatus(S('pdfOpening', { name: file.name }));
     try {
@@ -2410,6 +2454,7 @@
   /* A sheet is a table, so it is read as rows and put into the box, where the pipe rule sets it
      as a braille table. A .csv is text; an .xlsx is a zip read cell by cell. */
   async function loadSheet(file) {
+    bookReset();
     clearRecovered();
     var name = String(file.name || '');
     var ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
@@ -2436,6 +2481,7 @@
   }
 
   async function loadEpub(file) {
+    bookReset();
     clearRecovered();
     fileStatus(S('epubOpening', { name: file.name }));
     try {
@@ -2448,6 +2494,9 @@
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
       settleLanguage(text);
       translate();
+      if (window.Epub.chapters) {
+        try { epubChapters(await window.Epub.chapters(file)); } catch (e2) { epubChapters([]); }
+      }
     } catch (e) {
       fileFail('file-one', S('epubBad'));
     }
@@ -2457,6 +2506,7 @@
      again. The result card is cleared: the braille on it belongs to the text that was there
      before, and a stale .brf must never be offered for download. */
   async function loadBrf(file, ctl, nameId) {
+    bookReset();
     var field = ctl || 'file-one';
     var nameOut = nameId || 'file-name';
     fileStatus(S('brfOpening', { name: file.name }));
@@ -5460,7 +5510,7 @@
      chapters will print in, and three buttons on each row change that order, so nothing has
      to be renamed or uploaded again to move a chapter. The braille itself is made by
      js/book.js, which lays each chapter on its own pages and numbers the whole book once. */
-  var BOOK = { parts: [], result: null };
+  var BOOK = { parts: [], result: null, added: 0, epubToc: false };
   /* The sheet the Emboss and Download BRF buttons act on. A book and a table are both "a
      sheet I made", so both hand it to the same two buttons instead of growing their own. */
   var SHEET = null;
@@ -5765,7 +5815,14 @@
         var files = [], i;
         for (i = 0; i < this.files.length; i++) files.push(this.files[i]);
         this.value = '';
-        if (files.length) bookAddFiles(files);
+        if (!files.length) return;
+        /* a document already open on the page is the first chapter: three text files picked
+           one after another make a three-chapter book, not a two-chapter one */
+        if (!BOOK.parts.length && $('text') && $('text').value.trim()) {
+          BOOK.parts.push({ name: lastFileBase || (S('bookChapter') + ' 1'), text: $('text').value });
+        }
+        BOOK.added += files.length;
+        bookAddFiles(files);
       });
     }
     if ($('book-make')) on('book-make', 'click', makeBook);
