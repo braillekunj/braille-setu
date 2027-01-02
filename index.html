@@ -34,19 +34,19 @@
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: Hindi and English text to braille, with a .brf file for your embosser">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebApplication","@id":"https://braillekunj.github.io/braille-setu/#app","name":"Braille Setu","alternateName":"ब्रेल सेतु","url":"https://braillekunj.github.io/braille-setu/","description":"Turn Hindi text into Bharati Braille 2.1 and English into UEB Grade 1 or Grade 2, then download a .brf file for your embosser. Free, no account, everything runs in your browser.","applicationCategory":"EducationalApplication","operatingSystem":"Any device with a web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":["hi","en"],"image":"https://braillekunj.github.io/braille-setu/icons/og.png","author":{"@type":"Person","name":"Sumit Mahto"},"publisher":{"@id":"https://accesstantra.com/#organization"},"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270102021543">
+<link rel="stylesheet" href="style.css?v=20270102022651">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
 <body data-page="home">
 <!-- /build:body -->
-<a class="skip" href="#main" id="skip" data-t="skip">Skip to content</a>
+<a class="skip" href="#main">Skip to main content</a>
 
 <header class="top">
   <div class="top-row">
     
     <div class="brand-block">
-      <h1 class="brand" id="brand">
+      <p class="brand" id="brand">
         <svg class="mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">
           <rect width="40" height="40" rx="10" fill="currentColor"></rect>
           <g fill="#fff">
@@ -56,7 +56,7 @@
           </g>
         </svg>
         <span class="wordmark-text" id="wordmark" data-site-name>Braille Setu</span>
-      </h1>
+      </p>
     </div>
     <p class="what" id="what" data-t="pageTitle">Text into braille for printing or saving, and braille files back into text.</p>
     <div class="top-actions">
@@ -118,26 +118,27 @@
   </form>
 </header>
 
-<nav class="jump" id="jump" aria-label="On this page" data-t-aria="sideTitle">
+<nav class="jump" id="jump" aria-label="Tools" data-t-aria="toolsLabel">
   <ul role="list">
-    <li><a href="#main-heading" data-t="sideText">Text</a></li>
-    <li><a href="#file-heading" data-t="sideFile">File</a></li>
-    <li><a href="#tactile-heading" data-t="sideTactile">Tactile</a></li>
-    <li><a href="#brf-heading" data-t="sideBrf">BRF to text</a></li>
-    <li><a href="#geo-heading" data-t="sideGeo">Geometry</a></li>
-    <li><a href="#table-heading" data-t="sideTable">Table</a></li>
-    <li><a href="#map-heading" data-t="sideMap">Map</a></li>
-    <li><a href="#pic-heading" data-t="sidePics">Pictures</a></li>
-    <li><a href="#maths-heading" data-t="sideMaths">Maths</a></li>
-    <li><a href="#book-heading" data-t="sideBook">Book</a></li>
-    <li><a href="#app-heading" data-t="sideApp">App</a></li>
-    <li><a href="#help-heading" data-t="sideHelp">Help</a></li>
+    <li><a href="index.html" aria-current="page" data-t="sideHome">Home</a></li>
+    <li><a href="file.html" data-t="sideFile">File</a></li>
+    <li><a href="brf.html" data-t="sideBrf">BRF to text</a></li>
+    <li><a href="tactile.html" data-t="sidePics">Tactile</a></li>
+    <li><a href="drawings.html" data-t="sideDrawings">Drawings</a></li>
+    <li><a href="book.html" data-t="sideBook">Book</a></li>
+    <li><a href="print.html" data-t="sidePrint">Printing</a></li>
   </ul>
 </nav>
 
 <main id="main" tabindex="-1">
 
-  <section class="card" aria-labelledby="main-heading">
+  <section class="card intro" aria-labelledby="intro-heading">
+    <h1 id="intro-heading" tabindex="-1"><span data-site-name>Braille Setu</span></h1>
+    <p class="lede" data-t="homeLede">Text into braille you can print or save, and braille files back into text. Free, no account, and it works with no internet.</p>
+    <p class="help" data-t="homeFor">For teachers and students who make braille: Hindi into Bharati Braille 2.1, English into UEB.</p>
+  </section>
+
+<section class="card" aria-labelledby="main-heading">
     <h2 id="main-heading" tabindex="-1" data-t="mainHeading">Text to braille</h2>
 
     <label class="label" for="text" data-t="textLabel">Text</label>
@@ -172,7 +173,7 @@
     <p class="sr-only" id="key-status" aria-live="polite" aria-atomic="true"></p>
   </section>
 
-  <section class="card result" id="result" hidden aria-labelledby="result-title">
+<section class="card result" id="result" hidden aria-labelledby="result-title">
     <h2 id="result-title" data-t="resultTitle" tabindex="-1">Result</h2>
     
     <p class="paper-line" id="paper-line"></p>
@@ -252,252 +253,16 @@
     </details>
   </section>
 
-  <p class="backlink" id="backlink" hidden><a href="#text" id="btn-back-text" data-t="backToText">Back to text</a></p>
-
-  <section class="card more" aria-labelledby="file-heading">
-    <h2 id="file-heading" tabindex="-1" data-t="fileHeading">Braille from a file</h2>
-    <div class="file-row">
-      <label class="btn file" for="file-one"><span data-t="fileOne">Upload file</span></label>
-      <input type="file" id="file-one" accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
-      <p class="file-name" id="file-name"></p>
-    </div>
-    <p class="status" id="file-status" role="status" aria-live="polite"></p>
-  </section>
-
-  <section class="card" id="tactile" aria-labelledby="tactile-heading">
-    <h2 id="tactile-heading" tabindex="-1" data-t="tactileHeading">Tactile graphics</h2>
-
-    <div class="file-row">
-      <label class="btn file" for="file-tactile"><span data-t="tactileUpload">Upload image</span></label>
-      <input type="file" id="file-tactile" multiple accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/svg+xml,image/avif,image/heic,image/heif,.png,.jpg,.jpeg,.webp,.bmp,.gif,.svg,.avif,.heic,.heif" class="visually-hidden">
-      <p class="file-name" id="tactile-name"></p>
-      <label class="btn file" for="file-book"><span data-t="bookUpload">Upload Word file</span></label>
-      <input type="file" id="file-book" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
-      <p class="file-name" id="book-name"></p>
-    </div>
-
-    <div id="tactile-items"></div>
-
-    <p class="setting" id="tactile-clean-row" hidden>
-      <label for="tactile-clean" data-t="cleanLabel">Clean up photo</label>
-      <select id="tactile-clean">
-        <option value="off" data-t="cleanOff">Off</option>
-        <option value="simple" data-t="cleanSimple">Simple</option>
-        <option value="medium" data-t="cleanMedium" selected>Medium</option>
-        <option value="detailed" data-t="cleanDetailed">Detailed</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="tactile-size" data-t="sizeLabel">Size</label>
-      <select id="tactile-size">
-        <option value="10" data-t="size10">10 cm</option>
-        <option value="15" data-t="size15" selected>15 cm</option>
-        <option value="20" data-t="size20">20 cm</option>
-        <option value="full" data-t="sizeFull">Full page</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="tactile-label" data-t="labelLabel">Label</label>
-      <input type="text" id="tactile-label" autocomplete="off" spellcheck="false">
-    </p>
-
-    <p class="setting">
-      <label for="tactile-thickness" data-t="thicknessLabel">Line thickness</label>
-      <select id="tactile-thickness">
-        <option value="thin" data-t="thicknessThin">Thin</option>
-        <option value="medium" data-t="thicknessMedium" selected>Medium</option>
-        <option value="thick" data-t="thicknessThick">Thick</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="tactile-detail" data-t="detailLabel">Detail</label>
-      <select id="tactile-detail">
-        <option value="low" data-t="detailLow">Low</option>
-        <option value="medium" data-t="detailMedium" selected>Medium</option>
-        <option value="high" data-t="detailHigh">High</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="tactile-pitch" data-t="pitchLabel">Dot pitch</label>
-      <select id="tactile-pitch">
-        <option value="1.6" data-t="pitch16">1.6 mm</option>
-        <option value="0.5" data-t="pitch05">0.5 mm</option>
-      </select>
-    </p>
-
-    <p class="status" id="tactile-status" role="status" aria-live="polite"></p>
-
-    <div id="tactile-result" hidden>
-      <h3 class="pstep-head" id="tactile-preview-head" tabindex="-1" data-t="tactilePreviewHead">Preview</h3>
-      <p class="paper-line" id="tactile-shapes"></p>
-      <p class="paper-line" id="tactile-pages-line" hidden></p>
-      <p class="paper-line" id="tactile-capacity" hidden></p>
-      <p class="paper-line" id="tactile-check" hidden></p>
-      <p class="paper-line" id="tactile-size-line"></p>
-      <p class="paper-line" id="tactile-removed"></p>
-      <p class="paper-line" id="tactile-label-cut" hidden></p>
-      <p class="paper-line" id="tactile-fit" hidden></p>
-      <div class="tactile-page"><canvas id="tactile-canvas" width="595" height="842" aria-hidden="true"></canvas></div>
-      <div id="tactile-extra-pages"></div>
-      <p class="paper-line" id="tactile-duplex" data-t="duplexNote">Print one side only.</p>
-      <div class="result-actions">
-        <button type="button" class="btn primary" id="btn-tactile-print" data-t="printBtn" data-t-aria="printBtn">Print</button>
-        <button type="button" class="btn" id="btn-tactile-pdf" data-t="pdfBtn">Download PDF</button>
-        <button type="button" class="btn" id="btn-tactile-desc" data-t="tacDescBtn">Description</button>
-      </div>
-      <p class="help" id="tactile-print-line" data-t="tactilePrintLine" hidden>Download PDF. Print it from Files.</p>
-      <p class="help" id="tactile-phone-line" data-t="tactilePhoneLine" hidden>Print this from a computer.</p>
-    </div>
-  </section>
-
-  <section class="card more quiet" aria-labelledby="brf-heading">
-    <h2 id="brf-heading" tabindex="-1" data-t="brfHeading">BRF to text</h2>
-    <div class="file-row">
-      <label class="btn file" for="file-brf"><span data-t="brfUpload">Upload BRF</span></label>
-      <input type="file" id="file-brf" accept=".brf" class="visually-hidden">
-      <p class="file-name" id="brf-name"></p>
-    </div>
-    <p class="status" id="brf-status" role="status" aria-live="polite"></p>
-  </section>
-</main>
-
-<section id="print-sheet" aria-hidden="true"><pre id="print-sheet-pre"></pre></section>
-<section class="card" id="geometry" aria-labelledby="geo-heading">
-    <h2 id="geo-heading" tabindex="-1" data-t="geoHeading">Geometry</h2>
-    <p class="setting">
-      <label for="geo-kind" data-t="geoKind">Figure</label>
-      <select id="geo-kind">
-        <option value="triangle" data-t="geoTriangle">Triangle</option>
-        <option value="rightTriangle" data-t="geoRightTriangle">Right triangle</option>
-        <option value="angle" data-t="geoAngle">Angle</option>
-        <option value="circle" data-t="geoCircle">Circle</option>
-        <option value="pythagoras" data-t="geoPythagoras">Pythagoras</option>
-      </select>
-    </p>
-    <p class="setting">
-      <label for="geo-a" data-t="geoSize">Side (cm)</label>
-      <input type="text" id="geo-a" inputmode="decimal" autocomplete="off" value="8">
-    </p>
-    <p class="setting">
-      <label for="geo-degrees" data-t="geoDegrees">Angle (degrees)</label>
-      <input type="text" id="geo-degrees" inputmode="numeric" autocomplete="off" value="60">
-    </p>
-    <p><button type="button" class="btn primary" id="geo-make" data-t="geoMake">Make page</button></p>
-    <p class="status" id="geo-status" role="status" aria-live="polite"></p>
-  </section>
-
-<section class="card" id="tables" aria-labelledby="table-heading">
-    <h2 id="table-heading" tabindex="-1" data-t="tableHeading">Table</h2>
-    <p class="setting">
-      <label for="table-text" data-t="tableRows">Table</label>
-      <textarea id="table-text" rows="4" spellcheck="false" aria-describedby="table-hint"></textarea>
-    </p>
-    <p class="help" id="table-hint" data-t="tableHint">Separate the columns with Tab, or with a pipe: name | age | city.</p>
-    <p><button type="button" class="btn primary" id="table-make" data-t="tableMake">Make table</button></p>
-    <div class="file-row">
-      <label class="btn file" for="file-table"><span data-t="tableAdd">Add CSV</span></label>
-      <input type="file" id="file-table" accept=".csv,.txt,.xlsx,.xlsm,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="visually-hidden">
-      <p class="file-name" id="table-name"></p>
-    </div>
-    <p class="status" id="table-status" role="status" aria-live="polite"></p>
-    <div id="table-result" hidden>
-      <p class="paper-line" id="table-line" tabindex="-1"></p>
-      <div class="result-actions">
-        <button type="button" class="btn primary" id="btn-table-emboss" data-t="embossBtn" data-t-aria="embossBtnAria">Emboss</button>
-        <button type="button" class="btn" id="btn-table-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download BRF</button>
-      </div>
-    </div>
-  </section>
-
-<section class="card" id="maps" aria-labelledby="map-heading">
-    <h2 id="map-heading" tabindex="-1" data-t="mapHeading">Map</h2>
-    <p><button type="button" class="btn primary" id="map-make" data-t="mapIndia">India</button></p>
-    <p class="status" id="map-status" role="status" aria-live="polite"></p>
-    <p class="help" data-t="mapSource">Boundaries: Natural Earth, public domain.</p>
-  </section>
-
-<section class="card" id="pictures" aria-labelledby="pic-heading">
-    <h2 id="pic-heading" tabindex="-1" data-t="picHeading">Pictures</h2>
-    <p class="setting">
-      <label for="pic-kind" data-t="picKind">Picture</label>
-      <select id="pic-kind">
-        <option value="square" data-t="picSquare">Square</option>
-        <option value="triangle" data-t="picTriangle">Triangle</option>
-        <option value="rightTriangle" data-t="picRightTriangle">Right triangle</option>
-        <option value="circle" data-t="picCircle">Circle</option>
-        <option value="fractionCircle" data-t="picFractions">Fractions</option>
-        <option value="grid" data-t="picGrid">Hundred square</option>
-        <option value="clock" data-t="picClock">Clock</option>
-        <option value="ruler" data-t="picRuler">Ruler</option>
-      </select>
-    </p>
-    <p><button type="button" class="btn primary" id="pic-make" data-t="picMake">Make page</button></p>
-    <p class="status" id="pic-status" role="status" aria-live="polite"></p>
-  </section>
-
-<section class="card" id="maths" aria-labelledby="maths-heading">
-    <h2 id="maths-heading" tabindex="-1" data-t="mathsHeading">Maths</h2>
-    <p class="setting">
-      <label for="math-kind" data-t="mathKind">Template</label>
-      <select id="math-kind">
-        <option value="numberline" data-t="mathNumberLine">Number line</option>
-        <option value="bars" data-t="mathBars">Bar chart</option>
-        <option value="axes" data-t="mathAxes">Coordinate axes</option>
-        <option value="pie" data-t="mathPie">Pie chart</option>
-        <option value="histogram" data-t="mathHistogram">Histogram</option>
-      </select>
-    </p>
-    <p class="setting">
-      <label for="math-values" data-t="mathValues">Numbers</label>
-      <input type="text" id="math-values" autocomplete="off" spellcheck="false" value="0, 10, 20, 30">
-    </p>
-    <p class="setting">
-      <label for="math-labels" data-t="mathLabels">Names</label>
-      <input type="text" id="math-labels" autocomplete="off" spellcheck="false" value="">
-    </p>
-    <p><button type="button" class="btn primary" id="math-make" data-t="mathMake">Make page</button></p>
-    <p class="status" id="math-status" role="status" aria-live="polite"></p>
-  </section>
-<section id="print-tactile" aria-hidden="true"><img id="print-tactile-img" alt=""></section>
-
-<section class="card" id="book" aria-labelledby="book-heading">
-    <h2 id="book-heading" tabindex="-1" data-t="bookHeading">Book</h2>
-    <div class="file-row">
-      <label class="btn file" for="file-book-parts"><span data-t="bookAdd">Add chapters</span></label>
-      <input type="file" id="file-book-parts" multiple accept=".txt,.docx,.epub,text/plain,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="visually-hidden">
-    </div>
-    <ol class="book-list" id="book-list" role="list"></ol>
-    <p class="status" id="book-status" role="status" aria-live="polite"></p>
-    <p><button type="button" class="btn primary" id="book-make" data-t="bookMake" hidden>Make book</button></p>
-    <div id="book-result" hidden>
-      <p class="paper-line" id="book-line" tabindex="-1"></p>
-      <p class="paper-line" id="book-toc-line"></p>
-      <p class="paper-line" id="book-duplex" data-t="duplexNote">Print one side only.</p>
-      <div class="result-actions">
-        <button type="button" class="btn primary" id="btn-book-emboss" data-t="embossBtn" data-t-aria="embossBtnAria">Emboss</button>
-        <button type="button" class="btn" id="btn-book-brf" data-t="brfBtn" data-t-aria="brfBtnAria">Download BRF</button>
-        <button type="button" class="btn" id="btn-book-share" data-t="shareBtn" data-t-aria="shareBtnAria" hidden>Share BRF</button>
-      </div>
-    </div>
-  </section>
-
-<section class="card" id="app" data-web-only aria-labelledby="app-heading">
-    <h2 id="app-heading" tabindex="-1" data-t="appHeading">App</h2>
-    <p class="paper-line" id="app-version" data-t="appVersion">Version 1.0.6, about 95 MB.</p>
-    <p><a class="btn primary" id="app-download" href="https://kakshakunj.accesstantra.com/dl/braille-setu/Braille-Setu-Setup-1.0.6.exe" data-t="appDownload">Download 1.0.6</a></p>
-    <p class="help" data-t="appFor">For Windows.</p>
-    <h3 id="app-new-heading" data-t="appNewHeading">New in 1.0.6</h3>
-    <ul class="help-more" aria-labelledby="app-new-heading">
-      <li data-t="appNew1">Right-click a file or a photo: straight to a tactile page.</li>
-      <li data-t="appNew2">Select text anywhere, press Ctrl+Alt+B: straight to braille.</li>
-      <li data-t="appNew3">Copy a picture, press Ctrl+V in the app: it is pasted.</li>
-      <li data-t="appNew5">Report a problem: the app sends the details.</li>
+  <section class="card" aria-labelledby="tools-heading">
+    <h2 id="tools-heading" data-t="toolsHeading">Every tool</h2>
+    <ul class="tool-list" role="list">
+      <li><a href="file.html" data-t="sideFile">File</a> <span class="help" data-t="toolFile">A Word, Excel, CSV, EPUB or text file, straight into braille.</span></li>
+      <li><a href="brf.html" data-t="sideBrf">BRF to text</a> <span class="help" data-t="toolBrf">A .brf file back into text you can read and listen to.</span></li>
+      <li><a href="tactile.html" data-t="sidePics">Tactile</a> <span class="help" data-t="toolPics">Your own photo, or a ready picture, as a page for the fingers.</span></li>
+      <li><a href="drawings.html" data-t="sideDrawings">Drawings</a> <span class="help" data-t="toolDrawings">Maths charts, geometry figures and the map of India.</span></li>
+      <li><a href="book.html" data-t="sideBook">Book</a> <span class="help" data-t="toolBook">Chapters into one file, with a contents page and the print book's page numbers.</span></li>
+      <li><a href="print.html" data-t="sidePrint">Printing</a> <span class="help" data-t="toolPrint">The embosser's address, and what the embosser needs.</span></li>
     </ul>
-    <p class="help" id="app-note" data-t="appNote">The app prints to the embosser set up on the computer, and needs no internet for text or tactile.</p>
   </section>
 
 <section class="card help-card" id="help" aria-labelledby="help-heading">
@@ -532,6 +297,7 @@
     <li data-t="helpBook">Book: add the chapters, make the book, then Emboss.</li>
   </ul>
 </section>
+</main>
 
 <footer class="foot">
   <p id="credit">by Sumit Mahto · accesstantra.com</p>
@@ -549,32 +315,33 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270102021543"></script>
-<script src="js/min/config.js?v=20270102021543"></script>
-<script src="js/min/site.js?v=20270102021543"></script>
-<script src="js/min/strings.js?v=20270102021543"></script>
-<script src="js/min/hindi.js?v=20270102021543"></script>
-<script src="js/min/english.js?v=20270102021543"></script>
-<script src="js/min/english2.js?v=20270102021543"></script>
-<script src="js/min/mixed.js?v=20270102021543"></script>
-<script src="js/min/brf.js?v=20270102021543"></script>
-<script src="js/min/pdf.js?v=20270102021543"></script>
-<script src="js/min/docx.js?v=20270102021543"></script>
-<script src="js/min/zip.js?v=20270102021543"></script>
-<script src="js/min/epub.js?v=20270102021543"></script>
-<script src="js/min/docxout.js?v=20270102021543"></script>
-<script src="js/min/brfread.js?v=20270102021543"></script>
-<script src="js/min/tactile.js?v=20270102021543"></script>
-<script src="js/min/tactilemath.js?v=20270102021543"></script>
-<script src="js/min/library.js?v=20270102021543"></script>
-<script src="js/min/map.js?v=20270102021543"></script>
-<script src="js/min/table.js?v=20270102021543"></script>
-<script src="js/min/rules.js?v=20270102021543"></script>
-<script src="js/min/xlsx.js?v=20270102021543"></script>
-<script src="js/min/geometry.js?v=20270102021543"></script>
-<script src="js/min/india.js?v=20270102021543"></script>
-<script src="js/min/book.js?v=20270102021543"></script>
-<script src="js/min/proof.js?v=20270102021543"></script>
-<script src="js/min/app.js?v=20270102021543"></script>
+<script src="js/min/fresh.js?v=20270102022651"></script>
+<script src="js/min/config.js?v=20270102022651"></script>
+<script src="js/min/site.js?v=20270102022651"></script>
+<script src="js/min/strings.js?v=20270102022651"></script>
+<script src="js/min/hindi.js?v=20270102022651"></script>
+<script src="js/min/english.js?v=20270102022651"></script>
+<script src="js/min/english2.js?v=20270102022651"></script>
+<script src="js/min/mixed.js?v=20270102022651"></script>
+<script src="js/min/brf.js?v=20270102022651"></script>
+<script src="js/min/pdf.js?v=20270102022651"></script>
+<script src="js/min/docx.js?v=20270102022651"></script>
+<script src="js/min/zip.js?v=20270102022651"></script>
+<script src="js/min/epub.js?v=20270102022651"></script>
+<script src="js/min/docxout.js?v=20270102022651"></script>
+<script src="js/min/brfread.js?v=20270102022651"></script>
+<script src="js/min/tactile.js?v=20270102022651"></script>
+<script src="js/min/tactilemath.js?v=20270102022651"></script>
+<script src="js/min/library.js?v=20270102022651"></script>
+<script src="js/min/map.js?v=20270102022651"></script>
+<script src="js/min/table.js?v=20270102022651"></script>
+<script src="js/min/rules.js?v=20270102022651"></script>
+<script src="js/min/xlsx.js?v=20270102022651"></script>
+<script src="js/min/geometry.js?v=20270102022651"></script>
+<script src="js/min/india.js?v=20270102022651"></script>
+<script src="js/min/book.js?v=20270102022651"></script>
+<script src="js/min/proof.js?v=20270102022651"></script>
+<script src="js/min/app.js?v=20270102022651"></script>
+<script>(function(){function f(){var h=document.querySelector("main h1");if(h&&h.focus){try{h.focus();}catch(e){}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f();})();</script>
 </body>
 </html>

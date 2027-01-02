@@ -60,6 +60,67 @@ PAGES = [
                   "free braille tool, ब्रेल सेतु परिचय, ब्रेल टूल"),
     ),
     dict(
+        file="file.html", page="file", shell=False, schema="page",
+        title_en="{site} — a Word, Excel, CSV, EPUB or text file into braille",
+        title_hi="{site} — Word, Excel, CSV, EPUB या टेक्स्ट फ़ाइल से ब्रेल",
+        desc_en=("Open a Word, Excel, CSV, EPUB or text file and read it as braille, with a table inside "
+                 "a document set as a braille table where it stands."),
+        desc_hi=("Word, Excel, CSV, EPUB या टेक्स्ट फ़ाइल खोलिए और ब्रेल में पढ़िए; दस्तावेज़ के अंदर की "
+                 "तालिका अपनी जगह ब्रेल तालिका बनती है।"),
+        og_alt="{site}: a file into braille",
+        keywords=("braille from Word, braille from Excel, braille from CSV, braille from EPUB, Word से ब्रेल"),
+    ),
+    dict(
+        file="brf.html", page="brf", shell=False, schema="page",
+        title_en="{site} — a .brf file back into text",
+        title_hi="{site} — .brf फ़ाइल से वापस टेक्स्ट",
+        desc_en="Read a .brf braille file back as ordinary text, on a phone or a computer, with no braille software.",
+        desc_hi=".brf ब्रेल फ़ाइल को वापस सादे टेक्स्ट में पढ़िए, फ़ोन या कंप्यूटर पर, बिना ब्रेल सॉफ़्टवेयर।",
+        og_alt="{site}: BRF back to text",
+        keywords=("brf to text, read brf file, ब्रेल फ़ाइल पढ़िए, brf से टेक्स्ट"),
+    ),
+    dict(
+        file="tactile.html", page="tactile", shell=False, schema="page",
+        title_en="{site} — tactile pages: your own photo, or a ready picture",
+        title_hi="{site} — टैक्टाइल पेज: अपनी फोटो, या तैयार चित्र",
+        desc_en=("A photo or a drawing turned into a page for the fingers, or a ready picture from the "
+                 "shelf: square, triangle, circle, grid, clock, ruler."),
+        desc_hi=("फोटो या ड्रॉइंग को उँगलियों के लिए पेज बनाइए, या तैयार चित्रों में से चुनिए: वर्ग, "
+                 "त्रिभुज, वृत्त, ग्रिड, घड़ी, रूलर।"),
+        og_alt="{site}: tactile pages",
+        keywords=("tactile graphics, tactile diagram, braille picture, टैक्टाइल चित्र, ब्रेल चित्र"),
+    ),
+    dict(
+        file="drawings.html", page="drawings", shell=False, schema="page",
+        title_en="{site} — drawings for the fingers: maths, geometry and the map",
+        title_hi="{site} — उँगलियों के लिए आकृतियाँ: गणित, ज्यामिति और नक़्शा",
+        desc_en=("A number line, a bar chart, axes, a pie chart, a histogram, a triangle, an angle, a "
+                 "circle, Pythagoras, and the map of India, drawn to size."),
+        desc_hi=("संख्या-रेखा, दंड-चित्र, अक्ष, पाई-चार्ट, हिस्टोग्राम, त्रिभुज, कोण, वृत्त, पाइथागोरस "
+                 "और भारत का नक़्शा, नाप के साथ।"),
+        og_alt="{site}: drawings",
+        keywords=("tactile maths, tactile geometry, tactile map India, गणित ब्रेल, ज्यामिति, नक़्शा"),
+    ),
+    dict(
+        file="book.html", page="book", shell=False, schema="page",
+        title_en="{site} — a book: chapters, contents and page numbers",
+        title_hi="{site} — किताब: अध्याय, विषय-सूची और पेज नंबर",
+        desc_en=("Several chapters into one braille file, with a contents page and page numbers that can "
+                 "follow the print book's pages."),
+        desc_hi=("कई अध्याय एक ब्रेल फ़ाइल में, विषय-सूची के साथ, और पेज नंबर छपाई की किताब के पेजों से मिलते हुए।"),
+        og_alt="{site}: a book in braille",
+        keywords=("braille book, braille contents page, print page numbers braille, ब्रेल किताब"),
+    ),
+    dict(
+        file="print.html", page="print", shell=False, schema="page",
+        title_en="{site} — printing to an embosser",
+        title_hi="{site} — एम्बॉसर पर छपाई",
+        desc_en="Where the embosser's address is set, what the embosser needs, and how printing works on a phone.",
+        desc_hi="एम्बॉसर का पता कहाँ सेट होता है, एम्बॉसर को क्या चाहिए, और फ़ोन पर छपाई कैसे होती है।",
+        og_alt="{site}: printing",
+        keywords=("braille embosser printing, embosser address, एम्बॉसर छपाई, ब्रेल प्रिंट"),
+    ),
+    dict(
         file="guide.html", page="guide", shell=True, schema="page",
         title_en="{site} — User guide: every part, step by step",
         title_hi="{site} — यूज़र गाइड: हर हिस्सा, कदम-दर-कदम",

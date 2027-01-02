@@ -881,7 +881,12 @@
       return;
     }
     var opts = settings();
-    if (DOC_TABLES.length || DOC_HEADINGS.length) result = docBlocksInto(result, opts);
+    /* a table typed into the box, with the pipe or with Tab, is set as a braille table where it
+       stands: the same rule as a table inside a Word file, without a separate page for it */
+    var typedTable = /[|\t]/.test(text);
+    if (DOC_TABLES.length || DOC_HEADINGS.length || typedTable) {
+      result = docBlocksInto(result, opts, text.split('\n'));
+    }
     if (result.headingLines) opts.noIndentLines = result.headingLines;
     var brf = buildBrf(result, opts);
     fileResultView(false);
@@ -919,7 +924,7 @@
 
      Both are done in one walk from the top of the file down, so a line that is inserted above
      does not move the place the next one belongs to. */
-  function docBlocksInto(result, opts) {
+  function docBlocksInto(result, opts, srcLines) {
     var lines = result.lines || [], brks = result.breaks || [];
     if (!lines.length) return result;
     var events = [], i;
@@ -927,6 +932,16 @@
       events.push({ at: DOC_HEADINGS[i].line, kind: 'head', level: DOC_HEADINGS[i].level });
     }
     for (i = 0; i < DOC_TABLES.length; i++) events.push({ at: DOC_TABLES[i].line, kind: 'table', rows: DOC_TABLES[i].rows });
+    /* the rows typed in the box: a run of lines with a pipe or a Tab in them */
+    var src = srcLines || [];
+    var k = 0;
+    while (k < src.length) {
+      if (!/[|\t]/.test(src[k] || '')) { k++; continue; }
+      var from = k, raw = [];
+      while (k < src.length && /[|\t]/.test(src[k] || '')) { raw.push(src[k]); k++; }
+      var rows = typedRows(raw);
+      if (rows.length) events.push({ at: from, kind: 'table', rows: rows, span: raw.length });
+    }
     events.sort(function (a, b) { return a.at - b.at; });
 
     var usable = Math.max(10, opts.cols - (opts.leftMargin || 0));
@@ -934,6 +949,19 @@
     var headingLines = {};
 
     function blank() { return []; }
+    /* one typed line as cells: Tab if the line has one, otherwise the pipe */
+    function typedRows(raw) {
+      if (!window.Table) return [];
+      var sep = /\t/.test(raw[0]) ? '\t' : '|';
+      var out = [];
+      for (var r = 0; r < raw.length; r++) {
+        var cells = window.Table.parseLine(raw[r], sep).map(function (c) { return String(c).trim(); });
+        while (cells.length && !cells[0]) cells.shift();
+        while (cells.length && !cells[cells.length - 1]) cells.pop();
+        if (cells.length > 1) out.push(cells);
+      }
+      return out;
+    }
     function splice(at, count, blocks) {
       lines.splice.apply(lines, [at, count].concat(blocks));
       brks.splice.apply(brks, [at, count].concat(blocks.map(function () { return []; })));
@@ -956,8 +984,9 @@
           });
         } catch (e) { built = null; }
         if (!built || !built.blocks.length) continue;
-        splice(at, 1, built.blocks);
-        shift += built.blocks.length - 1;
+        var span = ev.span || 1;
+        splice(at, span, built.blocks);
+        shift += built.blocks.length - span;
         continue;
       }
       /* a heading: one blank line above, one below, and the line itself set as a heading */
@@ -2346,6 +2375,34 @@
     }
   }
 
+  /* A sheet is a table, so it is read as rows and put into the box, where the pipe rule sets it
+     as a braille table. A .csv is text; an .xlsx is a zip read cell by cell. */
+  async function loadSheet(file) {
+    clearRecovered();
+    var name = String(file.name || '');
+    var ext = (name.match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
+    fileStatus(S('tactileWorking'));
+    try {
+      var rows = null;
+      if ((ext === 'xlsx' || ext === 'xlsm') && window.Xlsx) {
+        rows = await window.Xlsx.extract(file);
+      } else {
+        var text = await file.text();
+        rows = window.Table ? window.Table.parse(text, true) : [];
+      }
+      if (!rows || !rows.length) { fileFail('file-one', S('tableEmpty')); return; }
+      var tsv = rows.map(function (r) { return r.join('\t'); }).join('\n');
+      $('text').value = tsv;
+      lastFileBase = name.replace(/\.[^.]+$/, '');
+      DOC_TABLES = [];
+      DOC_HEADINGS = [];
+      settleLanguage(tsv);
+      translate();
+    } catch (e) {
+      fileFail('file-one', S('tactileBadType'));
+    }
+  }
+
   async function loadEpub(file) {
     clearRecovered();
     fileStatus(S('epubOpening', { name: file.name }));
@@ -3655,6 +3712,7 @@
       setFileName(file.name);
       var name = String(file.name || '');
       if (/\.docx$/i.test(name)) loadDocx(file);
+      else if (/\.(csv|xlsx|xlsm)$/i.test(name)) loadSheet(file);
       else if (CFG && CFG.pdf === true && /\.pdf$/i.test(name)) loadPdf(file);
       else if (/\.epub$/i.test(name)) loadEpub(file);
       else if (/\.txt$/i.test(name)) loadTxt(file);
@@ -5821,7 +5879,9 @@
   }
 
   function initTactile() {
-    if (!$('file-tactile')) return;
+    /* a page may carry only one of these tools, so the wiring runs when any of them is here */
+    if (!$('file-tactile') && !$('pic-make') && !$('math-make') && !$('geo-make') &&
+        !$('map-make') && !$('table-make') && !$('file-book') && !$('book-make')) return;
     on('file-tactile', 'change', function () {
       var files = this.files;
       if (files && files.length) tacReadFiles(files);
