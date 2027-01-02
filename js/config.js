@@ -12,7 +12,12 @@ window.PORTAL = {
     en: "Text into braille for printing or saving, and braille files back into text.",
     hi: "टेक्स्ट से ब्रेल — छापने या सेव करने के लिए, और ब्रेल फ़ाइल से वापस टेक्स्ट।"
   },
-  credit: "Developed by Sumit Mahto, accesstantra.com",
+  credit: "by Sumit Mahto · accesstantra.com",
+
+  /* The account page, and the link to it, are closed until this one line says true. Nothing
+     else needs changing: the page stays in the site, unreachable from every menu and button,
+     and the day it opens it opens from here. */
+  accounts: false,
   creditUrl: "https://accesstantra.com",
   filePrefix: "braille-setu",
   defaults: { cols: 40, rows: 25, pageNumbers: true },

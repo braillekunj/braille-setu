@@ -72,6 +72,17 @@ PAGES = [
                   "browser, ब्रेल सेतु प्राइवेसी, ब्राउज़र में ही"),
     ),
     dict(
+        file="account.html", page="account", shell=True, schema="page", hidden=True,
+        title_en="{site} — Account",
+        title_hi="{site} — खाता",
+        desc_en=("Sign in to {site}, make an account, or reset a password. The account is not "
+                 "open yet; the forms are here and will work the day it opens."),
+        desc_hi=("{site} में साइन इन कीजिए, नया खाता बनाइए, या पासवर्ड रीसेट कीजिए। खाता अभी "
+                 "चालू नहीं हुआ है; फ़ॉर्म यहीं हैं और चालू होते ही काम करेंगे।"),
+        og_alt="{site}: account",
+        keywords=("Braille Setu account, sign in, ब्रेल सेतु खाता, साइन इन"),
+    ),
+    dict(
         file="terms.html", page="terms", shell=True, schema="page",
         title_en="{site} — Terms",
         title_hi="{site} — शर्तें",
@@ -343,6 +354,8 @@ def write_robots_and_sitemap(base):
         "User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n" % base, encoding="utf-8")
     urls = []
     for page in PAGES:
+        if page.get("hidden"):
+            continue
         priority = "1.0" if page["file"] == "index.html" else "0.6"
         urls.append("  <url>\n    <loc>%s</loc>\n    <lastmod>%s</lastmod>\n"
                     "    <priority>%s</priority>\n  </url>" % (url_for(page, base), TODAY, priority))
