@@ -4728,13 +4728,31 @@
     if (!file) { done(); return; }
     tableStatus(S('tactileWorking'), 'good');
     file.text().then(function (text) {
-      TABLE.rows = window.Table ? window.Table.parse(text) : [];
+      /* the file lands in the box he can edit, so a wrong row is corrected here and not by
+         editing the file and uploading it again */
+      if ($('table-text')) $('table-text').value = text;
+      TABLE.rows = window.Table ? window.Table.parse(text, true) : [];
       TABLE.name = String(file.name || 'table').replace(/\.[^.]+$/, '');
       if ($('table-name')) $('table-name').textContent = file.name || '';
       if (!TABLE.rows.length) { tableStatus(S('tableEmpty'), 'bad'); done(); return; }
       tableMake();
       done();
     }).catch(function () { tableStatus(S('tactileBadType'), 'bad'); done(); });
+  }
+
+  /* The box on the page is the way in on a phone, where there is no file to upload and no Tab
+     key: the rows are typed with commas, semicolons or pipes between the columns. */
+  function tableFromBox() {
+    var box = $('table-text');
+    var text = box ? String(box.value || '') : '';
+    if (!text.trim()) {
+      if (TABLE.rows.length) { tableMake(); return; }
+      tableStatus(S('tableEmpty'), 'bad');
+      return;
+    }
+    TABLE.rows = window.Table ? window.Table.parse(text) : [];
+    TABLE.name = 'table';
+    tableMake();
   }
 
   function tableMake() {
@@ -4785,6 +4803,7 @@
       tableRead(file, function () {});
     });
     on('geo-make', 'click', geoMake);
+    on('table-make', 'click', tableFromBox);
     on('btn-table-emboss', 'click', sheetEmboss);
     on('btn-table-brf', 'click', sheetDownload);
   }

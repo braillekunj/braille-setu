@@ -16,8 +16,10 @@
   var GAP = 2;          /* blank cells between two columns */
   var RULE = "36";      /* dots 3-6: the line under the headings */
 
-  /* one line of CSV: commas, with "quoted, commas" allowed and "" for a quote inside one */
-  function parseLine(line) {
+  /* One line of a table. A column ends at the separator, and a separator inside "quotes" is
+     part of the text, not a new column; "" inside a quoted field is one quote. */
+  function parseLine(line, sep) {
+    var cut = sep || ',';
     var out = [], cur = '', inQuotes = false, i;
     for (i = 0; i < line.length; i++) {
       var ch = line.charAt(i);
@@ -27,19 +29,38 @@
           else inQuotes = false;
         } else cur += ch;
       } else if (ch === '"') inQuotes = true;
-      else if (ch === ',' || ch === '\t') { out.push(cur); cur = ''; }
+      else if (ch === cut) { out.push(cur); cur = ''; }
       else cur += ch;
     }
     out.push(cur);
     return out;
   }
 
-  function parse(text) {
+  /* Which character separates the columns here. A table from a spreadsheet is copied with
+     tabs; a table typed on a phone has no Tab key, so a comma, a semicolon or a pipe all do
+     the same job. The first line with something on it decides for the whole table, so every
+     row is cut the same way. */
+  function separatorOf(lines, allowComma) {
+    for (var i = 0; i < lines.length; i++) {
+      var l = String(lines[i] || '');
+      if (!l.trim()) continue;
+      if (l.indexOf('\t') >= 0) return '\t';
+      if (l.indexOf('|') >= 0) return '|';
+      /* a comma is a comma in ordinary writing, so it only separates columns in a file that
+         is a .csv by name; a typed table uses Tab or the pipe */
+      if (allowComma && l.indexOf(',') >= 0) return ',';
+      return '\t';
+    }
+    return '\t';
+  }
+
+  function parse(text, allowComma) {
     var raw = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    var sep = separatorOf(raw, allowComma);
     var rows = [];
     for (var i = 0; i < raw.length; i++) {
       if (!raw[i].trim()) continue;
-      rows.push(parseLine(raw[i]).map(function (c) { return String(c).trim(); }));
+      rows.push(parseLine(raw[i], sep).map(function (c) { return String(c).trim(); }));
     }
     return rows;
   }
@@ -93,5 +114,5 @@
     return { blocks: blocks, breaks: breaks, width: width, tooWide: tooWide, cols: cols, rows: cells.length, columns: widths.length };
   }
 
-  return { build: build, parse: parse, parseLine: parseLine };
+  return { build: build, parse: parse, parseLine: parseLine, separatorOf: separatorOf };
 }));

@@ -389,7 +389,7 @@ window.STRINGS = {
     helpPictures: "Pictures: choose a picture, make the page.",
     helpMap: "Map: press India.",
     helpGeometry: "Geometry: choose the figure and its size, make the page.",
-    helpTable: "Table: add a CSV file.",
+    helpTable: "Table: type the rows with a pipe between the columns, or add a CSV file.",
     helpLink: "Help",
 
     /* book */
@@ -468,6 +468,9 @@ window.STRINGS = {
     /* table */
     tableHeading: "Table",
     tableAdd: "Add CSV",
+    tableRows: "Table",
+    tableHint: "Separate the columns with Tab, or with a pipe: name | age | city.",
+    tablePasteHint: "Type or paste the rows here.",
     tableMake: "Make table",
     tableReady: "{rows} rows, {cols} columns.",
     tableWide: "Too wide for one line.",
@@ -943,7 +946,7 @@ window.STRINGS = {
     helpPictures: "चित्र: चित्र चुनिए, पेज बनाइए।",
     helpMap: "नक्शा: भारत दबाइए।",
     helpGeometry: "ज्यामिति: चित्र और नाप चुनिए, पेज बनाइए।",
-    helpTable: "तालिका: CSV जोड़िए।",
+    helpTable: "तालिका: पंक्तियों में खाने के बीच | लगाइए, या CSV जोड़िए।",
     helpLink: "मदद",
 
     /* किताब */
@@ -1022,6 +1025,9 @@ window.STRINGS = {
     /* तालिका */
     tableHeading: "तालिका",
     tableAdd: "CSV जोड़िए",
+    tableRows: "तालिका",
+    tableHint: "खाने Tab से या | से अलग कीजिए। जैसे: नाम | उम्र | शहर।",
+    tablePasteHint: "पंक्तियाँ यहाँ लिखिए या पेस्ट कीजिए।",
     tableMake: "तालिका बनाइए",
     tableReady: "{rows} पंक्तियाँ, {cols} खाने।",
     tableWide: "एक लाइन के लिए बहुत चौड़ी है।",
