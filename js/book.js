@@ -92,51 +92,58 @@
 
     /* The contents page needs the page numbers, and the page numbers need the length of the
        contents page. Two guesses settle it: the second pass uses the length the first one
-       produced, and a third is only needed if the contents itself grew to another page. */
-    var tocPages = 1, tocPagesMade = null, toc = [], pass;
-    for (pass = 0; pass < 6; pass++) {
-      toc = [];
-      var next = 1 + tocPages;
-      for (i = 0; i < made.length; i++) {
-        toc.push({ title: made[i].title, page: next });
-        next += made[i].pages.length;
-      }
-      var head = translate ? flatCells(translate(String(opts.tocTitle || 'Contents'))) : [];
-      var blocks2 = [head, []];
-      for (i = 0; i < toc.length; i++) {
-        blocks2.push(tocCells(made[i].titleCells, toc[i].page, cols));
-      }
-      var laidToc = BRF.layout(blocks2, layoutOpts, null);
-      tocPagesMade = laidToc.pages;
-      if (laidToc.pages.length === tocPages) break;
-      tocPages = laidToc.pages.length;
-    }
-    /* the last pass may have been made against an older length; make it once more, so the
-       numbers in the file are the numbers the contents page shows */
-    if (tocPagesMade && tocPagesMade.length !== tocPages) {
-      toc = [];
-      var startAt = 1 + tocPages, k;
+       produced, and a third is only needed if the contents itself grew to another page.
+
+       A chapter can also carry the page number the print book gives it: the teacher says "this
+       chapter starts on print page 47", and the braille page says 47. A chapter without one
+       carries on counting from the chapter before, so the pages in between are filled in by
+       counting. */
+    function numberChapters(tocPageCount) {
+      var out = [], next = 1 + tocPageCount, k;
       for (k = 0; k < made.length; k++) {
-        toc.push({ title: made[k].title, page: startAt });
-        startAt += made[k].pages.length;
+        var want = parseInt((list[k] || {}).printPage, 10);
+        if (want > 0) next = want;
+        out.push(next);
+        next += made[k].pages.length;
       }
-      var head2 = translate ? flatCells(translate(String(opts.tocTitle || 'Contents'))) : [];
-      var blocks3 = [head2, []];
-      for (k = 0; k < toc.length; k++) blocks3.push(tocCells(made[k].titleCells, toc[k].page, cols));
-      tocPagesMade = BRF.layout(blocks3, layoutOpts, null).pages;
+      return out;
+    }
+    function makeToc(starts) {
+      var head = translate ? flatCells(translate(String(opts.tocTitle || 'Contents'))) : [];
+      var blocks = [head, []];
+      for (var k = 0; k < made.length; k++) {
+        blocks.push(tocCells(made[k].titleCells, starts[k], cols));
+      }
+      return BRF.layout(blocks, layoutOpts, null).pages;
     }
 
-    var pages = (tocPagesMade || []).slice();
-    var chapterPages = [];
-    for (i = 0; i < made.length; i++) {
-      chapterPages.push({ title: made[i].title, start: pages.length + 1, pages: made[i].pages.length });
-      pages = pages.concat(made[i].pages);
+    var tocPages = 1, starts = numberChapters(tocPages), tocPagesMade = makeToc(starts), pass;
+    for (pass = 0; pass < 6; pass++) {
+      if (tocPagesMade.length === tocPages) break;
+      tocPages = tocPagesMade.length;
+      starts = numberChapters(tocPages);
+      tocPagesMade = makeToc(starts);
     }
-    var text = BRF.write(pages, layoutOpts);
+
+    /* written chapter by chapter, so each chapter starts at the number it was given */
+    var pages = (tocPagesMade || []).slice();
+    var text = BRF.write(tocPagesMade || [], layoutOpts, 1);
+    var chapterPages = [], toc = [];
+    for (i = 0; i < made.length; i++) {
+      chapterPages.push({ title: made[i].title, start: starts[i], pages: made[i].pages.length });
+      toc.push({ title: made[i].title, page: starts[i] });
+      pages = pages.concat(made[i].pages);
+      text += BRF.write(made[i].pages, layoutOpts, starts[i]);
+    }
+    /* a number that walks backwards would print two pages with one number */
+    var outOfOrder = false;
+    for (i = 1; i < starts.length; i++) {
+      if (starts[i] <= starts[i - 1] + made[i - 1].pages.length - 1) outOfOrder = true;
+    }
     return {
       text: text, pages: pages, pageCount: pages.length, toc: toc,
       chapters: chapterPages, tocPages: (tocPagesMade || []).length,
-      cols: cols, rows: rows
+      cols: cols, rows: rows, outOfOrder: outOfOrder
     };
   }
 

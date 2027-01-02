@@ -4932,6 +4932,22 @@
       (measured ? ' ' + measured : ''), built.tooWide ? 'bad' : 'good');
   }
 
+  /* Inside the app the page is the same page, but the App card and every link that only works
+     in a browser make no sense there. One line in js/config.js turns them off, and nothing else
+     changes: the code is not copied, and what is hidden is out of the reading order too. */
+  function applyStandaloneSwitch() {
+    if (!CFG || CFG.standalone !== false) return;
+    var gone = [], i;
+    var card = document.getElementById('app');
+    if (card) gone.push(card);
+    var marked = document.querySelectorAll('[data-web-only]');
+    for (i = 0; i < marked.length; i++) gone.push(marked[i]);
+    for (i = 0; i < gone.length; i++) {
+      gone[i].hidden = true;
+      gone[i].setAttribute('data-hidden-by', 'standalone');
+    }
+  }
+
   /* The App card's way into the account page appears only when the account is open: one line
      in js/config.js is the whole switch. */
   function applyAccountSwitch() {
@@ -5325,6 +5341,26 @@
         span.className = 'book-name';
         span.textContent = name;
         li.appendChild(span);
+        /* the page the print book gives this chapter, so the braille page carries the same
+           number and "open page 47" means the same page to the teacher and the student */
+        var pp = document.createElement('input');
+        pp.type = 'number';
+        pp.min = '1';
+        pp.step = '1';
+        pp.inputMode = 'numeric';
+        pp.className = 'book-print-page';
+        pp.placeholder = S('bookPrintPageHint');
+        pp.value = part.printPage ? String(part.printPage) : '';
+        pp.setAttribute('aria-label', S('bookPrintPageFor', { name: name }));
+        pp.addEventListener('change', function () {
+          var n = parseInt(pp.value, 10);
+          part.printPage = n > 0 ? n : 0;
+          pp.value = part.printPage ? String(part.printPage) : '';
+          bookStatus(part.printPage
+            ? S('bookPrintPageSet', { name: name, n: part.printPage })
+            : S('bookPrintPageClear', { name: name }), 'good');
+        });
+        li.appendChild(pp);
         var up = bookRowButton(S('bookUp'), name, function () { bookMove(i, -1); });
         if (i === 0) up.disabled = true;
         var down = bookRowButton(S('bookDown'), name, function () { bookMove(i, 1); });
@@ -5469,7 +5505,9 @@
     if (!window.Book) { bookStatus(S('bookFail'), 'bad'); return; }
     var opts = settings();
     bookStatus(S('bookBusy'), 'good');
-    var chapters = BOOK.parts.map(function (p) { return { title: bookTitle(p), text: p.text }; });
+    var chapters = BOOK.parts.map(function (p) {
+      return { title: bookTitle(p), text: p.text, printPage: p.printPage || 0 };
+    });
     var built = null;
     try {
       built = window.Book.build(chapters, {
@@ -5504,7 +5542,7 @@
     if ($('book-result')) $('book-result').hidden = false;
     if ($('book-line')) $('book-line').focus();
     if ($('btn-book-share')) $('btn-book-share').hidden = typeof navigator.share !== 'function';
-    bookStatus(S('bookReady'), 'good');
+    bookStatus(built.outOfOrder ? S('bookPrintOrder') : S('bookReady'), built.outOfOrder ? 'bad' : 'good');
   }
 
   function bookFileName() {
@@ -5726,6 +5764,7 @@
     on('map-make', 'click', mapMake);
     wireTable();
     applyAccountSwitch();
+    applyStandaloneSwitch();
     if ($('btn-tactile-pdf')) on('btn-tactile-pdf', 'click', tacSavePdf);
     if ($('btn-tactile-print')) on('btn-tactile-print', 'click', tacPrint);
   }

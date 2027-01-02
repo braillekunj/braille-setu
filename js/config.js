@@ -18,6 +18,12 @@ window.PORTAL = {
      else needs changing: the page stays in the site, unreachable from every menu and button,
      and the day it opens it opens from here. */
   accounts: false,
+
+  /* Whether this copy is the standalone web site. The app carries this same page inside its own
+     window, and there an app download makes no sense, and neither does a link that only works in
+     a browser. The app's copy sets this to false, and then the App card and every element marked
+     data-web-only leave the page: one line, no second copy of the code. */
+  standalone: true,
   creditUrl: "https://accesstantra.com",
   filePrefix: "braille-setu",
   defaults: { cols: 40, rows: 25, pageNumbers: true },
