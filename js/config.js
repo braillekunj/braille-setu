@@ -14,7 +14,7 @@ window.PORTAL = {
   },
   /* The installer, on the project's own domain. This is the one place the address is
      written: the menu and the footer on every page read it from here. */
-  download: "https://kakshakunj.accesstantra.com/dl/braille-setu/Braille-Setu-Setup-1.0.8.exe",
+  download: "https://kakshakunj.accesstantra.com/dl/braille-setu/Braille-Setu-Setup-1.0.9.exe",
   credit: "by Sumit Mahto · accesstantra.com",
 
   /* The account page, and the link to it, are closed until this one line says true. Nothing
