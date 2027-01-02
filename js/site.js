@@ -95,6 +95,7 @@
         '</div>' +
         '<p class="what" data-site-tagline></p>' +
         '<div class="top-actions">' +
+          '<ul class="langs" id="lang-nav" role="list" aria-label="Language"></ul>' +
           '<a class="btn" href="index.html#btn-more" data-settings-link>Menu</a>' +
         '</div>' +
       '</div>';
