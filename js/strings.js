@@ -425,6 +425,8 @@ window.STRINGS = {
     keyS: "Share BRF",
     keyEsc: "Back one step",
     helpMoreHeading: "More",
+    helpGuide: "The full guide, step by step",
+    helpShortcuts: "Every shortcut",
     helpFile: "Braille from a file: choose a Word, text or ePub file.",
     helpBrf: "BRF to text: choose a .brf file.",
     helpTactile: "Tactile: upload an image, choose Size, then Print or PDF.",
@@ -434,7 +436,7 @@ window.STRINGS = {
     helpPictures: "Pictures: choose a picture, make the page.",
     helpMap: "Map: press India.",
     helpGeometry: "Geometry: choose the figure and its size, make the page.",
-    helpTable: "Table: type the rows with a pipe between the columns, or add a CSV file.",
+    helpTable: "Table: type the rows with a pipe between the columns, or open a CSV or Excel file.",
     helpLink: "Help",
 
     /* book */
@@ -1030,6 +1032,8 @@ window.STRINGS = {
     keyS: "BRF शेयर",
     keyEsc: "एक कदम पीछे",
     helpMoreHeading: "और काम",
+    helpGuide: "पूरी गाइड, क़दम बढ़-बढ़ कर",
+    helpShortcuts: "हर शॉर्टकट",
     helpFile: "फ़ाइल से ब्रेल: Word, टेक्स्ट या ePub चुनिए।",
     helpBrf: "BRF से टेक्स्ट: .brf फ़ाइल चुनिए।",
     helpTactile: "टैक्टाइल: इमेज अपलोड कीजिए, Size चुनिए, फिर Print या PDF।",
@@ -1039,7 +1043,7 @@ window.STRINGS = {
     helpPictures: "चित्र: चित्र चुनिए, पेज बनाइए।",
     helpMap: "नक्शा: भारत दबाइए।",
     helpGeometry: "ज्यामिति: चित्र और नाप चुनिए, पेज बनाइए।",
-    helpTable: "तालिका: पंक्तियों में खाने के बीच | लगाइए, या CSV जोड़िए।",
+    helpTable: "तालिका: खानों के बीच | लगाइए, या CSV या Excel फ़ाइल खोलिए।",
     helpLink: "मदद",
 
     /* किताब */

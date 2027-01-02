@@ -2560,7 +2560,12 @@
     /* a string that a stale file does not have yet must not blank what the page already
        says: the field's example is in the HTML for exactly that case */
     var nodes = document.querySelectorAll('[data-t]');
-    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = S(nodes[i].getAttribute('data-t'));
+    for (var i = 0; i < nodes.length; i++) {
+      /* a key with no string leaves the node as it is: a label that is written in the
+         page must never be wiped blank by a missing translation */
+      var label = S(nodes[i].getAttribute('data-t'));
+      if (label) nodes[i].textContent = label;
+    }
     var aria = document.querySelectorAll('[data-t-aria]');
     for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
     /* the Print button's name depends on which route it takes, not only on the language */
