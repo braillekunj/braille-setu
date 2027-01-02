@@ -2648,6 +2648,7 @@
       var label = S(nodes[i].getAttribute('data-t'));
       if (label) nodes[i].textContent = label;
     }
+    if (typeof paperSay === 'function') paperSay();
     var aria = document.querySelectorAll('[data-t-aria]');
     for (var k = 0; k < aria.length; k++) aria[k].setAttribute('aria-label', S(aria[k].getAttribute('data-t-aria')));
     /* a chart's summary is written in the language on show, not in the one it was read in */
@@ -3556,6 +3557,9 @@
   }
 
   function wire() {
+    /* the paper page says what is set, and can put a test page on the paper */
+    if ($('btn-test-page')) on('btn-test-page', 'click', printTestPage);
+    if ($('paper-now')) paperSay();
     on('btn-translate', 'click', translate);
     if ($('btn-goto-text')) on('btn-goto-text', 'click', gotoText);
     if ($('btn-back-text')) on('btn-back-text', 'click', function (ev) {
@@ -5231,6 +5235,96 @@
   function mathStatus(text, kind) {
     var el = $('math-status');
     if (el) el.textContent = text || '';
+  }
+
+  /* ---------- paper and emboss ---------- */
+  /* The page says what is set, in words, and can print a test page: a border, one line of
+     braille, the paper and the margins it was made for. A page that cannot be measured is a
+     page that cannot be trusted before a real document goes on the paper. */
+  var PAPER_KEY = { pagesize: 'bp.pagesize', topmargin: 'bp.topmargin', leftmargin: 'bp.leftmargin' };
+
+  function paperPreset() {
+    var id = null;
+    try { id = localStorage.getItem(PAPER_KEY.pagesize); } catch (e) { id = null; }
+    var list = CFG.pageSizes || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0] || null;
+  }
+
+  function paperWords() {
+    var p = paperPreset();
+    if (!p) return '';
+    return document.documentElement.lang === 'hi' ? (p.hi || p.en) : (p.en || p.hi);
+  }
+
+  function storedNumber(key, fallback) {
+    var v = null;
+    try { v = localStorage.getItem(key); } catch (e) { v = null; }
+    var n = parseInt(v, 10);
+    return (n >= 0 && n <= 20) ? n : fallback;
+  }
+
+  function paperSay() {
+    var el = $('paper-now');
+    if (!el) return;
+    var paper = paperWords();
+    if (!paper) { el.textContent = ''; return; }
+    el.textContent = S('paperNow', { paper: paper,
+      top: storedNumber(PAPER_KEY.topmargin, 0), left: storedNumber(PAPER_KEY.leftmargin, 0) });
+  }
+
+  function testStatus(text, kind) {
+    var el = $('test-status');
+    if (el) el.textContent = text || '';
+  }
+
+  /* the test page itself: a border round the whole sheet, then the words that say what the
+     page was made for, so the top margin and the left margin can be measured on the paper */
+  function testPageSheet() {
+    var cols = CFG.defaults.cols, rows = CFG.defaults.rows;
+    var p = paperPreset();
+    if (p && p.cols) { cols = p.cols; rows = p.rows || rows; }
+    var brf = window.BRF || window.Brf || null;
+    var full = brf && brf.charFor ? brf.charFor('123456') : '=';
+    var blank = ' ';
+    function pad(s) {
+      while (s.length < cols - 2) s += blank;
+      return full + s.slice(0, cols - 2) + full;
+    }
+    function say(text) {
+      var cells = tacBookLines(String(text || ''), cols - 4)[0] || [];
+      return pad(' ' + (brf && brf.lineText ? brf.lineText(cells) : ''));
+    }
+    var paper = paperWords();
+    var top = storedNumber(PAPER_KEY.topmargin, 0), left = storedNumber(PAPER_KEY.leftmargin, 0);
+    var body = [];
+    body.push(say('Braille Setu test page'));
+    body.push(say(paper));
+    body.push(say('Top margin ' + top + ' mm'));
+    body.push(say('Left margin ' + left + ' mm'));
+    body.push(say('abcdefghij 1234567890'));
+    var out = [];
+    out.push(pad(''));
+    for (var i = 0; i < body.length; i++) { out.push(body[i]); out.push(pad('')); }
+    while (out.length < rows - 1) out.push(pad(''));
+    out.push(new Array(cols + 1).join(full));
+    return { text: out.join('\n'), cols: cols, rows: rows };
+  }
+
+  function printTestPage() {
+    var tool = CFG.embossTool || {};
+    var addr = embosserAddress();
+    if (!addr) { testStatus(S('testPageNoAddr'), 'bad'); return; }
+    if (!tool.url || typeof fetch !== 'function') { testStatus(S('printNoTool'), 'bad'); return; }
+    var sheet = testPageSheet();
+    testStatus(S('testPageBuilding'), 'good');
+    var url = tool.url + '?name=' + encodeURIComponent('braille-setu-test.brf') + '&copies=1&addr=' + encodeURIComponent(addr);
+    var bytes;
+    try { bytes = new TextEncoder().encode(sheet.text); } catch (e) { testStatus(S('notSent'), 'bad'); return; }
+    fetch(url, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain' }, body: bytes })
+      .then(function (r) { return r.json(); })
+      .then(function () { testStatus(S('testPageSent', { addr: addr }), 'good'); })
+      .catch(function () { testStatus(S('notSent'), 'bad'); });
   }
 
   /* ---------- geometry ---------- */

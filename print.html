@@ -5,8 +5,8 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Braille Setu — printing to an embosser</title>
-<meta name="description" content="Where the embosser's address is set, what the embosser needs, and how printing works on a phone.">
+<title>Braille Setu — paper and emboss: the paper, the margins and a test page</title>
+<meta name="description" content="The paper and the margins that are set, the embosser's address, a test page to check the alignment, and how printing works on a phone.">
 <meta name="keywords" content="braille embosser printing, embosser address, एम्बॉसर छपाई, ब्रेल प्रिंट">
 <link rel="canonical" href="https://braillekunj.github.io/braille-setu/print.html">
 <link rel="alternate" hreflang="en" href="https://braillekunj.github.io/braille-setu/print.html">
@@ -21,20 +21,20 @@
 <meta property="og:site_name" content="Braille Setu">
 <meta property="og:locale" content="en_IN">
 <meta property="og:locale:alternate" content="hi_IN">
-<meta property="og:title" content="Braille Setu — printing to an embosser">
-<meta property="og:description" content="Where the embosser's address is set, what the embosser needs, and how printing works on a phone.">
+<meta property="og:title" content="Braille Setu — paper and emboss: the paper, the margins and a test page">
+<meta property="og:description" content="The paper and the margins that are set, the embosser's address, a test page to check the alignment, and how printing works on a phone.">
 <meta property="og:url" content="https://braillekunj.github.io/braille-setu/print.html">
 <meta property="og:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Braille Setu: printing">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Braille Setu — printing to an embosser">
-<meta name="twitter:description" content="Where the embosser's address is set, what the embosser needs, and how printing works on a phone.">
+<meta name="twitter:title" content="Braille Setu — paper and emboss: the paper, the margins and a test page">
+<meta name="twitter:description" content="The paper and the margins that are set, the embosser's address, a test page to check the alignment, and how printing works on a phone.">
 <meta name="twitter:image" content="https://braillekunj.github.io/braille-setu/icons/og.png">
 <meta name="twitter:image:alt" content="Braille Setu: printing">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebPage","@id":"https://braillekunj.github.io/braille-setu/print.html#page","url":"https://braillekunj.github.io/braille-setu/print.html","name":"Braille Setu — printing to an embosser","description":"Where the embosser's address is set, what the embosser needs, and how printing works on a phone.","inLanguage":["en","hi"],"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
-<link rel="stylesheet" href="style.css?v=20270102035809">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://braillekunj.github.io/braille-setu/#website","url":"https://braillekunj.github.io/braille-setu/","name":"Braille Setu","alternateName":"ब्रेल सेतु","inLanguage":["hi","en"]},{"@type":"Organization","@id":"https://accesstantra.com/#organization","name":"Accessible Tantra","url":"https://accesstantra.com","logo":{"@type":"ImageObject","url":"https://braillekunj.github.io/braille-setu/icons/icon-512.png","width":512,"height":512},"founder":{"@type":"Person","name":"Sumit Mahto"},"sameAs":["https://www.youtube.com/@accessibletantra","https://www.instagram.com/accessibletantra/"]},{"@type":"WebPage","@id":"https://braillekunj.github.io/braille-setu/print.html#page","url":"https://braillekunj.github.io/braille-setu/print.html","name":"Braille Setu — paper and emboss: the paper, the margins and a test page","description":"The paper and the margins that are set, the embosser's address, a test page to check the alignment, and how printing works on a phone.","inLanguage":["en","hi"],"isPartOf":{"@id":"https://braillekunj.github.io/braille-setu/#website"}}]}</script>
+<link rel="stylesheet" href="style.css?v=20270102040438">
 <!-- /build:head -->
 </head>
 <!-- build:body -->
@@ -134,7 +134,10 @@
 
   <section class="card" aria-labelledby="print-heading">
     <h1 id="print-heading" tabindex="-1" data-t="printPageHeading">Printing</h1>
-    <p class="lede" data-t="printLede">Every result has an Emboss button. It sends the sheet to the embosser you have set up.</p>
+    <p class="lede" data-t="printLede">The paper, the margins and the embosser, and a test page to check the alignment before a real document.</p>
+    <p class="paper-line" id="paper-now" role="status" aria-live="polite"></p>
+    <p><button type="button" class="btn primary" id="btn-test-page" data-t="testPageBtn">Print a test page</button></p>
+    <p class="status" id="test-status" role="status" aria-live="polite"></p>
     <h3 data-t="printWhereHeading">Where the embosser is set</h3>
     <p data-t="printWhereText">Open Menu, at the top right of every page, and type the embosser's address. It is saved on this device and remembered.</p>
     <h3 data-t="printWhatHeading">What the embosser needs</h3>
@@ -167,33 +170,33 @@
   </nav>
 </footer>
 
-<script src="js/min/fresh.js?v=20270102035809"></script>
-<script src="js/min/config.js?v=20270102035809"></script>
-<script src="js/min/site.js?v=20270102035809"></script>
-<script src="js/min/strings.js?v=20270102035809"></script>
-<script src="js/min/hindi.js?v=20270102035809"></script>
-<script src="js/min/english.js?v=20270102035809"></script>
-<script src="js/min/english2.js?v=20270102035809"></script>
-<script src="js/min/mixed.js?v=20270102035809"></script>
-<script src="js/min/brf.js?v=20270102035809"></script>
-<script src="js/min/pdf.js?v=20270102035809"></script>
-<script src="js/min/docx.js?v=20270102035809"></script>
-<script src="js/min/zip.js?v=20270102035809"></script>
-<script src="js/min/epub.js?v=20270102035809"></script>
-<script src="js/min/docxout.js?v=20270102035809"></script>
-<script src="js/min/brfread.js?v=20270102035809"></script>
-<script src="js/min/tactile.js?v=20270102035809"></script>
-<script src="js/min/tactilemath.js?v=20270102035809"></script>
-<script src="js/min/library.js?v=20270102035809"></script>
-<script src="js/min/map.js?v=20270102035809"></script>
-<script src="js/min/table.js?v=20270102035809"></script>
-<script src="js/min/rules.js?v=20270102035809"></script>
-<script src="js/min/xlsx.js?v=20270102035809"></script>
-<script src="js/min/geometry.js?v=20270102035809"></script>
-<script src="js/min/india.js?v=20270102035809"></script>
-<script src="js/min/book.js?v=20270102035809"></script>
-<script src="js/min/proof.js?v=20270102035809"></script>
-<script src="js/min/app.js?v=20270102035809"></script>
+<script src="js/min/fresh.js?v=20270102040438"></script>
+<script src="js/min/config.js?v=20270102040438"></script>
+<script src="js/min/site.js?v=20270102040438"></script>
+<script src="js/min/strings.js?v=20270102040438"></script>
+<script src="js/min/hindi.js?v=20270102040438"></script>
+<script src="js/min/english.js?v=20270102040438"></script>
+<script src="js/min/english2.js?v=20270102040438"></script>
+<script src="js/min/mixed.js?v=20270102040438"></script>
+<script src="js/min/brf.js?v=20270102040438"></script>
+<script src="js/min/pdf.js?v=20270102040438"></script>
+<script src="js/min/docx.js?v=20270102040438"></script>
+<script src="js/min/zip.js?v=20270102040438"></script>
+<script src="js/min/epub.js?v=20270102040438"></script>
+<script src="js/min/docxout.js?v=20270102040438"></script>
+<script src="js/min/brfread.js?v=20270102040438"></script>
+<script src="js/min/tactile.js?v=20270102040438"></script>
+<script src="js/min/tactilemath.js?v=20270102040438"></script>
+<script src="js/min/library.js?v=20270102040438"></script>
+<script src="js/min/map.js?v=20270102040438"></script>
+<script src="js/min/table.js?v=20270102040438"></script>
+<script src="js/min/rules.js?v=20270102040438"></script>
+<script src="js/min/xlsx.js?v=20270102040438"></script>
+<script src="js/min/geometry.js?v=20270102040438"></script>
+<script src="js/min/india.js?v=20270102040438"></script>
+<script src="js/min/book.js?v=20270102040438"></script>
+<script src="js/min/proof.js?v=20270102040438"></script>
+<script src="js/min/app.js?v=20270102040438"></script>
 <script>(function(){function f(){var h=document.querySelector("main h1");if(h&&h.focus){try{h.focus();}catch(e){}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f();})();</script>
 </body>
 </html>
