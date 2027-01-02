@@ -63,15 +63,14 @@ PAGES = [
         file="guide.html", page="guide", shell=True, schema="page",
         title_en="{site} — User guide: every part, step by step",
         title_hi="{site} — यूज़र गाइड: हर हिस्सा, कदम-दर-कदम",
-        desc_en=("How to use every part of {site}: text to braille, Word, Excel, EPUB and PDF "
-                 "files, tactile pages, BRF back to text, tables, maps, pictures, maths, geometry, "
-                 "books and the app."),
-        desc_hi=("{site} का हर हिस्सा कैसे चलाएँ: टेक्स्ट से ब्रेल, Word, Excel, EPUB और PDF "
-                 "फ़ाइलें, टैक्टाइल पेज, BRF से टेक्स्ट, तालिका, नक़्शा, चित्र, गणित, ज्यामिति, "
-                 "किताब और ऐप।"),
+        desc_en=("How to use every part of {site}: text to braille, Word, Excel and EPUB files, "
+                 "tactile pages, BRF back to text, tables, maps, pictures, maths, geometry, books "
+                 "and the app."),
+        desc_hi=("{site} का हर हिस्सा कैसे चलाएँ: टेक्स्ट से ब्रेल, Word, Excel और EPUB फ़ाइलें, "
+                 "टैक्टाइल पेज, BRF से टेक्स्ट, तालिका, नक़्शा, चित्र, गणित, ज्यामिति, किताब और ऐप।"),
         og_alt="{site}: the user guide",
-        keywords=("Braille Setu guide, how to make braille, braille from Word, braille from PDF, "
-                  "tactile graphics guide, ब्रेल सेतु गाइड, ब्रेल कैसे बनाएँ"),
+        keywords=("Braille Setu guide, how to make braille, braille from Word, tactile graphics "
+                  "guide, ब्रेल सेतु गाइड, ब्रेल कैसे बनाएँ"),
     ),
     dict(
         file="shortcuts.html", page="shortcuts", shell=True, schema="page",

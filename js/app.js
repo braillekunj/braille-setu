@@ -3655,7 +3655,7 @@
       setFileName(file.name);
       var name = String(file.name || '');
       if (/\.docx$/i.test(name)) loadDocx(file);
-      else if (/\.pdf$/i.test(name)) loadPdf(file);
+      else if (CFG && CFG.pdf === true && /\.pdf$/i.test(name)) loadPdf(file);
       else if (/\.epub$/i.test(name)) loadEpub(file);
       else if (/\.txt$/i.test(name)) loadTxt(file);
       else {
@@ -5501,7 +5501,7 @@
       }).catch(function () { bookStatus(S('tactileBadType'), 'bad'); done(); });
       return;
     }
-    if (ext === 'pdf' && window.Pdf) {
+    if (ext === 'pdf' && window.Pdf && CFG && CFG.pdf === true) {
       window.Pdf.extract(file).then(function (text) {
         if (!String(text || '').trim()) { bookStatus(S('pdfNoText'), 'bad'); done(); return; }
         take(text);

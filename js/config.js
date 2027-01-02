@@ -24,6 +24,12 @@ window.PORTAL = {
      a browser. The app's copy sets this to false, and then the App card and every element marked
      data-web-only leave the page: one line, no second copy of the code. */
   standalone: true,
+
+  /* Reading a PDF. It is built and it stays here, but it is off: an English PDF that a computer
+     made reads well, and a Hindi one loses its joined letters, so it is not ready to be offered.
+     The day it is trusted, this one line says true and the file picker and the book's chapters
+     take a .pdf again. */
+  pdf: false,
   creditUrl: "https://accesstantra.com",
   filePrefix: "braille-setu",
   defaults: { cols: 40, rows: 25, pageNumbers: true },
