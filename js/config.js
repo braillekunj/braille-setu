@@ -12,6 +12,9 @@ window.PORTAL = {
     en: "Text into braille for printing or saving, and braille files back into text.",
     hi: "टेक्स्ट से ब्रेल — छापने या सेव करने के लिए, और ब्रेल फ़ाइल से वापस टेक्स्ट।"
   },
+  /* The installer, on the project's own domain. This is the one place the address is
+     written: the menu and the footer on every page read it from here. */
+  download: "https://kakshakunj.accesstantra.com/dl/braille-setu/Braille-Setu-Setup-1.0.8.exe",
   credit: "by Sumit Mahto · accesstantra.com",
 
   /* The account page, and the link to it, are closed until this one line says true. Nothing

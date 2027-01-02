@@ -11,9 +11,11 @@
   /* The strip holds only what it takes to use the page; every other route is in the footer,
      which is on every page. */
   var TOP = [
-    { key: 'home', en: 'Home', hi: 'होम', href: 'index.html' }
+    { key: 'home', en: 'Home', hi: 'होम', href: 'index.html' },
+    { key: 'download', en: 'Download', hi: 'डाउनलोड', href: (P.download || '') }
   ];
   var FOOT = [
+    { key: 'download', en: 'Download', hi: 'डाउनलोड', href: (P.download || '') },
     { key: 'about', en: 'About', hi: 'परिचय', href: 'about.html' },
     { key: 'guide', en: 'Guide', hi: 'गाइड', href: 'guide.html' },
     { key: 'shortcuts', en: 'Shortcuts', hi: 'शॉर्टकट', href: 'shortcuts.html' },
@@ -96,6 +98,7 @@
         '<p class="what" data-site-tagline></p>' +
         '<div class="top-actions">' +
           '<ul class="langs" id="lang-nav" role="list" aria-label="Language"></ul>' +
+          '<a class="btn" href="' + (P.download || '') + '" data-t="dlLabel">Download</a>' +
           '<a class="btn" href="index.html#btn-more" data-settings-link>Menu</a>' +
         '</div>' +
       '</div>';
