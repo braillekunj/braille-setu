@@ -161,6 +161,9 @@
   function paragraphBlocks(result, opts) {
     var indent = opts.indent || 0;
     var blankBetween = !!opts.blankBetween;
+    /* a heading is not a paragraph: it is centred or set at the margin, never two cells in,
+       so the lines named here take no indent */
+    var noIndent = opts.noIndentLines || null;
     var lines = result.lines || [], brks = result.breaks || [];
     var blocks = [], breaks = [], paraSeen = false;
     lines.forEach(function (line, li) {
@@ -182,7 +185,7 @@
         if (!piece.length) { blocks.push([]); breaks.push([]); continue; }
         if (blankBetween && paraSeen) { blocks.push([]); breaks.push([]); }
         var head = [];
-        if (indent > 0 && !(piece.length === 1 && piece[0] === "0")) {
+        if (indent > 0 && !(noIndent && noIndent[li]) && !(piece.length === 1 && piece[0] === "0")) {
           for (var k = 0; k < indent; k++) { head.push("0"); pbrk.unshift(false); }
         }
         blocks.push(head.concat(piece));

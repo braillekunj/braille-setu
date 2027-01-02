@@ -231,18 +231,21 @@
   /* The blocks as plain text, with each table left as one blank line, and the place that
      blank line holds, so the caller can put a braille table there afterwards. */
   function textWithTables(list) {
-    var lines = [], tables = [];
+    var lines = [], tables = [], headings = [];
     for (var i = 0; i < (list || []).length; i++) {
       var blk = list[i];
       if (blk.type === "table") {
         tables.push({ line: lines.length, rows: blk.rows });
         lines.push("");
       } else if (blk.type === "text") {
+        /* the level is kept with the line, so a page can give a heading the room a heading
+           takes; the text itself stays ordinary text */
+        if (blk.heading) headings.push({ line: lines.length, level: blk.heading });
         var parts = String(blk.text || "").split("\n");
         for (var k = 0; k < parts.length; k++) lines.push(parts[k]);
       }
     }
-    return { text: lines.join("\n"), tables: tables };
+    return { text: lines.join("\n"), tables: tables, headings: headings };
   }
 
   return { extract: extract, xmlToText: xmlToText, blocks: blocks, textWithTables: textWithTables, tableRows: tableRows };

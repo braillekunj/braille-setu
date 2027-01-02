@@ -35,6 +35,9 @@
      is put in that place once the text around it has been translated, so the columns line up
      in cells and not in characters. Typing in the box clears it: the places have moved. */
   var DOC_TABLES = [];
+  /* The headings of the same file, with the line each sits on and its level, so a heading reads
+     as a heading in braille and not as one more line of text. */
+  var DOC_HEADINGS = [];
   var lang = 'en';              /* the page speaks one language at a time: 'en' or 'hi' */
   var lastAttempt = null;       /* the last translation, kept even when it made no cells */
   var lastOutcome = null;       /* what the last Translate did, so a language switch can say it */
@@ -878,7 +881,8 @@
       return;
     }
     var opts = settings();
-    if (DOC_TABLES.length) result = docTablesInto(result, opts);
+    if (DOC_TABLES.length || DOC_HEADINGS.length) result = docBlocksInto(result, opts);
+    if (result.headingLines) opts.noIndentLines = result.headingLines;
     var brf = buildBrf(result, opts);
     fileResultView(false);
     last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result, 'srcs'), units: srcQueue(result, 'units') };
@@ -903,37 +907,82 @@
     if (!opts.quiet) focusResult();
   }
 
-  /* A table inside a Word file, set as a braille table in the place it held. Each cell is
-     translated on its own and the columns are padded in cells, which is the only way they line
-     up: a padded print line is not a padded braille line once a contraction or a matra has
-     taken a cell. The blank line the table left in the text is replaced by the table's lines. */
-  function docTablesInto(result, opts) {
+  /* What a Word file carries besides plain paragraphs, put in its place in the braille.
+
+     A table becomes a braille table where it stood: each cell is translated on its own and the
+     columns are padded in cells, which is the only way they line up, because a padded print line
+     is not a padded braille line once a contraction or a matra has taken a cell.
+
+     A heading becomes a heading, by the rules a braille book follows: one blank line above and
+     one below, level 1 centred on the line, level 2 and lower at the left margin, and neither
+     of them carrying the two-cell paragraph indent.
+
+     Both are done in one walk from the top of the file down, so a line that is inserted above
+     does not move the place the next one belongs to. */
+  function docBlocksInto(result, opts) {
     var lines = result.lines || [], brks = result.breaks || [];
-    if (!window.Table || !window.MixedBraille || !lines.length) return result;
-    var add = [], t;
-    for (t = 0; t < DOC_TABLES.length; t++) {
-      var at = DOC_TABLES[t].line;
-      if (!(at >= 0 && at < lines.length)) continue;
-      var built = null;
-      try {
-        built = window.Table.build(DOC_TABLES[t].rows, {
-          cols: opts.cols,
-          translate: function (text) {
-            var one = window.MixedBraille.translate(String(text), { grade: grade, lang: inputLang });
-            return (one.lines && one.lines[0]) || [];
-          }
-        });
-      } catch (e) { built = null; }
-      if (!built || !built.blocks.length) continue;
-      add.push({ at: at, blocks: built.blocks });
+    if (!lines.length) return result;
+    var events = [], i;
+    for (i = 0; i < DOC_HEADINGS.length; i++) {
+      events.push({ at: DOC_HEADINGS[i].line, kind: 'head', level: DOC_HEADINGS[i].level });
     }
-    /* from the bottom up, so the places above keep their line numbers */
-    add.sort(function (a, b) { return b.at - a.at; });
-    for (t = 0; t < add.length; t++) {
-      var blanks = add[t].blocks.map(function () { return []; });
-      lines.splice.apply(lines, [add[t].at, 1].concat(add[t].blocks));
-      brks.splice.apply(brks, [add[t].at, 1].concat(blanks));
+    for (i = 0; i < DOC_TABLES.length; i++) events.push({ at: DOC_TABLES[i].line, kind: 'table', rows: DOC_TABLES[i].rows });
+    events.sort(function (a, b) { return a.at - b.at; });
+
+    var usable = Math.max(10, opts.cols - (opts.leftMargin || 0));
+    var shift = 0;
+    var headingLines = {};
+
+    function blank() { return []; }
+    function splice(at, count, blocks) {
+      lines.splice.apply(lines, [at, count].concat(blocks));
+      brks.splice.apply(brks, [at, count].concat(blocks.map(function () { return []; })));
     }
+
+    for (i = 0; i < events.length; i++) {
+      var ev = events[i];
+      var at = ev.at + shift;
+      if (!(at >= 0 && at <= lines.length)) continue;
+      if (ev.kind === 'table') {
+        if (!window.Table || !window.MixedBraille) continue;
+        var built = null;
+        try {
+          built = window.Table.build(ev.rows, {
+            cols: opts.cols,
+            translate: function (text) {
+              var one = window.MixedBraille.translate(String(text), { grade: grade, lang: inputLang });
+              return (one.lines && one.lines[0]) || [];
+            }
+          });
+        } catch (e) { built = null; }
+        if (!built || !built.blocks.length) continue;
+        splice(at, 1, built.blocks);
+        shift += built.blocks.length - 1;
+        continue;
+      }
+      /* a heading: one blank line above, one below, and the line itself set as a heading */
+      var cells = lines[at] || [];
+      var before = 0, after = 0;
+      if (at > 0 && (lines[at - 1] || []).length) before = 1;
+      if (at + 1 < lines.length && (lines[at + 1] || []).length) after = 1;
+      /* level 1 is centred on the line, level 2 and lower start at the left margin, and
+         neither carries the paragraph indent (js/brf.js is told which lines these are) */
+      var lead = 0;
+      if (ev.level <= 1 && cells.length && cells.length < usable) {
+        lead = Math.max(0, Math.floor((usable - cells.length) / 2));
+      }
+      var headed = [];
+      for (var g = 0; g < lead; g++) headed.push('0');
+      headed = headed.concat(cells);
+      var add = [];
+      if (before) add.push(blank());
+      add.push(headed);
+      if (after) add.push(blank());
+      splice(at, 1, add);
+      shift += add.length - 1;
+      headingLines[at + (before ? 1 : 0)] = true;
+    }
+    result.headingLines = headingLines;
     return result;
   }
 
@@ -2241,11 +2290,12 @@
     try {
       /* the document as it sits on the page: paragraphs, tables and pictures in order */
       var list = window.Docx.blocks ? await window.Docx.blocks(file) : null;
-      var text, tables = [], pictures = 0, rows = 0, i;
+      var text, tables = [], headings = [], pictures = 0, rows = 0, i;
       if (list && list.length) {
         var made = window.Docx.textWithTables(list);
         text = made.text;
         tables = made.tables;
+        headings = made.headings || [];
         for (i = 0; i < list.length; i++) {
           if (list[i].type === 'image') pictures++;
           else if (list[i].type === 'table') rows += list[i].rows.length;
@@ -2258,6 +2308,7 @@
         return;
       }
       DOC_TABLES = tables;
+      DOC_HEADINGS = headings;
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
       settleLanguage(text);
@@ -3634,6 +3685,7 @@
       on('text', 'input', function () {
         /* the text is no longer the file's, so the places a table held are gone */
         if (DOC_TABLES.length) DOC_TABLES = [];
+        if (DOC_HEADINGS.length) DOC_HEADINGS = [];
         applyDetection(true); updateOptionsVisibility();
       });
       on('text', 'focus', updateOptionsVisibility);
@@ -4557,10 +4609,17 @@
       var blk = blocks[b];
       if (blk.type === 'text') {
         var lines = tacBookLines(blk.text, perLine);
+        /* a heading is set apart: a blank line above it and below it, and level 1 in the middle
+           of the line, the way a braille book sets a heading */
+        if (blk.heading && cur().used > 0) cur().used += BOOK_LINE_MM;
         for (var L = 0; L < lines.length; L++) {
           if (cur().used + BOOK_LINE_MM > area.h) newPage();
           var page = cur();
-          var dots = tacLineDots(lines[L], area.x, topY - page.used - BOOK_LINE_MM + BOOK_LINE_MM);
+          var hx = area.x;
+          if (blk.heading && blk.heading <= 1 && lines[L].length && lines[L].length < perLine) {
+            hx = area.x + Math.max(0, Math.floor((perLine - lines[L].length) / 2)) * BRAILLE_CELL_MM;
+          }
+          var dots = tacLineDots(lines[L], hx, topY - page.used - BOOK_LINE_MM + BOOK_LINE_MM);
           for (var d = 0; d < dots.length; d++) page.spots.push(dots[d]);
           if (!page.textBox) {
             page.textBox = { x: area.x, y: topY - page.used - BOOK_LINE_MM, w: area.w, h: 0, page: pages.length };
@@ -4569,6 +4628,7 @@
           page.used += BOOK_LINE_MM;
           page.lines++;
         }
+        if (blk.heading) cur().used += BOOK_LINE_MM;
         continue;
       }
       /* A table inside the document, set as a braille table where it stands. The columns are
