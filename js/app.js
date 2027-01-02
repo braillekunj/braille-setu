@@ -31,6 +31,10 @@
 
   var last = null;              /* { cells, brf, result } */
   var lastFileBase = "";
+  /* A Word file can hold tables. Their place in the text is kept here, and the braille table
+     is put in that place once the text around it has been translated, so the columns line up
+     in cells and not in characters. Typing in the box clears it: the places have moved. */
+  var DOC_TABLES = [];
   var lang = 'en';              /* the page speaks one language at a time: 'en' or 'hi' */
   var lastAttempt = null;       /* the last translation, kept even when it made no cells */
   var lastOutcome = null;       /* what the last Translate did, so a language switch can say it */
@@ -874,6 +878,7 @@
       return;
     }
     var opts = settings();
+    if (DOC_TABLES.length) result = docTablesInto(result, opts);
     var brf = buildBrf(result, opts);
     fileResultView(false);
     last = { cells: writtenCells(brf), brf: brf, result: result, scripts: scriptQueue(result), srcs: srcQueue(result, 'srcs'), units: srcQueue(result, 'units') };
@@ -896,6 +901,40 @@
     announceReady();
     lastOutcome = { key: 'ready', kind: 'good' };
     if (!opts.quiet) focusResult();
+  }
+
+  /* A table inside a Word file, set as a braille table in the place it held. Each cell is
+     translated on its own and the columns are padded in cells, which is the only way they line
+     up: a padded print line is not a padded braille line once a contraction or a matra has
+     taken a cell. The blank line the table left in the text is replaced by the table's lines. */
+  function docTablesInto(result, opts) {
+    var lines = result.lines || [], brks = result.breaks || [];
+    if (!window.Table || !window.MixedBraille || !lines.length) return result;
+    var add = [], t;
+    for (t = 0; t < DOC_TABLES.length; t++) {
+      var at = DOC_TABLES[t].line;
+      if (!(at >= 0 && at < lines.length)) continue;
+      var built = null;
+      try {
+        built = window.Table.build(DOC_TABLES[t].rows, {
+          cols: opts.cols,
+          translate: function (text) {
+            var one = window.MixedBraille.translate(String(text), { grade: grade, lang: inputLang });
+            return (one.lines && one.lines[0]) || [];
+          }
+        });
+      } catch (e) { built = null; }
+      if (!built || !built.blocks.length) continue;
+      add.push({ at: at, blocks: built.blocks });
+    }
+    /* from the bottom up, so the places above keep their line numbers */
+    add.sort(function (a, b) { return b.at - a.at; });
+    for (t = 0; t < add.length; t++) {
+      var blanks = add[t].blocks.map(function () { return []; });
+      lines.splice.apply(lines, [add[t].at, 1].concat(add[t].blocks));
+      brks.splice.apply(brks, [add[t].at, 1].concat(blanks));
+    }
+    return result;
   }
 
   /* The characters that had no braille, described instead of pasted: the character itself
@@ -2200,15 +2239,35 @@
     clearRecovered();
     fileStatus(S('docxOpening', { name: file.name }));
     try {
-      var text = await window.Docx.extract(file);
-      if (!text.trim()) {
+      /* the document as it sits on the page: paragraphs, tables and pictures in order */
+      var list = window.Docx.blocks ? await window.Docx.blocks(file) : null;
+      var text, tables = [], pictures = 0, rows = 0, i;
+      if (list && list.length) {
+        var made = window.Docx.textWithTables(list);
+        text = made.text;
+        tables = made.tables;
+        for (i = 0; i < list.length; i++) {
+          if (list[i].type === 'image') pictures++;
+          else if (list[i].type === 'table') rows += list[i].rows.length;
+        }
+      } else {
+        text = await window.Docx.extract(file);
+      }
+      if (!String(text || '').trim()) {
         fileFail('file-one', S('docxEmpty'));
         return;
       }
+      DOC_TABLES = tables;
       $('text').value = text;
       lastFileBase = (file.name || '').replace(/\.[^.]+$/, '');
       settleLanguage(text);
       translate();
+      /* what the file held, said beside it: a table that came out as a braille table is worth
+         knowing about, and so is a picture that a text page cannot carry */
+      if (tables.length || pictures) {
+        fileStatus([tables.length ? S('docxTables', { n: tables.length, rows: rows }) : '',
+                    pictures ? S('docxPictures', { n: pictures }) : ''].filter(Boolean).join(' '));
+      }
     } catch (e) {
       fileFail('file-one', (e && e.message === 'no DecompressionStream') ? S('docxNoStream') : S('docxBad'));
     }
@@ -3572,7 +3631,11 @@
       else if (last) translate({ quiet: true });
     });
     if ($('text')) {
-      on('text', 'input', function () { applyDetection(true); updateOptionsVisibility(); });
+      on('text', 'input', function () {
+        /* the text is no longer the file's, so the places a table held are gone */
+        if (DOC_TABLES.length) DOC_TABLES = [];
+        applyDetection(true); updateOptionsVisibility();
+      });
       on('text', 'focus', updateOptionsVisibility);
       on('text', 'blur', updateOptionsVisibility);
     }
@@ -4483,6 +4546,7 @@
     var perLine = Math.max(1, Math.floor(area.w / BRAILLE_CELL_MM));
 
     var pages = [];
+    var wideTables = 0;
     function newPage() {
       pages.push({ spots: [], used: 0, lines: 0, pictures: 0, placed: [] });
     }
@@ -4505,6 +4569,54 @@
           page.used += BOOK_LINE_MM;
           page.lines++;
         }
+        continue;
+      }
+      /* A table inside the document, set as a braille table where it stands. The columns are
+         padded in cells, so they line up on the paper; the table starts a page of its own
+         rather than break across two when it fits on one, and a blank line above and below
+         keeps it from being read as part of the sentence around it. */
+      if (blk.type === 'table') {
+        var tbl = null;
+        try {
+          tbl = window.Table ? window.Table.build(blk.rows, {
+            cols: perLine,
+            translate: function (text) { return tacBookLines(text, 40)[0] || []; }
+          }) : null;
+        } catch (e) { tbl = null; }
+        if (!tbl || !tbl.blocks.length) continue;
+        if (tbl.tooWide) {
+          /* a table wider than the page cannot be lined up, so it is read as lines and said
+             out loud as such rather than printed running off the paper */
+          wideTables++;
+          for (var wr = 0; wr < blk.rows.length; wr++) {
+            var rowLines = tacBookLines(blk.rows[wr].join(' | '), perLine);
+            for (var wl = 0; wl < rowLines.length; wl++) {
+              if (cur().used + BOOK_LINE_MM > area.h) newPage();
+              var wp = cur();
+              var wd = tacLineDots(rowLines[wl], area.x, topY - wp.used);
+              for (var wq = 0; wq < wd.length; wq++) wp.spots.push(wd[wq]);
+              wp.used += BOOK_LINE_MM;
+              wp.lines++;
+            }
+          }
+          continue;
+        }
+        var need = tbl.blocks.length * BOOK_LINE_MM;
+        if (cur().used > 0 && cur().used + need + BOOK_LINE_MM > area.h && need + BOOK_LINE_MM <= area.h) newPage();
+        if (cur().used > 0) cur().used += BOOK_LINE_MM;
+        for (var tb = 0; tb < tbl.blocks.length; tb++) {
+          if (cur().used + BOOK_LINE_MM > area.h) newPage();
+          var tpg = cur();
+          var tdots = tacLineDots(tbl.blocks[tb], area.x, topY - tpg.used);
+          for (var td = 0; td < tdots.length; td++) tpg.spots.push(tdots[td]);
+          if (!tpg.textBox) {
+            tpg.textBox = { x: area.x, y: topY - tpg.used - BOOK_LINE_MM, w: area.w, h: 0, page: pages.length };
+          }
+          tpg.textBox.h = (topY - tpg.used - BOOK_LINE_MM) - tpg.textBox.y + BOOK_LINE_MM;
+          tpg.used += BOOK_LINE_MM;
+          tpg.lines++;
+        }
+        cur().used += BOOK_LINE_MM;
         continue;
       }
       if (blk.type === 'image') {
@@ -4539,6 +4651,21 @@
         var pb = TACTILE.block(out);
         var labSpots = tacPicLabelSpots(blk.label || '', area.w);
         var need = pb.h + BOOK_GAP_MM + (labSpots.height || 0);
+        /* a picture taller than the page is made smaller, not run off the paper */
+        if (need > area.h && pb.h > area.h - (labSpots.height || 0) - BOOK_GAP_MM) {
+          var room = area.h - (labSpots.height || 0) - BOOK_GAP_MM;
+          var smaller = Math.max(30, Math.floor((opts.maxMm || 150) * room / pb.h));
+          var out2 = null;
+          try {
+            out2 = TACTILE.page(gray, cw, ch, {
+              pitch: base.pitch, detail: base.detail, thickness: base.thickness, maxMm: smaller
+            });
+          } catch (e) { out2 = null; }
+          if (out2 && out2.ok) {
+            var pb2 = TACTILE.block(out2);
+            if (pb2.h < pb.h) { pb = pb2; need = pb.h + BOOK_GAP_MM + (labSpots.height || 0); }
+          }
+        }
         if (cur().used + need > area.h && cur().used > 0) newPage();
         var pg = cur();
         var left = area.x + (area.w - pb.w) / 2;
@@ -4618,7 +4745,8 @@
       $('tactile-capacity').hidden = false;
       $('tactile-capacity').textContent = cap;
     }
-    tacStatus(S('tactileReady') + ' ' + words + ' ' + cap, 'good');
+    tacStatus(S('tactileReady') + ' ' + words + ' ' + cap +
+      (wideTables ? ' ' + S('docTableWide', { n: wideTables }) : ''), 'good');
     applyPrintAvailability();
   }
 
@@ -4726,7 +4854,24 @@
 
   function tableRead(file, done) {
     if (!file) { done(); return; }
+    var ext = (String(file.name || '').match(/\.([a-z0-9]+)$/i) || ['', ''])[1].toLowerCase();
     tableStatus(S('tactileWorking'), 'good');
+    /* a sheet is a zip, not text: it is read cell by cell and lands in the same box, so a
+       wrong cell is corrected here and the table is made again */
+    if ((ext === 'xlsx' || ext === 'xlsm') && window.Xlsx) {
+      window.Xlsx.extract(file).then(function (rows) {
+        if (!rows || !rows.length) { tableStatus(S('tableEmpty'), 'bad'); done(); return; }
+        if ($('table-text')) {
+          $('table-text').value = rows.map(function (r) { return r.join('\t'); }).join('\n');
+        }
+        TABLE.rows = rows;
+        TABLE.name = String(file.name || 'table').replace(/\.[^.]+$/, '');
+        if ($('table-name')) $('table-name').textContent = file.name || '';
+        tableMake();
+        done();
+      }).catch(function () { tableStatus(S('tactileBadType'), 'bad'); done(); });
+      return;
+    }
     file.text().then(function (text) {
       /* the file lands in the box he can edit, so a wrong row is corrected here and not by
          editing the file and uploading it again */
@@ -4774,8 +4919,17 @@
     }
     if ($('table-result')) $('table-result').hidden = false;
     if ($('table-line')) $('table-line').focus();
-    tableStatus(built.tooWide ? S('tableWide') : S('tableReady', { rows: built.rows, cols: built.columns }),
-      built.tooWide ? 'bad' : 'good');
+    var measured = '';
+    if (window.Rules) {
+      var checks = window.Rules.checkTable(built, opts), said = [];
+      for (var q = 0; q < checks.length; q++) {
+        if (checks[q].id === 'tableGap') said.push(S('tableRuleLine', { gap: checks[q].actual, w: built.width, cols: opts.cols }));
+        else if (checks[q].id === 'tableNarrow' && checks[q].actual) said.push(S('tableNarrowed'));
+      }
+      measured = said.join(' ');
+    }
+    tableStatus((built.tooWide ? S('tableWide') : S('tableReady', { rows: built.rows, cols: built.columns })) +
+      (measured ? ' ' + measured : ''), built.tooWide ? 'bad' : 'good');
   }
 
   /* The App card's way into the account page appears only when the account is open: one line
@@ -5033,6 +5187,17 @@
         : S('checkLabel', { n: labels[l].n, mm: labels[l].d }));
     }
     if (where) parts.push(where);
+    /* the paper margin, measured on the dots themselves */
+    if (window.Rules && window.TACTILE && window.TACTILE.A4) {
+      var spotsAll = [], p3;
+      for (p3 = 0; p3 < pageOuts.length; p3++) {
+        if (pageOuts[p3] && pageOuts[p3].extra) spotsAll = spotsAll.concat(pageOuts[p3].extra);
+      }
+      if (spotsAll.length) {
+        var edge = window.Rules.edgeMargin(spotsAll, window.TACTILE.A4);
+        if (edge !== null) parts.push(S('checkEdge', { mm: edge }));
+      }
+    }
     /* The guidelines ask for at most four textures and four line styles in one picture, and
        for the levels to be told apart: the axis the weakest line, the data the strongest.
        What each texture shows is said in words, because the reader cannot look at the page. */
@@ -5203,6 +5368,19 @@
     function failed(type) {
       bookStatus(S('tactileTypeFail', { type: type }), 'bad');
       done();
+    }
+    if ((ext === 'xlsx' || ext === 'xlsm') && window.Xlsx) {
+      window.Xlsx.extract(file).then(function (rows) {
+        if (!rows || !rows.length) { bookStatus(S('tableEmpty'), 'bad'); done(); return; }
+        var tsv = rows.map(function (r) { return r.join('\t'); }).join('\n');
+        if ($('table-text')) $('table-text').value = tsv;
+        TABLE.rows = rows;
+        TABLE.name = String(file.name || 'table').replace(/\.[^.]+$/, '');
+        if ($('table-name')) $('table-name').textContent = file.name || '';
+        tableMake();
+        done();
+      }).catch(function () { bookStatus(S('tactileBadType'), 'bad'); done(); });
+      return;
     }
     if (ext === 'docx' && window.Docx && window.Docx.extract) {
       window.Docx.extract(file).then(take).catch(function () { failed('Word'); });
